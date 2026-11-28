@@ -10,7 +10,7 @@ import { store, today } from './store.js';
 import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
-import { syllabusCard, syllabusView } from './syllabus.js';
+import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { initAds, showBanner, hideBanner, maybeInterstitial, showRewarded } from './ads.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
@@ -495,7 +495,6 @@ async function back() {
   } else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
   else if (view === 'auth') go('me');
-  else if (view === 'syllabus') go('pyq');
   else if (nikal.backTarget(view)) go(nikal.backTarget(view));
   else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t); }
   else if (view === 'pick' && !store.get().exam) {
@@ -1209,7 +1208,6 @@ function pyqView() {
       <button class="${pyqAll ? '' : 'on'}" data-act="pyq-scope" data-all="0">${esc(e.name)}</button>
       <button class="${pyqAll ? 'on' : ''}" data-act="pyq-scope" data-all="1">सर्व परीक्षा</button>
     </div>
-    ${syllabusCard(e.id)}
     ${!pyqAll && !mine.length ? `<p class="muted">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच जोडल्या जातील. तोपर्यंत इतर परीक्षांचे पेपर सोडवू शकता:</p>` : ''}
     ${list.map((p) => {
       const s2 = st[p.id];
@@ -1274,13 +1272,30 @@ function noticeCard(x) {
   </article>`;
 }
 let examsAll = false;
+let examsMode = 'notice';
 function examsView() {
   const e = exam();
+  const modeSeg = `<div class="seg ex-modes">
+      <button class="${examsMode === 'notice' ? 'on' : ''}" data-act="ex-mode" data-v="notice">📅 सूचना व तारखा</button>
+      <button class="${examsMode === 'syl' ? 'on' : ''}" data-act="ex-mode" data-v="syl">📋 परीक्षा योजना व अभ्यासक्रम</button>
+    </div>`;
+  if (examsMode === 'syl') {
+    if (!sylId) sylId = defaultSyllabus(e.id);
+    return `
+  <header class="top slim"><h1>📅 परीक्षा व सूचना</h1></header>
+  <main class="wrap syl">
+    ${modeSeg}
+    <div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
+    ${syllabusBody(sylId)}
+  </main>
+  ${tabbar()}`;
+  }
   const { upcoming, tba, past } = noticesFor(examsAll ? null : e.id);
   const upd = noticesUpdated();
   return `
   <header class="top slim"><h1>📅 परीक्षा व सूचना</h1></header>
   <main class="wrap">
+    ${modeSeg}
     <div class="seg">
       <button class="${examsAll ? '' : 'on'}" data-act="exams-scope" data-all="0">${esc(e.name)}</button>
       <button class="${examsAll ? 'on' : ''}" data-act="exams-scope" data-all="1">सर्व परीक्षा</button>
@@ -1302,7 +1317,7 @@ function render(keepAnim = false) {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
-    typing: typing.listView, syllabus: () => syllabusView(sylId, tabbar), 'typing-run': typing.runView, 'typing-result': typing.resultView,
+    typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
   app.innerHTML = (views[view] || homeView)();
   app.dataset.view = view;
@@ -1343,7 +1358,8 @@ document.addEventListener('click', async (e) => {
     case 'fifty': return useFifty();
     case 'exit':
     case 'back': return back();
-    case 'syl-open': sylId = el.dataset.id; return go('syllabus');
+    case 'ex-mode': examsMode = el.dataset.v; return render();
+    case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
     case 'refer-copy':
       try { await navigator.clipboard.writeText(PLAY_URL); toast('लिंक कॉपी झाली'); } catch (_) { toast(PLAY_URL); }

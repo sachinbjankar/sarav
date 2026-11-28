@@ -4,6 +4,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 export const SYLLABI = {
   'grc-mains': {
+    tab: 'गट-क मुख्य',
     title: 'महाराष्ट्र अराजपत्रित सेवा मुख्य परीक्षा (गट क)',
     sub: 'सहायक मोटार वाहन निरीक्षक पद वगळून अन्य पदांकरिता',
     exams: ['mpscb', 'talathi', 'zp'],
@@ -37,7 +38,10 @@ export const SYLLABI = {
         ['अर्थव्यवस्था व नियोजन, विकास विषयक अर्थशास्त्र', '१. समग्रलक्षी अर्थशास्त्र — समग्रलक्षी अर्थशास्त्र, वृद्धी आणि विकास, सार्वजनिक वित्त, आंतरराष्ट्रीय व्यापार आणि आंतरराष्ट्रीय भांडवल\n२. भारतीय अर्थव्यवस्था — भारतीय अर्थव्यवस्थेची आव्हाने व आर्थिक सुधारणा, भारतीय शेती व ग्रामीण विकास, सहकार, मौद्रिक व वित्तीय क्षेत्र, सार्वजनिक वित्त आणि वित्तीय संस्था, उद्योग व सेवा क्षेत्र, पायाभूत सुविधा विकास, आंतरराष्ट्रीय व्यापार आणि भांडवल, महाराष्ट्राची अर्थव्यवस्था'],
       ] },
     ],
-    extra: { name: 'सहायक मोटार वाहन निरीक्षक — तांत्रिक विषय', topics: [
+  },
+  'amvi': {
+    tab: 'सहायक मोटार वाहन निरीक्षक', title: 'सहायक मोटार वाहन निरीक्षक (गट क)', sub: 'तांत्रिक विषयांचा अभ्यासक्रम', exams: ['mpscb'], date: '५ डिसेंबर २०२२',
+    papers: [{ name: 'तांत्रिक विषय', topics: [
       ['Strength of Materials', 'Simple stress, strain energy, shearing force and bending moment, moment of inertia, principal planes and stresses, slope and deflection, direct and bending stresses, theory of torsion.'],
       ['Manufacturing Processes', 'Engineering materials, metal cutting (turning, drilling, milling, boring, broaching, finishing), plastics, metal joining, NC-CNC, non-conventional machining.'],
       ['Theory of Machines', 'Kinematics and dynamics, friction, fly wheel, clutch, belt drive, governors, gyroscopes, cams.'],
@@ -53,32 +57,31 @@ export const SYLLABI = {
       ['Automobile Electrical & Electronic Systems', 'Battery, starting system, alternators, charging, inspection and maintenance.'],
       ['Introduction to Electric Vehicles', 'Energy storage in hybrid and electric vehicles, battery specifications, battery management system.'],
       ['Motor Vehicle Act & Road Safety', 'Licensing, registration, Motor Vehicle Act, taxation, insurance, RTO organisation structure, passenger comfort and safety.'],
-    ] },
+] }],
   },
+  'grbc-pre': { tab: 'गट-ब/क संयुक्त पूर्व', title: 'महाराष्ट्र गट-ब व गट-क सेवा संयुक्त पूर्व परीक्षा', exams: ['mpscb'], soon: true },
+  'grb-mains': { tab: 'गट-ब मुख्य', title: 'महाराष्ट्र राजपत्रित/अराजपत्रित गट-ब मुख्य परीक्षा', exams: ['mpscb'], soon: true },
+  'rajya': { tab: 'राज्यसेवा', title: 'महाराष्ट्र राज्यसेवा परीक्षा', exams: ['mpsc'], soon: true },
+  'talathi': { tab: 'तलाठी', title: 'तलाठी भरती परीक्षा', exams: ['talathi'], soon: true },
+  'police': { tab: 'पोलीस भरती', title: 'पोलीस शिपाई भरती लेखी परीक्षा', exams: ['police'], soon: true },
 };
 
 export const syllabusFor = (examId) => Object.entries(SYLLABI).filter(([, s]) => s.exams.includes(examId)).map(([id, s]) => ({ id, ...s }));
 
-export function syllabusCard(examId) {
-  return syllabusFor(examId).map((s) => `<button class="syl-card" data-act="syl-open" data-id="${s.id}">
-    <span class="syl-ico">📋</span><span class="grow"><b>परीक्षा योजना व अभ्यासक्रम</b><small>${esc(s.title)}</small></span><span class="arrow">›</span></button>`).join('');
-}
+export const syllabusTabs = () => Object.entries(SYLLABI).map(([id, x]) => ({ id, tab: x.tab, soon: !!x.soon, exams: x.exams }));
+export const defaultSyllabus = (examId) => (Object.entries(SYLLABI).find(([, x]) => !x.soon && x.exams.includes(examId)) || Object.entries(SYLLABI).find(([, x]) => x.exams.includes(examId)) || Object.entries(SYLLABI)[0])[0];
 
-export function syllabusView(id, tabbar) {
+export function syllabusBody(id) {
   const s = SYLLABI[id]; if (!s) return '';
+  if (s.soon) return `<section class="syl-head"><b>${esc(s.title)}</b><small>आयोगाचा अधिकृत अभ्यासक्रम लवकरच येथे जोडला जाईल.</small></section>
+    <p class="muted small n-disc">तोपर्यंत अधिकृत जाहिरातीतील अभ्यासक्रम mpsc.gov.in (पोलीस भरतीसाठी mahapolice.gov.in) वर पाहा.</p>`;
   const topics = (t) => t.map((x, i) => `<li><b>${i + 1}. ${esc(x[0])}</b>${x[1] ? `<p>${esc(x[1]).replace(/\n/g, '<br>')}</p>` : ''}</li>`).join('');
   return `
-  <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📋 अभ्यासक्रम</h1></header>
-  <main class="wrap syl">
-    <section class="syl-head"><b>${esc(s.title)}</b><small>${esc(s.sub)}</small></section>
-    <h3 class="sec">📝 परीक्षा योजना</h3>
+    <section class="syl-head"><b>${esc(s.title)}</b>${s.sub ? `<small>${esc(s.sub)}</small>` : ''}</section>
+    ${s.scheme ? `<h3 class="sec">📝 परीक्षा योजना</h3>
     <div class="syl-scheme">${s.scheme.map((r) => `<div><b>${esc(r[0])}</b><p>${esc(r[1]).replace(/\n/g, '<br>')}</p><small>⏱ ${esc(r[2])}</small></div>`).join('')}
-      <p class="syl-total">${esc(s.total)}</p></div>
-    <h3 class="sec">➖ नकारात्मक गुणदान</h3>
-    <ul class="syl-neg">${s.neg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="syl-total">${esc(s.total)}</p></div>` : ''}
+    ${s.neg ? `<h3 class="sec">➖ नकारात्मक गुणदान</h3><ul class="syl-neg">${s.neg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     ${s.papers.map((p) => `<h3 class="sec">📚 ${esc(p.name)}</h3><ol class="syl-list">${topics(p.topics)}</ol>`).join('')}
-    ${s.extra ? `<details class="syl-extra"><summary>🚗 ${esc(s.extra.name)}</summary><ol class="syl-list">${topics(s.extra.topics)}</ol></details>` : ''}
-    <p class="muted small n-disc">स्रोत: महाराष्ट्र लोकसेवा आयोग, दिनांक ${esc(s.date)}. नवीन जाहिरातीत बदल असू शकतात — अंतिम माहितीसाठी mpsc.gov.in पाहा.</p>
-  </main>
-  ${tabbar()}`;
+    <p class="muted small n-disc">स्रोत: महाराष्ट्र लोकसेवा आयोग, दिनांक ${esc(s.date)}. नवीन जाहिरातीत बदल असू शकतात — अंतिम माहितीसाठी mpsc.gov.in पाहा.</p>`;
 }

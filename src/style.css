@@ -773,3 +773,11 @@ html.native body.has-banner::after { display: none; }
 .syl-list li { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; }
 .syl-list li b { color: var(--navy); font-size: 15px; } .syl-list li p { margin: 4px 0 0; line-height: 1.6; font-size: 14px; color: var(--ink); }
 .syl-extra { margin-top: 14px; } .syl-extra summary { font-weight: 800; color: var(--navy); padding: 10px 0; cursor: pointer; }
+.ex-modes { margin-bottom: 10px; }
+.ex-modes button { font-size: 13px; }
+.syl-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px; scrollbar-width: none; }
+.syl-tabs::-webkit-scrollbar { display: none; }
+.syl-tabs button { flex: none; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.syl-tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.syl-tabs button.soon { color: var(--muted); }
+.syl-tabs button small { font-size: 10px; font-weight: 600; opacity: .8; }
