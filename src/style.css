@@ -816,7 +816,7 @@ html.native body.has-banner::after { display: none; }
 .tabbar5 .tab { font-size: 12px; position: relative; }
 .tab.on::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 34px; height: 3px; border-radius: 0 0 4px 4px; background: var(--saffron); }
 .tab-dot { position: absolute; top: 9px; left: 50%; margin-left: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
-.hhero { background: radial-gradient(280px 220px at 100% 0%, rgba(242,140,40,.32), transparent 70%), linear-gradient(150deg, #1E2A5A 0%, #2E3F80 70%, #34489A 100%); color: #fff; padding: calc(14px + var(--safe-t)) 16px 96px; border-radius: 0 0 30px 30px; position: relative; }
+.hhero { background: radial-gradient(280px 220px at 100% 0%, rgba(242,140,40,.32), transparent 70%), linear-gradient(150deg, #1E2A5A 0%, #2E3F80 70%, #34489A 100%); color: #fff; padding: calc(14px + var(--safe-t)) 16px 84px; border-radius: 0 0 30px 30px; position: relative; }
 .hh-row { display: flex; align-items: center; gap: 10px; }
 .hh-row .logo { width: 40px; height: 40px; font-size: 23px; border-radius: 12px; }
 .hh-name { font-size: 21px; font-weight: 800; }
@@ -872,3 +872,17 @@ html.native body.has-banner::after { display: none; }
 .prep-syl { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: linear-gradient(135deg, #0F5C4D, #22A07E); color: #fff; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
 .prep-syl > span:first-child { font-size: 26px; } .prep-syl .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .prep-syl b { font-size: 15.5px; } .prep-syl small { font-size: 12px; opacity: .9; } .prep-syl .arrow { color: #fff; }
+/* मुख्य पान — स्वाइप कार्डे */
+.hh-slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 10px -16px 0; -webkit-overflow-scrolling: touch; }
+.hh-slides::-webkit-scrollbar { display: none; }
+.hh-slide { flex: 0 0 100%; scroll-snap-align: start; padding: 4px 16px 0; min-height: 132px; box-sizing: border-box; }
+.hh-slides .hh-greet { margin-top: 0; }
+.hh-info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.hh-info b { font-size: 19px; font-weight: 800; line-height: 1.25; }
+.hh-info p { font-size: 13px; color: #C9D2F2; margin: 0; } .hh-info p em { font-style: normal; color: #FFC170; font-weight: 800; }
+.hs-tag { font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,.16); border-radius: 999px; padding: 2px 10px; }
+.hs-tag.hot { background: #E5533D; } .hs-tag.new { background: #F28C28; }
+.hs-btn { margin-top: 6px; background: #fff; color: var(--navy); font-weight: 800; font-size: 13px; border-radius: 12px; padding: 6px 12px; text-decoration: none; }
+.hh-dots { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.hh-dots i { width: 7px; height: 7px; border-radius: 9px; background: rgba(255,255,255,.35); transition: width .25s; cursor: pointer; }
+.hh-dots i.on { width: 20px; background: #FFC170; }

@@ -628,13 +628,42 @@ function homeView() {
       <div class="logo">स</div><b class="hh-name">${APP.name}</b>${examChip()}
       <span class="grow"></span><div class="streak" title="सलग दिवस">🔥 ${mr(store.streak())}</div>
     </div>
-    <div class="hh-greet">
-      <div class="grow">
-        <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास! ✅' : '<em>आज ३० मिनिटे</em> — तयारी पक्की 💪'}</h1>
-        <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
+    <div class="hh-slides" id="hh-slides">
+      <div class="hh-slide hh-greet">
+        <div class="grow">
+          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास! ✅' : '<em>आज ३० मिनिटे</em> — तयारी पक्की 💪'}</h1>
+          <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
+        </div>
+        <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
       </div>
-      <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
+      ${(() => {
+        const all = noticesFor(e.id); const up = all.upcoming.filter((x) => x.id !== n?.id);
+        const imp = up.find((x) => x.kind === 'deadline' && x.left >= 0) || up.find((x) => x.left !== null && x.left >= 0 && x.left <= 14) || up[0] || all.tba[0] || n;
+        return `<div class="hh-slide hh-info">
+          <span class="hs-tag hot">📢 महत्त्वाची सूचना</span>
+          <b>${imp ? esc(imp.title) : 'परीक्षा व सूचना'}</b>
+          <p>${imp ? `${imp.date ? `🗓️ ${isoMr(imp.date)}${imp.left !== null && imp.left >= 0 ? ` • <em>${leftMr(imp.left)}</em>` : ''}` : 'तारीख लवकरच जाहीर होईल'}` : 'आगामी परीक्षा, तारखा व बदल एकाच ठिकाणी'}</p>
+          <button class="hs-btn" data-act="ex-open" data-v="notice">सर्व सूचना पाहा ›</button>
+        </div>`;
+      })()}
+      ${(() => {
+        const mine = pyqFor(e.id).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        const p0 = mine[0];
+        return `<div class="hh-slide hh-info">
+          <span class="hs-tag new">✨ अ‍ॅपमध्ये नवीन</span>
+          <b>${p0 ? esc(p0.short || p0.title) : 'मागील प्रश्नपत्रिका'}</b>
+          <p>${mine.length ? `${esc(e.short || e.name)} साठी ${mr(mine.length)} खरे पेपर • परीक्षा मोड व 💡 स्पष्टीकरण मोड` : 'नवीन पेपर नियमितपणे जोडले जात आहेत'}</p>
+          <button class="hs-btn" data-act="tab" data-v="pyq">पेपर सोडवा ›</button>
+        </div>`;
+      })()}
+      <div class="hh-slide hh-info">
+        <span class="hs-tag">💡 आजचा विचार</span>
+        <b>${esc(motto())}</b>
+        <p>रोजच्या प्रश्नांसाठी व प्रेरणेसाठी Instagram वर फॉलो करा</p>
+        <a class="hs-btn" href="https://instagram.com/sarav.mpsc.police" target="_blank" rel="noopener">📲 @sarav.mpsc.police</a>
+      </div>
     </div>
+    <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i></div>
     <button class="hh-cd" data-act="ex-open" data-v="notice">
       <span class="hh-dial" style="--p:${fill}"><span><b>${n && n.left !== null && n.left >= 0 ? mr(n.left) : '—'}</b><small>दिवस</small></span></span>
       <span class="grow"><small class="hh-k">पुढची परीक्षा • अपडेट्स</small><b>${n ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारीख जाहीर होताच येथे'}</b>
@@ -668,6 +697,23 @@ function homeView() {
 }
 
 // 📚 सराव टॅब — मिश्र सराव, चुकलेले, जतन, विषयानुसार स्तर, टायपिंग
+// मुख्य पानावरील स्वाइप कार्डे — ठिपके व आपोआप पुढे
+let hhTimer = null, hhHold = 0;
+function bindHeroSlides() {
+  clearInterval(hhTimer);
+  const box = document.getElementById('hh-slides'); const dots = document.getElementById('hh-dots');
+  if (!box || !dots) return;
+  const idx = () => Math.round(box.scrollLeft / box.clientWidth);
+  box.addEventListener('scroll', () => { const k = idx(); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); }, { passive: true });
+  ['touchstart', 'pointerdown'].forEach((ev) => box.addEventListener(ev, () => { hhHold = Date.now(); }, { passive: true }));
+  [...dots.children].forEach((d, i) => d.addEventListener('click', () => box.scrollTo({ left: i * box.clientWidth, behavior: 'smooth' })));
+  hhTimer = setInterval(() => {
+    if (!document.body.contains(box)) { clearInterval(hhTimer); return; }
+    if (Date.now() - hhHold < 8000) return;
+    const n = box.children.length; box.scrollTo({ left: ((idx() + 1) % n) * box.clientWidth, behavior: 'smooth' });
+  }, 6000);
+}
+
 function pracView() {
   const e = exam();
   const wrongN = wrongQuestions(e).length;
@@ -1353,6 +1399,7 @@ function render(keepAnim = false) {
     prep: prep.view, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
   app.innerHTML = (views[view] || homeView)();
+  if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
 }
 
