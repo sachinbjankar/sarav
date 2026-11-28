@@ -10,6 +10,7 @@ import { store, today } from './store.js';
 import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
+import { createPrep } from './prep.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { initAds, showBanner, hideBanner, maybeInterstitial, showRewarded } from './ads.js';
@@ -68,6 +69,7 @@ let rankExam = '';
 const rankCache = {};     // key → { at, list, mine }
 
 const exam = () => examById[store.get().exam] || EXAMS[0];
+const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar() });
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(1, 45) });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
@@ -340,7 +342,7 @@ function answer(choice) {
   const it = quiz.items[quiz.i];
   const ok = choice === it.correct;
   quiz.answers[quiz.i] = { choice, ok };
-  store.record(it.q.id, ok);
+  store.record(it.q.id, ok, it.q.s);
   if (navigator.vibrate && !ok) navigator.vibrate(60);
   render();
 }
@@ -380,7 +382,7 @@ function prev() { if (quiz && quiz.i > 0) { quiz.i--; go('quiz'); } }
 async function finish() {
   stopTimer();
   if (quiz.mock) {
-    if (!quiz.pyq) quiz.items.forEach((it, k) => { const a = quiz.answers[k]; if (a) store.record(it.q.id, a.ok); });
+    quiz.items.forEach((it, k) => { const a = quiz.answers[k]; if (!a) return; if (quiz.pyq) store.logDay(a.ok, it.q.s); else store.record(it.q.id, a.ok, it.q.s); });
     const wrongN = quiz.answers.filter((a) => a && !a.ok).length;
     quiz.net = Math.round((quiz.answers.filter((a) => a && a.ok).length - wrongN * quiz.mock.neg) * 100) / 100;
   }
@@ -495,6 +497,7 @@ async function back() {
   } else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
   else if (view === 'auth') go('me');
+  else if (view === 'prep') go('home');
   else if (nikal.backTarget(view)) go(nikal.backTarget(view));
   else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t); }
   else if (view === 'pick' && !store.get().exam) {
@@ -639,11 +642,7 @@ function homeView() {
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'सर्वांची एकत्र रँकिंग लवकरच सुरू होईल' : 'मोफत खाते तयार करा • प्रगती कायमची जतन'}</small></span><span class="arrow">›</span>
     </button>`}
 
-    <section class="mini-stats">
-      <div><b>${mr(store.testsFor(e.id))}</b><span>चाचण्या पूर्ण</span></div>
-      <div><b>${mr(st.seen)}</b><span>प्रश्न सोडवले</span></div>
-      <div><b>${mr(st.acc)}%</b><span>अचूकता</span></div>
-    </section>
+    ${prep.homeCard(st, store.testsFor(e.id))}
 
     <div class="row2">
       <button class="card action" data-act="start" data-mode="mixed">
@@ -1317,7 +1316,7 @@ function render(keepAnim = false) {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
-    typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
+    prep: prep.view, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
   app.innerHTML = (views[view] || homeView)();
   app.dataset.view = view;
@@ -1358,6 +1357,7 @@ document.addEventListener('click', async (e) => {
     case 'fifty': return useFifty();
     case 'exit':
     case 'back': return back();
+    case 'prep-open': return go('prep');
     case 'ex-mode': examsMode = el.dataset.v; return render();
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();

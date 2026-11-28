@@ -13,6 +13,7 @@ const blank = () => ({
   best: 0,
   xp: 0,            // अनुभव गुण (स्तरासाठी)
   levels: {},       // विषय → { n: पूर्ण स्तर, st: { स्तर क्रमांक: तारे } }
+  days: {},         // दिवस → { n: सोडवलेले, r: बरोबर, s: { विषय: [n, r] } } (तयारीचा अंदाज)
 });
 
 let data;
@@ -40,7 +41,16 @@ export const store = {
 
   setExam(id) { data.exam = id; save(); },
 
-  record(qid, correct) {
+  logDay(correct, sid, noSave) {
+    const d = (data.days ||= {})[today()] ||= { n: 0, r: 0, s: {} };
+    d.n++; if (correct) d.r++;
+    if (sid) { const x = (d.s[sid] ||= [0, 0]); x[0]++; if (correct) x[1]++; }
+    const keys = Object.keys(data.days); if (keys.length > 70) keys.sort().slice(0, keys.length - 70).forEach((k) => delete data.days[k]);
+    if (!noSave) save();
+  },
+
+  record(qid, correct, sid) {
+    store.logDay(correct, sid, true);
     const a = data.ans[qid] || { r: 0, w: 0, last: false };
     if (correct) a.r++; else a.w++;
     a.last = correct;
