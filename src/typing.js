@@ -270,7 +270,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
       if (run) clearInterval(run.timer); run = null; return 'typing';
     }
     if (view === 'typing-result') return 'typing';
-    if (view === 'typing') return 'home';
+    if (view === 'typing') return 'prac';
     return null;
   }
 

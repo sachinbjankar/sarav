@@ -389,5 +389,5 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
   }
   const backTarget = (view) => (view === 'nikal-entry' || view === 'nikal-result' ? 'nikal' : view === 'nikal' ? 'home' : null);
 
-  return { loadIndex, homeCard, listView, entryView, resultView, click, backTarget, hasIndex: () => index.length > 0 };
+  return { loadIndex, homeCard, listView, entryView, resultView, click, backTarget, hasIndex: () => index.length > 0, isLive: () => scheduled().some((x) => stateOf(x).k === 'open') };
 }
