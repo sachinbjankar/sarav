@@ -619,8 +619,6 @@ function homeView() {
   const nm = (player?.name || user?.name || '').split(' ')[0];
   const n = nextFor(e.id);
   const fill = n && n.left !== null && n.left >= 0 ? Math.max(6, Math.min(100, 100 - n.left * 0.8)) : 100;
-  const days = store.get().days || {};
-  const wk = Array.from({ length: 7 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() - (6 - i)); const k = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return (days[k]?.n || 0) > 0 || (k === today() && doneToday); });
   const live = nikal.isLive();
   return `
   <header class="hhero">
@@ -635,6 +633,11 @@ function homeView() {
           <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
         </div>
         <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
+        <button class="hs-quiz ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
+            <span class="hq-ic">${doneToday ? '✅' : '⚡'}</span>
+            <span class="hq-t"><b>आजची प्रश्नमंजुषा</b><small>${doneToday ? `आजचे गुण ${mr(d.score)}/${mr(d.total)} • पुन्हा सोडवा` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद`}</small></span>
+            <span class="hq-go">${doneToday ? '↻' : 'सुरू ›'}</span>
+          </button>
       </div>
       ${(() => {
         const all = noticesFor(e.id); const up = all.upcoming.filter((x) => x.id !== n?.id);
@@ -679,13 +682,6 @@ function homeView() {
       <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">🎯</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार स्तर • चुकलेले पुन्हा</small></button>
       <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">📋</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
     </section>
-    <button class="hh-daily ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
-      <span class="hd-ic">${doneToday ? '✅' : '⚡'}</span>
-      <span class="grow"><b>आजची प्रश्नमंजुषा</b>
-        <small>${doneToday ? `आजचे गुण: ${mr(d.score)}/${mr(d.total)} • उद्या नवीन प्रश्न` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंगचे गुण`}</small>
-        <span class="hd-dots">${wk.map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span></span>
-      <span class="hd-go">${doneToday ? 'पुन्हा' : 'सुरू'} ›</span>
-    </button>
     ${prep.homeCard(st, store.testsFor(e.id))}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
