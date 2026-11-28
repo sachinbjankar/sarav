@@ -83,8 +83,10 @@ export function createPrep({ exam, subj, poolOf, tabbar }) {
     const e = estimate(); const t = e.ready ? trend() : null; const w = weak(); const h = heat();
     const st = subjectAcc().reduce((a, x) => a + x.n, 0);
     return `
-    <header class="top slim prep-top"><button class="icon-btn" data-act="back">‹</button><div><h1>तयारीचा अंदाज 📈</h1><p>तुमचे आतापर्यंतचे गुण — ${esc(exam().short || exam().name)} परीक्षेच्या पद्धतीने</p></div></header>
+    <header class="top slim prep-top"><button class="icon-btn" data-act="back">‹</button><div><h1>अभ्यासक्रम व तयारी 📋</h1><p>${esc(exam().short || exam().name)} • अभ्यासक्रम, अंदाजित गुण व कमकुवत विषय</p></div></header>
     <main class="wrap prep">
+      <button class="prep-syl" data-act="ex-open" data-v="syl"><span>📋</span><span class="grow"><b>परीक्षा योजना व अभ्यासक्रम</b><small>${esc(exam().short || exam().name)} — विषय, गुण व ऋण गुणदान</small></span><span class="arrow">›</span></button>
+      <h3 class="sec">📈 तयारीचा अंदाज <small class="muted" style="font-weight:600;font-size:12px">परीक्षेच्या पद्धतीने १०० पैकी</small></h3>
       <section class="prep-score">
         <div class="ps-l">${e.ready ? `<b>${mr(e.score)}</b><span>/१००</span>` : '<b class="q">?</b>'}
           ${t !== null ? `<small class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))} गुण या आठवड्यात</small>` : ''}</div>

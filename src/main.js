@@ -635,11 +635,11 @@ function homeView() {
       </div>
       <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
     </div>
-    <button class="hh-cd" data-act="${n ? 'prep-open' : 'tab'}" ${n ? '' : 'data-v="exams"'}>
+    <button class="hh-cd" data-act="ex-open" data-v="notice">
       <span class="hh-dial" style="--p:${fill}"><span><b>${n && n.left !== null && n.left >= 0 ? mr(n.left) : '—'}</b><small>दिवस</small></span></span>
-      <span class="grow"><small class="hh-k">पुढची परीक्षा</small><b>${n ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारीख जाहीर होताच येथे'}</b>
+      <span class="grow"><small class="hh-k">पुढची परीक्षा • अपडेट्स</small><b>${n ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारीख जाहीर होताच येथे'}</b>
         <span class="hh-s">${n?.date ? `${isoMr(n.date)} • नंतर निकाल` : 'परीक्षा व सूचना पाहा'}</span></span>
-      <span class="hh-go">तयारी ›</span>
+      <span class="hh-go">अपडेट्स ›</span>
     </button>
   </header>
   <main class="wrap hh-main">
@@ -648,7 +648,7 @@ function homeView() {
       <button class="pl p1" data-act="tab" data-v="nikal"><span class="pl-tag">${live ? '🔴 LIVE' : 'परीक्षेनंतर'}</span><span class="pl-ic">🏆</span><span class="pl-n">१</span><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></button>
       <button class="pl p2" data-act="tab" data-v="pyq"><span class="pl-tag">खरे पेपर</span><span class="pl-ic">📜</span><span class="pl-n">२</span><b>मागील प्रश्नपत्रिका</b><small>खरे पेपर • स्पष्टीकरणासह</small></button>
       <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">🎯</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार स्तर • चुकलेले पुन्हा</small></button>
-      <button class="pl p4" data-act="tab" data-v="exams"><span class="pl-tag">ताजे</span><span class="pl-ic">📅</span><span class="pl-n">४</span><b>परीक्षा अपडेट्स</b><small>सूचना • तारखा • अभ्यासक्रम</small></button>
+      <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">📋</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
     </section>
     <button class="hh-daily ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
       <span class="hd-ic">${doneToday ? '✅' : '⚡'}</span>
@@ -1392,6 +1392,7 @@ document.addEventListener('click', async (e) => {
     case 'exit':
     case 'back': return back();
     case 'prep-open': return go('prep');
+    case 'ex-open': examsMode = el.dataset.v; if (el.dataset.v === 'syl') sylId = null; return go('exams');
     case 'ex-mode': examsMode = el.dataset.v; return render();
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
