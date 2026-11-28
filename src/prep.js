@@ -74,7 +74,7 @@ export function createPrep({ exam, subj, poolOf, tabbar }) {
     <button class="prep-mini" data-act="prep-open">
       <div class="pm-score">${e.ready ? `<b>${mr(e.score)}</b><span>/१००</span>` : '<b class="q">?</b>'}</div>
       <div class="grow"><b>📈 तयारीचा अंदाज</b>
-        <small>${e.ready ? (t ? `<span class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))} गुण या आठवड्यात</span> • ` : '') + `${mr(st.seen)} प्रश्न • 🔥 ${mr(store.streak())}` : `अंदाजासाठी आणखी ${mr(Math.max(0, MIN_Q - e.n))} प्रश्न सोडवा • ${mr(tests)} चाचण्या`}</small></div>
+        <small>${e.ready ? (t ? `<span class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))} गुण या आठवड्यात</span> • ` : `${mr(st.seen)} प्रश्न • `) + `🔥 ${mr(store.streak())}` : `अंदाजासाठी आणखी ${mr(Math.max(0, MIN_Q - e.n))} प्रश्न सोडवा • ${mr(tests)} चाचण्या`}</small></div>
       <span class="arrow">›</span>
     </button>`;
   }
