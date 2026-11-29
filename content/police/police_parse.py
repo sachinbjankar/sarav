@@ -24,7 +24,9 @@ if SKIP:
         if re.search(SKIP, s): lines = lines[ix + 1:]; break
 
 FIX = str.maketrans({'S': '5', 'O': '0', 'o': '0', 'l': '1', 'I': '1', 'B': '8', '|': '1'})
-num_re = re.compile(r'^[\'"‘“|_\-—–.:*•~\s]{0,4}(?:प्रश्न\s*(?:क्र\.?)?\s*|[QO0Ｑ]\s*[.,:]?\s*(?:No\.?)?\s*)?([0-9०-९SOolI|]{1,3})\s*[.,।:)\]]\s*[:*•.\s-]*(.*)$')
+num_re = re.compile(r'^[\'"‘“|_\-—–.:*•~\s]{0,4}(?:प्रश्न\s*(?:क्र\.?)?\s*|प्र\s*\.?\s*|[QO0Ｑ]\s*[.,:]?\s*(?:No\.?)?\s*)?([0-9०-९SOolI|]{1,3})\s*[.,।:)\]]\s*[:*•.\s-]*(.*)$')
+if os.environ.get('QPAREN'):
+    num_re = re.compile(num_re.pattern.replace('~\\s]{0,4}', '~\\s(]{0,4}', 1))
 cand = []
 for i, (p, s) in enumerate(lines):
     m = num_re.match(s)
@@ -35,16 +37,23 @@ for i, (p, s) in enumerate(lines):
     except ValueError: continue
     rest = m.group(2)
     if 1 <= k <= 100 and (len(rest) > 5 or k <= 9): cand.append((i, k, rest))
-best = [1] * len(cand); prev = [-1] * len(cand)
-for j in range(len(cand)):
-    for i in range(max(0, j - 60), j):
-        g = cand[j][1] - cand[i][1]
-        if 0 < g <= 12 and cand[j][0] > cand[i][0] and best[i] + 1 > best[j]:
-            best[j] = best[i] + 1; prev[j] = i
-j = max(range(len(cand)), key=lambda x: (best[x], -x)) if cand else -1
-chain = []
-while j != -1: chain.append(cand[j]); j = prev[j]
-chain.reverse()
+def lis(cs):
+    best = [1] * len(cs); prev = [-1] * len(cs)
+    for j in range(len(cs)):
+        for i in range(max(0, j - 60), j):
+            g = cs[j][1] - cs[i][1]
+            if 0 < g <= 12 and cs[j][0] > cs[i][0] and best[i] + 1 > best[j]:
+                best[j] = best[i] + 1; prev[j] = i
+    j = max(range(len(cs)), key=lambda x: (best[x], -x)) if cs else -1
+    ch = []
+    while j != -1: ch.append(cs[j]); j = prev[j]
+    return ch[::-1]
+if os.environ.get('PERPAGE'):
+    chain = []
+    for pg in sorted({lines[i][0] for i, _, _ in cand}):
+        chain += lis([c for c in cand if lines[c[0]][0] == pg])
+else:
+    chain = lis(cand)
 
 # option marker families: each is list of 4 regexes (A,B,C,D)
 def fam(xs): return [re.compile(x) for x in xs]
@@ -103,6 +112,8 @@ for ci, (i, k, rest) in enumerate(chain):
         q = {'n': k, 'q': tidy(body), 'o': ['', '', '', ''], 'ok': False}
     q['pages'] = sorted({p for p, _ in lines[i:end]})
     qs.append(q)
+qs.sort(key=lambda q: q['n'])
+seen=set(); qs=[q for q in qs if not (q['n'] in seen or seen.add(q['n']))]
 json.dump(qs, open(out, 'w'), ensure_ascii=False, indent=1)
 missing = sorted(set(range(1, 101)) - {q['n'] for q in qs})
 print(f'{os.path.basename(d)}: found {len(qs)}, ok {sum(q["ok"] for q in qs)}, missing {len(missing)}: {missing[:30]}')

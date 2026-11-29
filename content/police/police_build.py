@@ -34,11 +34,12 @@ def clean(s):
     s = re.sub(r'^\s*[:.]+\s*', '', s)
     return s.strip()
 MRK = re.compile(r'(^|\s)[0-9०-९a-dA-D8&अबकडय]\s?\)(\s|$)')
-FIGR = re.compile(r'(आकृती|आकृत्या|चित्र|दाखविलेला|आलेख|नकाशा)')
+FIGR = re.compile(r'(आकृती|आकृत्या|चित्र|दाखविलेला|आलेख|नकाशा|चिन्ह काय|हे चिन्ह|खालील चिन्ह)')
+INL = re.compile(r'\((?:A|B|C|D|8|९|0|१)\)')
 def junky(s, opt=False):
     if not s: return True
     if MRK.search(s): return True
-    if not opt and FIGR.search(s): return True
+    if not opt and (FIGR.search(s) or INL.search(s)): return True
     if opt and re.search(r'[A-Za-z]\d|\d[A-Za-z]|^[A-Z]{2}$|^[a-z]{1,3}$|\(\d+\)|/\s*:|\barte\b', s): return True
     if opt and len(s) <= 2 and not re.search(r'[0-9०-९]', s) and not re.match(r'^[A-Za-z]$', s): return True
     if BAD.search(s): return True
