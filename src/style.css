@@ -930,3 +930,11 @@ html.native body.has-banner::after { display: none; }
 .diag-res h3{margin:0 0 8px;font-size:15px;color:#1E2A5A}
 .diag-row{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr auto;gap:10px;align-items:center;width:100%;padding:8px 6px;border:0;border-bottom:1px solid #F0ECE3;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .diag-row.weak{background:#FDECEA;border-radius:10px}.diag-row .dr-n{font-weight:700;font-size:14px}.diag-row b{font-size:14px}
+
+/* लहान स्लाइड पॅनल + स्लाइडखाली आजची प्रश्नमंजुषा */
+.hh-slide { min-height: 96px; }
+.hh-slides .hh-greet h1 { font-size: 20px; }
+.hh-slides .hh-greet p { margin-top: 4px; font-size: 12.5px; }
+.hh-slides .hh-owl, .hh-slides .hh-owl .mascot { width: 68px; height: 68px; }
+.hh-slide.hh-info b { font-size: 16px; } .hh-slide.hh-info p { font-size: 12.5px; }
+.hhero .hh-daily { margin-top: 10px; border: 2px solid #F7A23E; box-shadow: 0 8px 20px rgba(0,0,0,.12); }
