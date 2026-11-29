@@ -52,6 +52,7 @@ def clean(s):
     out = re.sub(r'\bOnly(?=[a-e,])', 'Only ', out)
     out = re.sub(r'\b([a-e]),?and([a-e])\b', r'\1 and \2', out)
     out = re.sub(r'\band([a-e])\b', r'and \1', out)
+    out = re.sub(r'\band e\b', 'and c', out); out = re.sub(r'(?<=\b[ab]), e\b', ', c', out)
     out = re.sub(r'\b([a-e]),([a-e])\b', r'\1, \2', out); out = re.sub(r'\b([a-e]),([a-e])\b', r'\1, \2', out)
     out = re.sub(r'\s+([?.,!])', r'\1', out).replace('? ', '? ').strip()
     if out.endswith(' ?'): out = out[:-2] + '?'
@@ -88,23 +89,26 @@ def build(pid, parsed):
         elif en_ok: text, opts = en, eo; eng += 1
         else: skipped.append(n); continue
         if len(set(opts)) < 4 or len(text) < 8: skipped.append(n); continue
-        out.append({'n': n, 's': subject(en or text), 'q': text, 'o': opts, 'a': int(a) - 1})
+        item = {'n': n, 's': subject(en or text), 'q': text, 'o': opts, 'a': int(a) - 1}
+        if en_ok and len(set(eo)) == 4: item['qe'], item['oe'] = en, eo
+        out.append(item)
     note = (f"स्रोत: MPSC प्रश्नपत्रिका (संच {meta.get('set', 'A')}) व आयोगाची अंतिम उत्तरतालिका. "
             f"प्राथमिक आवृत्ती (स्कॅनमधून स्वयंचलित) — तपासणी सुरू." +
             (f" रद्द प्रश्न {', '.join(map(str, cancelled))} वगळले." if cancelled else '') +
             (f" आकृती/अस्पष्ट {len(skipped)} प्रश्न सध्या वगळले." if skipped else ''))
-    paper = {'id': pid, 'title': meta['title'], 'short': meta['short'], 'exams': meta.get('exams', ['mpscb', 'talathi', 'zp']),
+    has_en = sum(1 for x in out if 'qe' in x)
+    paper = {'langs': ['mr', 'en'] if has_en >= len(out) * 0.5 else ['mr'], 'id': pid, 'title': meta['title'], 'short': meta['short'], 'exams': meta.get('exams', ['mpscb', 'talathi', 'zp']),
              'date': meta['date'], 'mins': meta.get('mins', 60), 'neg': 0.25, 'note': note, 'draft': True, 'q': out}
     if len(out) < 40:
         print(f'{pid}: फक्त {len(out)} स्वच्छ प्रश्न — सध्या जोडला नाही'); remove(pid); return
     json.dump(paper, open(os.path.join(PUB, pid + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     ip = os.path.join(PUB, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
-    entry = {k: paper[k] for k in ('id', 'title', 'short', 'exams', 'date', 'mins', 'neg', 'note', 'draft')}
+    entry = {k: paper[k] for k in ('id', 'title', 'short', 'exams', 'date', 'mins', 'neg', 'note', 'draft', 'langs')}
     entry['count'] = len(out); entry['file'] = f'pyq/{pid}.json'
     idx = [x for x in idx if x['id'] != pid] + [entry]
     idx.sort(key=lambda x: x['date'], reverse=True)
     json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f'{pid}: {len(out)} प्रश्न (इंग्रजी {eng}), रद्द {len(cancelled)}, वगळले {len(skipped)}')
+    print(f'{pid}: {len(out)} प्रश्न (इंग्रजी {eng}, EN आवृत्ती {has_en}), रद्द {len(cancelled)}, वगळले {len(skipped)}')
 
 def remove(pid):
     ip = os.path.join(PUB, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))

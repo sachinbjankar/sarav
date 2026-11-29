@@ -515,8 +515,14 @@ async function back() {
 }
 
 // ---------- 📝 परीक्षा मोड / 💡 स्पष्टीकरण मोड ----------
-const chooseMode = (title, examLines) => openModal(`
+let pyqLang = (() => { try { return localStorage.getItem('sarav.pyqlang') || 'mr'; } catch (_) { return 'mr'; } })();
+const chooseMode = (title, examLines, langs) => openModal(`
   <h3 class="mode-title">${title}</h3>
+  ${langs ? `<p class="muted small mode-sub">प्रश्नपत्रिकेची भाषा</p>
+  <div class="seg mode-lang">
+    <button class="${pyqLang === 'mr' ? 'on' : ''}" data-act="pyq-lang" data-v="mr">मराठी</button>
+    <button class="${pyqLang === 'en' ? 'on' : ''}" data-act="pyq-lang" data-v="en">English</button>
+  </div>` : ''}
   <p class="muted small mode-sub">पेपर कसा सोडवायचा?</p>
   <button class="mode-card" data-act="modal-pick" data-v="exam">
     <span class="mode-ico">📝</span><span class="grow"><b>परीक्षा मोड</b><small>${examLines}</small></span>
@@ -1308,7 +1314,7 @@ function pyqView() {
   </main>
   ${tabbar()}`;
 }
-async function startPyq(id, learn = false) {
+async function startPyq(id, learn = false, lang = 'mr') {
   const meta = pyqIndex.find((p) => p.id === id);
   if (!meta) return;
   let paper = pyqCache.get(id);
@@ -1320,12 +1326,16 @@ async function startPyq(id, learn = false) {
   // पेपर सुरू होण्यापूर्वी एक पूर्ण-स्क्रीन जाहिरात (मागील जाहिरात ४५ सेकंदांपूर्वीची असल्यास); टायमर जाहिरातीनंतरच सुरू होतो
   await maybeInterstitial(1, 45);
   const L = ['१', '२', '३', '४'];
-  const items = paper.q.map((x) => ({
-    q: { id: `pyq:${id}:${x.n}`, s: x.s, q: `प्र. ${mr(x.n)}. ${x.q}`, o: x.o, img: x.img, x: paper.ex?.[x.n], e: `योग्य उत्तर: (${L[x.a]}) ${x.o[x.a]}\n(आयोगाची अंतिम उत्तरतालिका)${paper.ex ? '' : ''}` },
-    opts: x.o, correct: x.a,
-  }));
+  const items = paper.q.map((x) => {
+    const en = lang === 'en' && x.qe;
+    const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
+    return {
+      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(MPSC final answer key)` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(आयोगाची अंतिम उत्तरतालिका)` },
+      opts: o, correct: x.a,
+    };
+  });
   quiz = {
-    mode: 'pyq', pyq: id, title: paper.short || paper.title, items, retry: false, ranked: false, exam: exam().id, lvl: 0,
+    mode: 'pyq', pyq: id, title: (paper.short || paper.title) + (lang === 'en' ? ' • English' : ''), items, retry: false, ranked: false, exam: exam().id, lvl: 0,
     mock: { mins: paper.mins, neg: paper.neg, note: paper.note }, learn,
     deadline: Date.now() + paper.mins * 60000,
     i: 0, answers: items.map(() => null), removed: items.map(() => []), fifty: 0, left: 0, started: Date.now(),
@@ -1459,6 +1469,11 @@ document.addEventListener('click', async (e) => {
       pyqAll = el.dataset.all === '1';
       render();
       break;
+    case 'pyq-lang':
+      pyqLang = el.dataset.v;
+      try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
+      el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
+      return;
     case 'pyq-kind':
       pyqKind = el.dataset.k;
       render();
@@ -1466,8 +1481,8 @@ document.addEventListener('click', async (e) => {
     case 'pyq-start': {
       const p = pyqIndex.find((x) => x.id === el.dataset.id);
       if (!p) return;
-      const m = await chooseMode(esc(p.title), `${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीच्या उत्तराला ${mr(p.neg)} गुण वजा` : ''} • निकाल व उत्तरे शेवटी`);
-      if (m === 'exam' || m === 'learn') startPyq(p.id, m === 'learn');
+      const m = await chooseMode(esc(p.title), `${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीच्या उत्तराला ${mr(p.neg)} गुण वजा` : ''} • निकाल व उत्तरे शेवटी`, (p.langs || []).includes('en'));
+      if (m === 'exam' || m === 'learn') startPyq(p.id, m === 'learn', (p.langs || []).includes('en') ? pyqLang : 'mr');
       return;
     }
     case 'exams-scope':
