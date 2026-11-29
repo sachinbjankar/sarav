@@ -1347,7 +1347,7 @@ function pathView() {
 let pyqIndex = [];
 const pyqCache = new Map();
 let pyqAll = false;
-let pyqKind = 'all';
+let pyqKind = 'pre';
 const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख्य/.test(p.title) ? 'main' : 'other');
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
@@ -1356,34 +1356,61 @@ function loadPyqIndex() {
 }
 const pyqFor = (eid) => pyqIndex.filter((p) => !eid || p.exams.includes(eid));
 const yearOf = (iso) => mr(iso.slice(0, 4));
-function pyqView() {
-  const e = exam();
-  const mine = pyqFor(e.id);
-  const base = pyqAll || !mine.length ? pyqIndex : mine;
-  const list = pyqKind === 'all' ? base : base.filter((p) => pyqKindOf(p) === pyqKind);
-  const kinds = [['all', 'सर्व'], ['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा']].map(([k, l]) => `<button class="${pyqKind === k ? 'on' : ''}" data-act="pyq-kind" data-k="${k}">${l} <small>${mr(k === 'all' ? base.length : base.filter((p) => pyqKindOf(p) === k).length)}</small></button>`).join('');
-  const st = pyqStats();
-  return `
-  <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
-  <main class="wrap">
-    <div class="seg">
-      <button class="${pyqAll ? '' : 'on'}" data-act="pyq-scope" data-all="0">${esc(e.name)}</button>
-      <button class="${pyqAll ? 'on' : ''}" data-act="pyq-scope" data-all="1">सर्व परीक्षा</button>
-    </div>
-    <div class="seg pyq-kinds">${kinds}</div>
-    ${!pyqAll && !mine.length ? `<p class="muted">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच जोडल्या जातील. तोपर्यंत इतर परीक्षांचे पेपर सोडवू शकता:</p>` : ''}
-    ${list.map((p) => {
-      const s2 = st[p.id];
-      return `<button class="pyq-card" data-act="pyq-start" data-id="${p.id}">
+// पेपर विभाग: सर्व परीक्षा → परीक्षा-गटानुसार विभाग
+const PYQ_GROUPS = [
+  { id: 'mpsc', name: 'MPSC', icon: '🏛️', ex: ['mpsc', 'mpscb'] },
+  { id: 'zp', name: 'जिल्हा परिषद', icon: '🏘️', ex: ['zp'] },
+  { id: 'police', name: 'पोलीस भरती', icon: '👮', ex: ['police'] },
+  { id: 'talathi', name: 'तलाठी भरती', icon: '📜', ex: ['talathi'] },
+  { id: 'other', name: 'इतर परीक्षा', icon: '📚', ex: [] },
+];
+const pyqGroupOf = (p) => (PYQ_GROUPS.find((g) => g.ex.includes(p.exams?.[0])) || PYQ_GROUPS[PYQ_GROUPS.length - 1]).id;
+function pyqCard(p, st) {
+  const s2 = st[p.id];
+  return `<button class="pyq-card" data-act="pyq-start" data-id="${p.id}">
         <span class="pyq-yr">${yearOf(p.date)}</span>
         <span class="grow"><b>${esc(p.title)}</b>
-          <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}</small>
+          <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}${(p.langs || []).includes('en') ? ' • मराठी / English' : ''}</small>
           ${p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
           ${s2 ? `<small class="pyq-best">सर्वोत्तम: ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा सोडवला</small>` : ''}
         </span><span class="arrow">›</span>
       </button>`;
-    }).join('')}
-    <p class="muted small n-disc">प्रश्न MPSC च्या प्रश्नपत्रिकांवरून टाइप केले असून उत्तरे आयोगाच्या अंतिम उत्तरतालिकेनुसार आहेत. रद्द केलेले व उताऱ्यावर आधारित प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
+}
+function pyqView() {
+  const e = exam();
+  const mine = pyqFor(e.id);
+  const all = pyqAll || !mine.length; // या परीक्षेचे पेपर नसल्यास थेट सर्व परीक्षा
+  const base = all ? pyqIndex : mine;
+  const KINDS = [['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा'], ['other', 'इतर पेपर']].filter(([k]) => k !== 'other' || base.some((p) => pyqKindOf(p) === 'other'));
+  if (!KINDS.some(([k]) => k === pyqKind)) pyqKind = KINDS[0][0];
+  const list = base.filter((p) => pyqKindOf(p) === pyqKind);
+  const kinds = KINDS.map(([k, l]) => `<button class="${pyqKind === k ? 'on' : ''}" data-act="pyq-kind" data-k="${k}">${l} <small>${mr(base.filter((p) => pyqKindOf(p) === k).length)}</small></button>`).join('');
+  const st = pyqStats();
+  let body;
+  if (all) {
+    body = (!mine.length && !pyqAll ? `<p class="muted small">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच — तोपर्यंत इतर परीक्षांचे पेपर सोडवा:</p>` : '') + PYQ_GROUPS.map((g) => {
+      const ps = list.filter((p) => pyqGroupOf(p) === g.id);
+      const total = pyqIndex.filter((p) => pyqGroupOf(p) === g.id).length;
+      if (g.id === 'other' && !total) return '';
+      return `<section class="pyq-grp">
+        <h3 class="pyq-gh"><span>${g.icon} ${g.name}</span><small>${mr(ps.length)} पेपर</small></h3>
+        ${ps.length ? ps.map((p) => pyqCard(p, st)).join('') : `<p class="muted small pyq-empty">${total ? `या विभागात ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर नाहीत — दुसरा टॅब पाहा.` : 'पेपर लवकरच जोडले जातील.'}</p>`}
+      </section>`;
+    }).join('');
+  } else {
+    body = list.length ? list.map((p) => pyqCard(p, st)).join('')
+      : `<p class="muted">${mine.length ? `${esc(e.name)} च्या ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर लवकरच. दुसरा टॅब किंवा “सर्व परीक्षा” पाहा.` : `${esc(e.name)} च्या प्रश्नपत्रिका लवकरच जोडल्या जातील. तोपर्यंत “सर्व परीक्षा” मध्ये इतर परीक्षांचे पेपर सोडवू शकता.`}</p>`;
+  }
+  return `
+  <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
+  <main class="wrap">
+    <div class="seg">
+      <button class="${all ? '' : 'on'}" data-act="pyq-scope" data-all="0">${esc(e.name)}</button>
+      <button class="${all ? 'on' : ''}" data-act="pyq-scope" data-all="1">सर्व परीक्षा</button>
+    </div>
+    <div class="seg pyq-kinds">${kinds}</div>
+    ${body}
+    <p class="muted small n-disc">प्रश्न MPSC च्या प्रश्नपत्रिकांवरून घेतले असून उत्तरे आयोगाच्या अंतिम उत्तरतालिकेनुसार आहेत. रद्द केलेले व उताऱ्यावर आधारित प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
   </main>
   ${tabbar()}`;
 }
