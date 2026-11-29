@@ -11,6 +11,7 @@ import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
 import { createPrep } from './prep.js';
+import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { initAds, showBanner, hideBanner, maybeInterstitial, showRewarded } from './ads.js';
@@ -420,6 +421,8 @@ async function finish() {
   syncProgress();
   await maybeInterstitial(n);
   go('result');
+  refreshNotify();
+  setTimeout(maybeAskNotify, 1500);
 }
 
 // ---------- खाते: गुण व प्रगती Firebase मध्ये ----------
@@ -1075,6 +1078,7 @@ function meView() {
       <button class="btn primary wide" data-act="refer-share">📲 WhatsApp वर मित्रांना पाठवा</button>
       <button class="btn link wide" data-act="refer-copy">🔗 लिंक कॉपी करा</button>
     </section>
+    ${notifyCard(notifyPerm)}
     <h3 class="sec">${e.icon} ${e.name} • प्रगती</h3>
     <section class="mini-stats">
       <div><b>🔥 ${mr(store.streak())}</b><span>सलग दिवस</span></div>
@@ -1435,6 +1439,9 @@ document.addEventListener('click', async (e) => {
     case 'exit':
     case 'back': return back();
     case 'prep-open': return go('prep');
+    case 'nt-allow': await askPermission(); await refreshNotify(); return render();
+    case 'nt-time': updateSetting('time', el.dataset.v); await refreshNotify(); return render();
+    case 'nt-test': if (await testNotification()) toast('५ सेकंदांत चाचणी सूचना येईल 🔔'); else toast('सूचनांना परवानगी द्या'); return;
     case 'ex-open': examsMode = el.dataset.v; if (el.dataset.v === 'syl') sylId = null; return go('exams');
     case 'ex-mode': examsMode = el.dataset.v; return render();
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
@@ -1513,16 +1520,57 @@ async function shareScore() {
   } catch (_) { /* रद्द केले */ }
 }
 
+// ---------- 🔔 सूचना ----------
+let notifyPerm = 'web';
+function notifyCtx() {
+  const e = exam(); if (!e) return null;
+  const d = store.dailyFor(e.id);
+  const n = nextFor(e.id);
+  let ex = null;
+  if (n && n.date && n.kind === 'exam') {
+    const nk = new Date(n.date + 'T00:00:00'); nk.setDate(nk.getDate() + 2);
+    const iso = `${nk.getFullYear()}-${String(nk.getMonth() + 1).padStart(2, '0')}-${String(nk.getDate()).padStart(2, '0')}`;
+    ex = { title: n.title.replace(/\s*\(.*\)\s*$/, ''), date: n.date, nikalDate: iso };
+  }
+  return { doneToday: d.date === today(), streak: store.streak(), exam: ex, examName: e.short || e.name };
+}
+async function refreshNotify() {
+  if (!isNative()) return;
+  notifyPerm = await permissionState();
+  const c = notifyCtx(); if (c) await reschedule(c);
+}
+// पहिली चाचणी पूर्ण झाल्यावर एकदाच विचारा
+async function maybeAskNotify() {
+  if (!isNative() || notifySettings().asked) return;
+  markAsked();
+  if (await permissionState() === 'granted') return refreshNotify();
+  const ok = await confirmBox('🔔 रोज सरावाची आठवण हवी?\n\nआजची प्रश्नमंजुषा बाकी असेल तेव्हा, परीक्षेच्या आधी आणि ‘निकालापूर्वी निकाल’ सुरू झाल्यावर आम्ही तुम्हाला सूचना पाठवू. ‘मी’ विभागात कधीही बंद करता येईल.', 'हो, आठवण करा', 'नंतर');
+  if (ok) await askPermission();
+  refreshNotify();
+}
+document.addEventListener('change', async (ev) => {
+  const t = ev.target; if (!t.matches?.('.nt-sw')) return;
+  updateSetting(t.dataset.nt, t.checked);
+  if (t.dataset.nt === 'on' && t.checked && isNative() && (await permissionState()) !== 'granted') await askPermission();
+  await refreshNotify(); render();
+});
+onTap((to) => {
+  if (!booted) return;
+  if (to === 'daily') return startQuiz('daily');
+  if (to === 'exams') { examsMode = 'notice'; return go('exams'); }
+  go(['nikal', 'pyq', 'home'].includes(to) ? to : 'home');
+});
+
 // ---------- सुरुवात ----------
 if (Capacitor.isNativePlatform()) {
-  import('@capacitor/app').then(({ App }) => App.addListener('backButton', back));
+  import('@capacitor/app').then(({ App }) => { App.addListener('backButton', back); App.addListener('resume', () => refreshNotify()); });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
 app.innerHTML = `<div class="splash">${OWL_SVG}<h1 class="splash-hi">${greeting()}</h1><p class="splash-motto">${motto()}</p><div class="splash-dots"><i></i><i></i><i></i></div></div>`;
 const minSplash = new Promise((r) => setTimeout(r, 1800));
 Promise.all([loadBank(), minSplash]).then(() => {
   booted = true;
-  loadNotices(() => { if (view === 'home' || view === 'exams' || view === 'nikal') render(); });
+  loadNotices(() => { if (view === 'home' || view === 'exams' || view === 'nikal') render(); refreshNotify(); });
   typing.loadIndex().then(() => { if (view === 'home') render(); });
   loadPyqIndex().then(() => { if (view === 'home' || view === 'pyq') render(); });
   nikal.loadIndex().then(() => { if (view === 'home' || view === 'nikal') render(); });
@@ -1530,4 +1578,5 @@ Promise.all([loadBank(), minSplash]).then(() => {
   poolCache.clear();
   go(store.get().exam ? 'home' : 'pick');
   initAds();
+  setTimeout(refreshNotify, 2500);
 });

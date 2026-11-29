@@ -1,0 +1,42 @@
+name: Preview build (next)
+
+# फक्त next शाखेसाठी: तपासणी + पूर्वावलोकन APK (वेगळे app id, फक्त नमुना जाहिराती).
+# Play Store साठी AAB, GitHub release किंवा वेबसाइट — यापैकी काहीही येथे होत नाही.
+on:
+  push:
+    branches: [next]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web app (test ads only)
+        run: |
+          sed -i 's/TESTING: false/TESTING: true/' src/config.js
+          npm ci
+          npm run build
+          npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build preview APK
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew assembleDebug -Ppreview --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../Sarav-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sarav-preview
+          path: Sarav-preview.apk

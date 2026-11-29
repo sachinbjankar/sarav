@@ -2,5 +2,13 @@
   "appId": "in.sachivapps.sarav",
   "appName": "सराव Sarav",
   "webDir": "dist",
-  "android": { "backgroundColor": "#F5F3EE" }
+  "android": {
+    "backgroundColor": "#F5F3EE"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_sarav",
+      "iconColor": "#F28C28"
+    }
+  }
 }

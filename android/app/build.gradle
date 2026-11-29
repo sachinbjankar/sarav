@@ -33,7 +33,11 @@ android {
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.sideload }
+        debug {
+            signingConfig signingConfigs.sideload
+            // पूर्वावलोकन APK (next शाखा): वेगळे app id → Play Store/टेस्टिंग अ‍ॅपसोबत बसवता येते
+            if (project.hasProperty('preview')) { applicationIdSuffix '.preview' }
+        }
         release {
             if (System.getenv("UPLOAD_KEYSTORE_FILE")) { signingConfig signingConfigs.upload }
             minifyEnabled false

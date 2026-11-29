@@ -1,0 +1,130 @@
+// ---------- 🔔 सूचना (अ‍ॅप बंद असतानाही) ----------
+// फोनवरच वेळापत्रक (Local Notifications) — सर्व्हर लागत नाही.
+//  • रोजची आठवण: आजची प्रश्नमंजुषा बाकी असेल तरच (पुढील ७ दिवसांचे वेळापत्रक; आज पूर्ण झाल्यास आजची रद्द)
+//  • परीक्षा आठवण: ३० दिवस / ७ दिवस / उद्या / आज + ‘निकालापूर्वी निकाल’ सुरू
+//  • रविवार पेपर: मागील प्रश्नपत्रिका सोडवण्याची आठवण
+//  • ३ दिवस अ‍ॅप उघडले नाही तर एक आठवण
+// नवीन पेपर/प्रश्न आल्याची तात्काळ सूचना (push) — Firebase Cloud Messaging सुरू झाल्यावर.
+import { Capacitor } from '@capacitor/core';
+
+const KEY = 'sarav.notify';
+const DEF = { on: true, daily: true, time: '19:00', exam: true, sunday: true, comeback: true, asked: false };
+const ID = { daily: 100, exam: 200, sunday: 300, comeback: 400, test: 999 };
+const D = '०१२३४५६७८९';
+const mr = (n) => String(n).replace(/\d/g, (d) => D[d]);
+
+export const notifySettings = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (_) { return { ...DEF }; } };
+const saveSettings = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* ignore */ } };
+export const isNative = () => Capacitor.isNativePlatform();
+
+let LN = null;
+async function plugin() {
+  if (!isNative()) return null;
+  if (!LN) LN = (await import('@capacitor/local-notifications')).LocalNotifications;
+  return LN;
+}
+
+export async function permissionState() {
+  const p = await plugin(); if (!p) return 'web';
+  try { return (await p.checkPermissions()).display; } catch (_) { return 'denied'; }
+}
+export async function askPermission() {
+  const p = await plugin(); if (!p) return 'web';
+  try { return (await p.requestPermissions()).display; } catch (_) { return 'denied'; }
+}
+
+const at = (dayOffset, hhmm) => { const [h, m] = hhmm.split(':').map(Number); const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d; };
+const DAILY_TEXT = [
+  ['⚡ आजची प्रश्नमंजुषा बाकी आहे!', '१० प्रश्न • फक्त ५ मिनिटे — आजचा सराव पूर्ण करा 💪'],
+  ['🔥 सलग सराव टिकवा!', 'आजची प्रश्नमंजुषा अजून सोडवली नाही — चला, ५ मिनिटे!'],
+  ['📚 रोज थोडा सराव, मोठा फरक', 'आजचे १० प्रश्न तुमची वाट पाहत आहेत'],
+  ['🏆 आजच्या रँकिंगमध्ये नाव येऊ द्या', 'आजची प्रश्नमंजुषा सोडवा — रँकिंगचे गुण मिळवा'],
+  ['🦉 घुबड वाट पाहतोय!', 'आजचा सराव बाकी आहे — एक छोटी चाचणी सोडवूया?'],
+];
+
+/**
+ * सर्व सूचना पुन्हा ठरवा (अ‍ॅप उघडताना, चाचणी पूर्ण झाल्यावर, सेटिंग बदलल्यावर).
+ * ctx: { doneToday, streak, exam: {title, date(ISO), nikalDate(ISO)|null} | null, examName }
+ */
+export async function reschedule(ctx) {
+  const p = await plugin(); if (!p) return;
+  const s = notifySettings();
+  try {
+    const pending = await p.getPending();
+    const mine = pending.notifications.filter((n) => n.id >= 100 && n.id < 999).map((n) => ({ id: n.id }));
+    if (mine.length) await p.cancel({ notifications: mine });
+  } catch (_) { /* ignore */ }
+  if (!s.on || (await permissionState()) !== 'granted') return;
+
+  const list = [];
+  const now = Date.now();
+  if (s.daily) {
+    for (let i = 0; i < 7; i++) {
+      if (i === 0 && ctx.doneToday) continue;
+      const when = at(i, s.time); if (when.getTime() <= now + 60000) continue;
+      const [title, body] = DAILY_TEXT[(when.getDate() + i) % DAILY_TEXT.length];
+      list.push({ id: ID.daily + i, title, body: ctx.streak > 1 && i === 0 ? `सलग ${mr(ctx.streak)} दिवसांचा सराव — आज खंड पडू देऊ नका! 🔥` : body, schedule: { at: when, allowWhileIdle: true }, extra: { go: 'daily' } });
+    }
+  }
+  if (s.exam && ctx.exam?.date) {
+    const ex = new Date(ctx.exam.date + 'T00:00:00');
+    const steps = [[30, '📅 परीक्षेला ३० दिवस', 'रोज १ मागील पेपर + कमकुवत विषय — तयारी आत्तापासून!'], [7, '⏳ परीक्षेला फक्त ७ दिवस!', 'आता पूर्ण पेपर खऱ्या वेळेत सोडवा — परीक्षा मोड'], [1, '✏️ उद्या परीक्षा!', 'प्रवेशपत्र, ओळखपत्र, काळा पेन तयार ठेवा. शुभेच्छा! 🍀'], [0, '🍀 आज परीक्षा — सर्वोत्तम शुभेच्छा!', 'परीक्षेनंतर ‘निकालापूर्वी निकाल’ मध्ये उत्तरे भरा व रँक पाहा']];
+    steps.forEach(([d, title, body], k) => {
+      const when = new Date(ex); when.setDate(when.getDate() - d); when.setHours(d === 0 ? 7 : 8, 0, 0, 0);
+      if (when.getTime() > now + 60000) list.push({ id: ID.exam + k, title, body: `${ctx.exam.title} — ${body}`, schedule: { at: when, allowWhileIdle: true }, extra: { go: d === 0 ? 'nikal' : 'exams' } });
+    });
+    if (ctx.exam.nikalDate) {
+      const when = new Date(ctx.exam.nikalDate + 'T09:00:00');
+      if (when.getTime() > now + 60000) list.push({ id: ID.exam + 9, title: '🏆 निकालापूर्वी निकाल सुरू!', body: `${ctx.exam.title} — तुमची उत्तरे भरा, अंदाजित गुण व रँक लगेच पाहा`, schedule: { at: when, allowWhileIdle: true }, extra: { go: 'nikal' } });
+    }
+  }
+  if (s.sunday) {
+    for (let i = 1; i <= 14; i++) {
+      const when = at(i, '10:00');
+      if (when.getDay() === 0) list.push({ id: ID.sunday + i, title: '📜 रविवार पेपर डे!', body: 'आज एक मागील प्रश्नपत्रिका खऱ्या वेळेत सोडवा — परीक्षेचा खरा सराव', schedule: { at: when, allowWhileIdle: true }, extra: { go: 'pyq' } });
+    }
+  }
+  if (s.comeback) {
+    list.push({ id: ID.comeback, title: '🦉 तुमचा सराव वाट पाहतोय', body: `३ दिवस झाले! ${ctx.examName || 'परीक्षेच्या'} तयारीसाठी आज फक्त १० प्रश्न सोडवूया?`, schedule: { at: at(3, '18:30'), allowWhileIdle: true }, extra: { go: 'home' } });
+  }
+  if (list.length) { try { await p.schedule({ notifications: list }); } catch (_) { /* ignore */ } }
+}
+
+export async function testNotification() {
+  const p = await plugin(); if (!p) return false;
+  if ((await permissionState()) !== 'granted' && (await askPermission()) !== 'granted') return false;
+  await p.schedule({ notifications: [{ id: ID.test, title: '🔔 सराव — चाचणी सूचना', body: 'सूचना व्यवस्थित काम करत आहेत! रोज सराव करत राहा 💪', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { go: 'home' } }] });
+  return true;
+}
+
+// सूचनेवर टॅप → योग्य पानावर
+export async function onTap(handler) {
+  const p = await plugin(); if (!p) return;
+  p.addListener('localNotificationActionPerformed', (e) => handler(e.notification?.extra?.go || 'home'));
+}
+
+export function updateSetting(k, v) { const s = notifySettings(); s[k] = v; saveSettings(s); return s; }
+export function markAsked() { updateSetting('asked', true); }
+
+// ‘मी’ विभागातील सेटिंग्ज कार्ड
+export function notifyCard(perm) {
+  const s = notifySettings();
+  const row = (k, icon, t, sub) => `<label class="nt-row"><span class="nt-ic">${icon}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>
+    <input type="checkbox" class="nt-sw" data-nt="${k}" ${s[k] ? 'checked' : ''} ${s.on ? '' : 'disabled'}><i class="nt-tg"></i></label>`;
+  const times = [['07:00', 'सकाळी ७'], ['13:00', 'दुपारी १'], ['19:00', 'संध्या. ७'], ['21:00', 'रात्री ९']];
+  const warn = perm === 'web' ? '<p class="nt-note">📱 सूचना फक्त Android अ‍ॅपमध्ये येतात (या पूर्वावलोकनात नाही).</p>'
+    : perm !== 'granted' ? '<button class="btn primary wide" data-act="nt-allow">🔔 सूचनांना परवानगी द्या</button><p class="nt-note">परवानगी दिल्याशिवाय फोनवर सूचना येणार नाहीत.</p>' : '';
+  return `
+  <h3 class="sec">🔔 सूचना (Notifications)</h3>
+  <section class="nt-card">
+    <label class="nt-row nt-main"><span class="nt-ic">🔔</span><span class="grow"><b>सर्व सूचना</b><small>अ‍ॅप बंद असतानाही आठवण</small></span>
+      <input type="checkbox" class="nt-sw" data-nt="on" ${s.on ? 'checked' : ''}><i class="nt-tg"></i></label>
+    ${warn}
+    ${row('daily', '⚡', 'आजची प्रश्नमंजुषा आठवण', 'चाचणी बाकी असेल तरच')}
+    <div class="nt-times ${s.on && s.daily ? '' : 'off'}">${times.map(([v, l]) => `<button class="${s.time === v ? 'on' : ''}" data-act="nt-time" data-v="${v}">${l}</button>`).join('')}</div>
+    ${row('exam', '📅', 'परीक्षा आठवण', '३० दिवस, ७ दिवस, उद्या, आज + निकाल सुरू')}
+    ${row('sunday', '📜', 'रविवार पेपर', 'मागील प्रश्नपत्रिका सोडवण्याची आठवण')}
+    ${row('comeback', '🦉', 'सराव चुकला तर', '३ दिवस अ‍ॅप उघडले नाही तर एक आठवण')}
+    ${perm === 'granted' ? '<button class="btn link wide" data-act="nt-test">चाचणी सूचना पाठवा (५ सेकंदांत)</button>' : ''}
+  </section>`;
+}

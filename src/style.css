@@ -900,3 +900,21 @@ html.native body.has-banner::after { display: none; }
 .hh-slides .hh-owl { width: 92px; height: 92px; } .hh-slides .hh-owl .mascot { width: 92px; height: 92px; }
 .hhero { padding-bottom: 76px; }
 .hh-slides .hh-greet > .grow { flex: 1 1 0; min-width: 0; }
+
+/* 🔔 सूचना सेटिंग्ज */
+.nt-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 14px 10px; }
+.nt-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #F0ECE3; position: relative; cursor: pointer; }
+.nt-row .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.nt-row b { font-size: 14.5px; color: var(--ink); } .nt-row small { font-size: 12px; color: var(--muted); }
+.nt-main b { color: var(--navy); font-size: 15.5px; }
+.nt-ic { font-size: 20px; width: 28px; text-align: center; }
+.nt-sw { position: absolute; opacity: 0; width: 0; height: 0; }
+.nt-tg { flex: none; width: 44px; height: 26px; border-radius: 999px; background: #D9D4C8; position: relative; transition: background .2s; }
+.nt-tg::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.nt-sw:checked + .nt-tg { background: var(--green, #1F8A4C); } .nt-sw:checked + .nt-tg::after { transform: translateX(18px); }
+.nt-sw:disabled + .nt-tg { opacity: .45; }
+.nt-times { display: flex; gap: 6px; padding: 8px 0 4px 38px; flex-wrap: wrap; } .nt-times.off { opacity: .4; pointer-events: none; }
+.nt-times button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; font-weight: 700; }
+.nt-times button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.nt-note { font-size: 12px; color: var(--muted); margin: 6px 0; }
+.nt-card .btn.wide { margin-top: 8px; }
