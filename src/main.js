@@ -670,6 +670,21 @@ function examChip() {
   return `<button class="exam-chip" data-act="tab" data-v="pick">${e.icon} ${e.name} <span>▾</span></button>`;
 }
 
+// स्वागत स्लाइडमधील प्रेरणादायी ओळ — रोज बदलते
+const GREET_LINES = [
+  'स्वप्न मोठं, <em>सराव रोजचा</em> 💪',
+  'आजचा प्रयत्न, <em>उद्याचं पद</em> 🎯',
+  'थोडं थोडं रोज — <em>यश नक्की</em> ✨',
+  'मेहनतीला <em>पर्याय नाही</em> 🔥',
+  '<em>एक प्रश्न अधिक</em>, एक पाऊल पुढे 🚀',
+  'हार मानू नका — <em>यश जवळ आहे</em> 🏅',
+  'आज जे शिकाल, <em>तेच परीक्षेत येईल</em> 📖',
+  'सातत्य हीच <em>खरी ताकद</em> 💯',
+  'तुमची जिद्द, <em>तुमचं यश</em> 🌟',
+  'आजची तयारी, <em>उद्याची निवड</em> 🏆',
+];
+const greetLine = () => { const t = new Date(); return GREET_LINES[(t.getFullYear() * 400 + t.getMonth() * 31 + t.getDate()) % GREET_LINES.length]; };
+
 function homeView() {
   const e = exam();
   const d = store.dailyFor(e.id);
@@ -690,7 +705,7 @@ function homeView() {
     <div class="hh-slides" id="hh-slides">
       <div class="hh-slide hh-greet">
         <div class="grow">
-          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास! ✅' : '<em>आज ३० मिनिटे</em> — तयारी पक्की 💪'}</h1>
+          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास! ✅' : greetLine()}</h1>
           <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
         </div>
         <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
