@@ -764,6 +764,7 @@ function homeView() {
       <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">📋</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
     </section>
     ${prep.homeCard(st, store.testsFor(e.id))}
+    ${typing.homeCard()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'सर्वांची एकत्र रँकिंग लवकरच सुरू होईल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
@@ -809,6 +810,8 @@ function pracView() {
         <span class="big">⭐</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : 'प्रश्न जतन करा'}</small>
       </button>
     </div>
+    <h3 class="sec">⌨️ टायपिंग (कौशल्य चाचणी)</h3>
+    ${typing.homeCard()}
     <h3 class="sec">${e.name} • विषयानुसार सराव</h3>
     <section class="subjects">
       ${e.subjects.map((sid) => {
@@ -823,8 +826,6 @@ function pracView() {
         </button>`;
       }).join('')}
     </section>
-    <h3 class="sec">कौशल्य</h3>
-    ${typing.homeCard()}
   </main>
   ${tabbar()}`;
 }
