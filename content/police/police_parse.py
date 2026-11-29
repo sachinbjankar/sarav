@@ -71,6 +71,13 @@ def split_opts(text):
             pos.append((m.start(), m.end())); start = m.end()
         if len(pos) == 4:
             return text[:pos[0][0]], [text[pos[i][1]:(pos[i + 1][0] if i < 3 else len(text))] for i in range(4)]
+    # anchor fallback: line 'अ) A ?) B' then line 'क) C ?) D'
+    ma = re.search(r'(?:(?<=\s)|^)[\(]?अ\s?\)(.*?)\n(?:.*?\n)?\s*[\(]?(?:क|व्छ|क्‍)\s?\)(.*?)(?:\n|$)', text)
+    if ma:
+        sp = re.compile(r'\s+\(?\S{1,2}\s?\)\s+')
+        l1 = sp.split(ma.group(1).strip(), maxsplit=1); l2 = sp.split(ma.group(2).strip(), maxsplit=1)
+        if len(l1) == 2 and len(l2) == 2:
+            return text[:ma.start()], [l1[0], l1[1], l2[0], l2[1]]
     for G in GEN:
         ms = list(G.finditer(text))
         if len(ms) >= 4:
