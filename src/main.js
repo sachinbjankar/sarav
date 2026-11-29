@@ -70,7 +70,11 @@ let rankExam = '';
 const rankCache = {};     // key → { at, list, mine }
 
 const exam = () => examById[store.get().exam] || EXAMS[0];
-const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar() });
+const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(), sylSection: () => {
+  if (!sylId) sylId = defaultSyllabus(exam().id);
+  return `<div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
+    ${syllabusBody(sylId)}`;
+} });
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(1, 45) });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
@@ -1367,30 +1371,13 @@ function noticeCard(x) {
   </article>`;
 }
 let examsAll = false;
-let examsMode = 'notice';
 function examsView() {
   const e = exam();
-  const modeSeg = `<div class="seg ex-modes">
-      <button class="${examsMode === 'notice' ? 'on' : ''}" data-act="ex-mode" data-v="notice">📅 सूचना व तारखा</button>
-      <button class="${examsMode === 'syl' ? 'on' : ''}" data-act="ex-mode" data-v="syl">📋 परीक्षा योजना व अभ्यासक्रम</button>
-    </div>`;
-  if (examsMode === 'syl') {
-    if (!sylId) sylId = defaultSyllabus(e.id);
-    return `
-  <header class="top slim"><h1>📅 परीक्षा व सूचना</h1></header>
-  <main class="wrap syl">
-    ${modeSeg}
-    <div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
-    ${syllabusBody(sylId)}
-  </main>
-  ${tabbar()}`;
-  }
   const { upcoming, tba, past } = noticesFor(examsAll ? null : e.id);
   const upd = noticesUpdated();
   return `
   <header class="top slim"><h1>📅 परीक्षा व सूचना</h1></header>
   <main class="wrap">
-    ${modeSeg}
     <div class="seg">
       <button class="${examsAll ? '' : 'on'}" data-act="exams-scope" data-all="0">${esc(e.name)}</button>
       <button class="${examsAll ? 'on' : ''}" data-act="exams-scope" data-all="1">सर्व परीक्षा</button>
@@ -1454,12 +1441,14 @@ document.addEventListener('click', async (e) => {
     case 'fifty': return useFifty();
     case 'exit':
     case 'back': return back();
-    case 'prep-open': return go('prep');
+    case 'prep-open': prep.setMode('prep'); return go('prep');
     case 'nt-allow': await askPermission(); await refreshNotify(); return render();
     case 'nt-time': updateSetting('time', el.dataset.v); await refreshNotify(); return render();
     case 'nt-test': if (await testNotification()) toast('५ सेकंदांत चाचणी सूचना येईल 🔔'); else toast('सूचनांना परवानगी द्या'); return;
-    case 'ex-open': examsMode = el.dataset.v; if (el.dataset.v === 'syl') sylId = null; return go('exams');
-    case 'ex-mode': examsMode = el.dataset.v; return render();
+    case 'ex-open':
+      if (el.dataset.v === 'syl') { sylId = null; prep.setMode('syl'); return go('prep'); }
+      return go('exams');
+    case 'prep-mode': prep.setMode(el.dataset.v); return render();
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
     case 'refer-copy':
@@ -1582,7 +1571,7 @@ document.addEventListener('change', async (ev) => {
 onTap((to) => {
   if (!booted) return;
   if (to === 'daily') return startQuiz('daily');
-  if (to === 'exams') { examsMode = 'notice'; return go('exams'); }
+  if (to === 'exams') return go('exams');
   go(['nikal', 'pyq', 'home'].includes(to) ? to : 'home');
 });
 
