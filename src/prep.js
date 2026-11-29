@@ -86,16 +86,13 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection }) {
     const st = subjectAcc().reduce((a, x) => a + x.n, 0);
     const head = `
     <header class="top slim prep-top"><button class="icon-btn" data-act="back">‹</button><div><h1>अभ्यासक्रम व तयारी 📋</h1><p>${esc(exam().short || exam().name)} • अभ्यासक्रम, अंदाजित गुण व कमकुवत विषय</p></div></header>`;
-    const seg = `<div class="seg prep-modes">
-        <button class="${mode === 'prep' ? 'on' : ''}" data-act="prep-mode" data-v="prep">📈 माझी तयारी</button>
-        <button class="${mode === 'syl' ? 'on' : ''}" data-act="prep-mode" data-v="syl">📋 परीक्षा योजना व अभ्यासक्रम</button>
-      </div>`;
-    if (mode === 'syl') return `${head}
-    <main class="wrap syl">${seg}${sylSection()}</main>
+    if (mode === 'syl') return `
+    <header class="top slim prep-top"><button class="icon-btn" data-act="back">‹</button><div><h1>परीक्षा योजना व अभ्यासक्रम 📋</h1><p>${esc(exam().short || exam().name)} • विषय, गुण व ऋण गुणदान</p></div></header>
+    <main class="wrap syl">${sylSection()}</main>
     ${tabbar()}`;
     return `${head}
     <main class="wrap prep">
-      ${seg}
+      <button class="prep-syl" data-act="ex-open" data-v="syl"><span>📋</span><span class="grow"><b>परीक्षा योजना व अभ्यासक्रम</b><small>${esc(exam().short || exam().name)} — विषय, गुण व ऋण गुणदान</small></span><span class="arrow">›</span></button>
       <h3 class="sec">📈 तयारीचा अंदाज <small class="muted" style="font-weight:600;font-size:12px">परीक्षेच्या पद्धतीने १०० पैकी</small></h3>
       <section class="prep-score">
         <div class="ps-l">${e.ready ? `<b>${mr(e.score)}</b><span>/१००</span>` : '<b class="q">?</b>'}
@@ -120,5 +117,5 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection }) {
     ${tabbar()}`;
   }
 
-  return { homeCard, view, setMode };
+  return { homeCard, view, setMode, mode: () => mode };
 }

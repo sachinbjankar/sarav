@@ -504,6 +504,7 @@ async function back() {
   } else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
   else if (view === 'auth') go('me');
+  else if (view === 'prep' && prep.mode() === 'syl') { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
   else if (view === 'prep') go('home');
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
@@ -1446,9 +1447,8 @@ document.addEventListener('click', async (e) => {
     case 'nt-time': updateSetting('time', el.dataset.v); await refreshNotify(); return render();
     case 'nt-test': if (await testNotification()) toast('५ सेकंदांत चाचणी सूचना येईल 🔔'); else toast('सूचनांना परवानगी द्या'); return;
     case 'ex-open':
-      if (el.dataset.v === 'syl') { sylId = null; prep.setMode('syl'); return go('prep'); }
+      if (el.dataset.v === 'syl') { sylId = null; prep.setMode('syl'); go('prep'); window.scrollTo(0, 0); return; }
       return go('exams');
-    case 'prep-mode': prep.setMode(el.dataset.v); return render();
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
     case 'refer-copy':
