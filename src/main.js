@@ -1385,7 +1385,9 @@ function pyqView() {
   const mine = pyqFor(e.id);
   const all = pyqAll || !mine.length; // या परीक्षेचे पेपर नसल्यास थेट सर्व परीक्षा
   const base = all ? pyqIndex : mine;
-  const KINDS = [['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा'], ['other', 'इतर पेपर']].filter(([k]) => k !== 'other' || base.some((p) => pyqKindOf(p) === 'other'));
+  const KALL = [['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा'], ['other', all ? 'लेखी / इतर पेपर' : 'लेखी परीक्षा']];
+  const KHAS = KALL.filter(([k]) => base.some((p) => pyqKindOf(p) === k));
+  const KINDS = KHAS.length ? KHAS : KALL.slice(0, 2);
   if (!KINDS.some(([k]) => k === pyqKind)) pyqKind = KINDS[0][0];
   const list = base.filter((p) => pyqKindOf(p) === pyqKind);
   const kinds = KINDS.map(([k, l]) => `<button class="${pyqKind === k ? 'on' : ''}" data-act="pyq-kind" data-k="${k}">${l} <small>${mr(base.filter((p) => pyqKindOf(p) === k).length)}</small></button>`).join('');
@@ -1414,7 +1416,7 @@ function pyqView() {
     </div>
     <div class="seg pyq-kinds">${kinds}</div>
     ${body}
-    <p class="muted small n-disc">प्रश्न MPSC च्या प्रश्नपत्रिकांवरून घेतले असून उत्तरे आयोगाच्या अंतिम उत्तरतालिकेनुसार आहेत. रद्द केलेले व उताऱ्यावर आधारित प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
+    <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची अंतिम उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले व उताऱ्यावर आधारित प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
   </main>
   ${tabbar()}`;
 }
@@ -1491,7 +1493,7 @@ async function startPyq(id, learn = false, lang = 'mr') {
     const en = lang === 'en' && x.qe;
     const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
     return {
-      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(MPSC final answer key)` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(आयोगाची अंतिम उत्तरतालिका)` },
+      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
       opts: o, correct: x.a,
     };
   });
