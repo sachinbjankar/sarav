@@ -922,3 +922,11 @@ html.native body.has-banner::after { display: none; }
 .pyq-draft{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:#FFF1DC;color:#8A4E00;font-weight:700;font-size:11.5px}
 .pyq-kinds{margin-top:8px}.pyq-kinds small{opacity:.7;font-weight:600}
 .mode-lang{margin:4px 0 10px}
+
+.diag-card{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:14px 16px;border-radius:18px;border:2px solid #F28C28;background:#FFF6EC;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.diag-card .dc-ic{font-size:28px}.diag-card b{display:block;font-size:16px;color:#1E2A5A}.diag-card small{display:block;color:#5A607A;font-size:12.5px;line-height:1.4}
+.diag-card .dc-last{color:#8A4E00;font-weight:700;margin-top:2px}.diag-card .arrow{font-size:22px;color:#F28C28}
+.diag-res{width:100%;text-align:left;margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid #E6E2D8}
+.diag-res h3{margin:0 0 8px;font-size:15px;color:#1E2A5A}
+.diag-row{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr auto;gap:10px;align-items:center;width:100%;padding:8px 6px;border:0;border-bottom:1px solid #F0ECE3;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.diag-row.weak{background:#FDECEA;border-radius:10px}.diag-row .dr-n{font-weight:700;font-size:14px}.diag-row b{font-size:14px}

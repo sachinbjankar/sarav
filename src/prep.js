@@ -10,7 +10,7 @@ const MIN_Q = 30;                              // अंदाजासाठी
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayKey = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return ymd(d); };
 
-export function createPrep({ exam, subj, poolOf, tabbar, sylSection }) {
+export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagCard }) {
   let mode = 'prep';
   const setMode = (m) => { mode = m === 'syl' ? 'syl' : 'prep'; };
   const neg = () => NEG[exam().id] || 0;
@@ -93,6 +93,7 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection }) {
     return `${head}
     <main class="wrap prep">
       <button class="prep-syl" data-act="ex-open" data-v="syl"><span>📋</span><span class="grow"><b>परीक्षा योजना व अभ्यासक्रम</b><small>${esc(exam().short || exam().name)} — विषय, गुण व ऋण गुणदान</small></span><span class="arrow">›</span></button>
+      ${diagCard()}
       <h3 class="sec">📈 तयारीचा अंदाज <small class="muted" style="font-weight:600;font-size:12px">परीक्षेच्या पद्धतीने १०० पैकी</small></h3>
       <section class="prep-score">
         <div class="ps-l">${e.ready ? `<b>${mr(e.score)}</b><span>/१००</span>` : '<b class="q">?</b>'}

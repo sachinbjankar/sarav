@@ -70,7 +70,13 @@ let rankExam = '';
 const rankCache = {};     // key → { at, list, mine }
 
 const exam = () => examById[store.get().exam] || EXAMS[0];
-const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(), sylSection: () => {
+const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(), diagCard: () => {
+  const d = diagLast(); const names = diagSubjects(exam()).map((x) => subj[x].name);
+  const weak = d ? d.rows.filter(([, r, n]) => r / n < 0.7).slice(0, 2).map(([x]) => subj[x]?.name).filter(Boolean) : [];
+  return `<button class="diag-card" data-act="start" data-mode="diag"><span class="dc-ic">🎯</span><span class="grow"><b>कमकुवत विषय शोध चाचणी</b>
+    <small>३० प्रश्न • ${mr(names.length)} विषयांतून प्रत्येकी ${mr(Math.floor(30 / Math.max(1, names.length)))}${30 % Math.max(1, names.length) ? '–' + mr(Math.ceil(30 / names.length)) : ''} • ३० मिनिटे</small>
+    <small class="dc-last">${d ? `मागील चाचणी: ${mr(d.score)}/३०${weak.length ? ` • कमकुवत: ${esc(weak.join(', '))}` : ' • सर्व विषय चांगले'}` : esc(names.join(' • '))}</small></span><span class="arrow">›</span></button>`;
+}, sylSection: () => {
   if (!sylId) sylId = defaultSyllabus(exam().id);
   return `<div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
     ${syllabusBody(sylId)}`;
@@ -248,6 +254,36 @@ async function shareInvite() {
 }
 
 // ---------- चाचणी ----------
+// कमकुवत विषय शोध: परीक्षेतील सर्वाधिक वजनाचे ६ विषय
+const diagSubjects = (e) => {
+  const mix = Object.entries(MOCK[e.id]?.mix || {}).filter(([sid]) => subj[sid]);
+  const pri = (sid) => (sid === 'ganit' || sid === 'buddhimatta' ? 1 : 0); // गणित व बुद्धिमत्ता नेहमी
+  return mix.map((x, i) => [...x, i]).sort((a, b) => pri(b[0]) - pri(a[0]) || b[1] - a[1] || a[2] - b[2]).slice(0, 6).map(([sid]) => sid);
+};
+// ३० प्रश्न: ६ विषय असल्यास प्रत्येकी ५; कमी विषय असल्यास ३० प्रश्न समान वाटून
+const diagCounts = (list) => list.map((_, i) => Math.floor(30 / list.length) + (i < 30 % list.length ? 1 : 0));
+const DIAG_KEY = 'sarav.diag';
+const diagLast = () => { try { return JSON.parse(localStorage.getItem(DIAG_KEY) || '{}')[exam().id] || null; } catch (_) { return null; } };
+function diagScores() {
+  const by = {};
+  quiz.items.forEach((it, k) => { if (!it.dsid) return; const b = (by[it.dsid] ||= { sid: it.dsid, r: 0, n: 0 }); b.n += 1; if (quiz.answers[k]?.ok) b.r += 1; });
+  return Object.values(by).sort((a, b) => a.r / a.n - b.r / b.n);
+}
+function diagBox() {
+  const rows = diagScores();
+  return `<section class="diag-res"><h3>📊 विषयनिहाय निकाल</h3>
+    ${rows.map((x, i) => { const s = subj[x.sid]; const p = Math.round((x.r / x.n) * 100); const c = p < 50 ? '#C8322B' : p < 70 ? '#E9731B' : '#1F8A4C';
+      return `<button class="diag-row ${i < 2 && p < 70 ? 'weak' : ''}" data-act="path" data-sid="${x.sid}"><span class="dr-n">${s.icon} ${esc(s.name)}</span><i class="pw-bar"><i style="width:${p}%;background:${c}"></i></i><b>${mr(x.r)}/${mr(x.n)}</b></button>`; }).join('')}
+    <p class="muted small">${rows.filter((x) => x.r / x.n < 0.7).length ? `सर्वात कमकुवत: <b>${rows.filter((x) => x.r / x.n < 0.7).slice(0, 2).map((x) => esc(subj[x.sid].name)).join(', ')}</b> — विषयावर टॅप करून थेट सराव सुरू करा.` : 'सर्व विषयांत ७०% पेक्षा जास्त — छान! कठीण स्तरांचा सराव करा.'}</p></section>`;
+}
+function saveDiag() {
+  try {
+    const all = JSON.parse(localStorage.getItem(DIAG_KEY) || '{}');
+    all[quiz.exam] = { at: Date.now(), score: quiz.answers.filter((a) => a?.ok).length, rows: diagScores().map((x) => [x.sid, x.r, x.n]) };
+    localStorage.setItem(DIAG_KEY, JSON.stringify(all));
+  } catch (_) { /* ठीक */ }
+}
+
 function startQuiz(mode, sid, lvl, learn = false) {
   const e = exam();
   let items;
@@ -275,6 +311,16 @@ function startQuiz(mode, sid, lvl, learn = false) {
     }
     items = buildItems(qs);
     title = `${e.short} सराव पेपर`;
+  } else if (mode === 'diag') {
+    // कमकुवत विषय शोध चाचणी: परीक्षेच्या ६ प्रमुख विषयांतून प्रत्येकी ५ प्रश्न
+    const used = new Set(); const qs = []; const tag = {};
+    const dl = diagSubjects(e); const dc = diagCounts(dl);
+    for (const [k, s2] of dl.entries()) {
+      for (const q of fromSubject(e, s2, dc[k])) if (!used.has(q.id)) { used.add(q.id); qs.push(q); tag[q.id] = s2; }
+    }
+    items = buildItems(qs);
+    items.forEach((it) => { it.dsid = tag[it.q.id]; });
+    title = 'कमकुवत विषय शोध चाचणी';
   } else if (mode === 'wrong') {
     items = buildItems(shuffle(wrongQuestions(e)).slice(0, QUIZ.PER_TEST));
     title = 'चुकलेल्या प्रश्नांचा सराव';
@@ -288,7 +334,7 @@ function startQuiz(mode, sid, lvl, learn = false) {
   if (!items.length) return startQuiz('mixed');
   // रँकिंगचे गुण: आजची प्रश्नमंजुषा (पहिल्यांदा), विषय चाचणी व मिश्र चाचणी
   const ranked = (mode === 'daily' && !retry) || (mode === 'level' && !retry) || mode === 'subject' || mode === 'mixed';
-  const mock = mode === 'mock' ? MOCK[e.id] : null;
+  const mock = mode === 'mock' ? MOCK[e.id] : mode === 'diag' ? { mins: 30, neg: MOCK[e.id]?.neg || 0, note: 'प्रत्येक विषयातून सारखे प्रश्न • ३० मिनिटे' } : null;
   quiz = {
     mode, sid, title, items, retry, ranked, exam: e.id, lvl: Number(lvl), mock, learn: !!(mock && learn),
     deadline: mock ? Date.now() + mock.mins * 60000 : 0,
@@ -385,6 +431,7 @@ async function next() {
 function prev() { if (quiz && quiz.i > 0) { quiz.i--; go('quiz'); } }
 
 async function finish() {
+  if (quiz?.mode === 'diag') saveDiag();
   stopTimer();
   if (quiz.mock) {
     quiz.items.forEach((it, k) => { const a = quiz.answers[k]; if (!a) return; if (quiz.pyq) store.logDay(a.ok, it.q.s); else store.record(it.q.id, a.ok, it.q.s); });
@@ -893,6 +940,7 @@ function resultView() {
         <div><b>${mr(skipped)}</b><span>${quiz.mock ? 'सोडलेले' : 'वेळ संपली'}</span></div>
         <div><b>${mr(min)}:${mr(String(sec).padStart(2, '0'))}</b><span>वेळ</span></div>
       </div>
+      ${quiz.mode === 'diag' ? diagBox() : ''}
       ${quiz.mock ? `<div class="xp-note">📝 ${quiz.mock.neg ? `ऋण गुणांसह निव्वळ गुण: <b>${mr(quiz.net)}</b>/${mr(total)}` : `गुण: <b>${mr(quiz.score)}</b>/${mr(total)}`}</div>` : ''}
       ${xpLine}
       ${ptsLine}
