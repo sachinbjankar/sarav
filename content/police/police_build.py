@@ -23,6 +23,7 @@ def subject(t):
 LAT_OK = re.compile(r'^(GST|RBI|GDP|NITI|ISRO|NASA|WHO|UNO?|ICC|IPL|DNA|RNA|HIV|AIDS|COVID|LPG|CNG|ATM|PAN|KYC|SIM|SEBI|NATGRID|RFID|BNS|BNSS|BSA|IPC|CRPC|FIR|CID|CBI|NIA|ATS|SRPF|CRPF|BSF|CISF|ITBP|NSG|SPG|DGP|IGP|ADGP|SP|DSP|PSI|API|PI|AI|UPI|NEFT|RTGS|IMPS|OTP|URL|USB|CPU|RAM|ROM|LED|LCD|GPS|WiFi|Wi-Fi|Gemini|ChatGPT|Google|Apple|Amazon|Microsoft|Tap|[A-Z]|[A-Z]{1,5}\d*|\d+\w*|km|cm|kg|m|ml|Rs|i|ii|iii|iv|v|vi|a|b|c|d|x|y|z|Wi-Fi|WiFi|Al|Tap|Vowels|Answer|Key)$')
 BAD = re.compile(r'[$@#®©™¢£¥§¶^<>\\{}~]|\?{2,}')
 def clean(s):
+    if os.environ.get('HAND'): return re.sub(r'\s+', ' ', s).strip()
     s = s.replace('|', ' ')
     s = re.sub(r'\[\s*[A-D]\s*\]?\s*$', '', s)
     if '?' in s:
@@ -57,16 +58,18 @@ for q in qs:
     if a in ('#', '-', '') or '/' in a: skip.append((n, 'key')); continue
     if not q.get('ok'): skip.append((n, 'parse')); continue
     stem = clean(q['q']); opts = [clean(o) for o in q['o']]
-    if junky(stem) or any(junky(o, True) for o in opts) or len(set(opts)) < 4:
+    if not os.environ.get('HAND') and (junky(stem) or any(junky(o, True) for o in opts)) or len(set(opts)) < 4:
         skip.append((n, 'ocr')); continue
     sj = subject(stem + ' ' + ' '.join(opts))
-    if sj in ('ganit', 'buddhimatta') and any(not LAT_OK.match(t) for t in re.findall(r'[A-Za-z][A-Za-z\-]*', stem)):
+    if sj == 'ganit' and sum(bool(re.search(r'[0-9०-९]', o)) for o in opts) < 3: sj = 'marathi' if re.search(MAR, stem) else 'samanya'
+    if sj == 'marathi' and not re.search(MAR, stem): sj = 'samanya'
+    if not os.environ.get('HAND') and sj in ('ganit', 'buddhimatta') and any(not LAT_OK.match(t) for t in re.findall(r'[A-Za-z][A-Za-z\-]*', stem)):
         skip.append((n, 'ocr')); continue
     out.append({'n': n, 's': sj, 'q': stem, 'o': opts, 'a': 'ABCD'.index(a)})
 seen = set(); out = [q for q in out if not (q['n'] in seen or seen.add(q['n']))]
 nk = sum(1 for n, r in skip if r == 'key')
-note = (f"स्रोत: {META['srcq']} (संच {K['set']}) • उत्तरे: {K['src']}. प्राथमिक आवृत्ती (स्कॅनमधून स्वयंचलित) — तपासणी सुरू. "
-        f"{'बोनस/दुहेरी उत्तराचे ' + str(nk) + ' प्रश्न वगळले. ' if nk else ''}अस्पष्ट स्कॅनमुळे {100 - len(out) - nk} प्रश्न सध्या वगळले.")
+note = (f"स्रोत: {META['srcq']} (संच {K['set']}) • उत्तरे: {K['src']}. {'अस्पष्ट स्कॅनवरून प्रश्न हाताने टाईप केले — तपासणी सुरू. ' if os.environ.get('HAND') else 'प्राथमिक आवृत्ती (स्कॅनमधून स्वयंचलित) — तपासणी सुरू. '}"
+        f"{'बोनस/दुहेरी उत्तराचे ' + str(nk) + ' प्रश्न वगळले. ' if nk else ''}{'अस्पष्ट / आकृतीवर आधारित' if os.environ.get('HAND') else 'अस्पष्ट स्कॅनमुळे'} {100 - len(out) - nk} प्रश्न सध्या वगळले.")
 paper = {'langs': ['mr'], 'id': pid, 'title': META['title'], 'short': META['short'], 'exams': ['police'],
          'date': META['date'], 'mins': 90, 'neg': 0, 'note': note, 'draft': True, 'q': out}
 json.dump(paper, open(f'{ROOT}/{pid}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
