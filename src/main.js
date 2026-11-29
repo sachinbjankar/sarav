@@ -1268,6 +1268,8 @@ function pathView() {
 let pyqIndex = [];
 const pyqCache = new Map();
 let pyqAll = false;
+let pyqKind = 'all';
+const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख्य/.test(p.title) ? 'main' : 'other');
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
 function loadPyqIndex() {
@@ -1278,7 +1280,9 @@ const yearOf = (iso) => mr(iso.slice(0, 4));
 function pyqView() {
   const e = exam();
   const mine = pyqFor(e.id);
-  const list = pyqAll || !mine.length ? pyqIndex : mine;
+  const base = pyqAll || !mine.length ? pyqIndex : mine;
+  const list = pyqKind === 'all' ? base : base.filter((p) => pyqKindOf(p) === pyqKind);
+  const kinds = [['all', 'सर्व'], ['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा']].map(([k, l]) => `<button class="${pyqKind === k ? 'on' : ''}" data-act="pyq-kind" data-k="${k}">${l} <small>${mr(k === 'all' ? base.length : base.filter((p) => pyqKindOf(p) === k).length)}</small></button>`).join('');
   const st = pyqStats();
   return `
   <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
@@ -1287,6 +1291,7 @@ function pyqView() {
       <button class="${pyqAll ? '' : 'on'}" data-act="pyq-scope" data-all="0">${esc(e.name)}</button>
       <button class="${pyqAll ? 'on' : ''}" data-act="pyq-scope" data-all="1">सर्व परीक्षा</button>
     </div>
+    <div class="seg pyq-kinds">${kinds}</div>
     ${!pyqAll && !mine.length ? `<p class="muted">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच जोडल्या जातील. तोपर्यंत इतर परीक्षांचे पेपर सोडवू शकता:</p>` : ''}
     ${list.map((p) => {
       const s2 = st[p.id];
@@ -1452,6 +1457,10 @@ document.addEventListener('click', async (e) => {
       return;
     case 'pyq-scope':
       pyqAll = el.dataset.all === '1';
+      render();
+      break;
+    case 'pyq-kind':
+      pyqKind = el.dataset.k;
       render();
       break;
     case 'pyq-start': {

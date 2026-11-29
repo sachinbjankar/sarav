@@ -47,6 +47,12 @@ def clean(s):
         if listy and False: pass
     out = re.sub(r'(\s+(रः|र|त|ह|स|”|“|°|\'|"|-|\.|,|:|;|!|\?(?=\s*$)))+\s*$', '', out) if len(out) > 3 else out
     out = out.lstrip('.,:;-—_ ')
+    out = re.sub(r'(?<=[ऀ-ॿ])\s+[79]$', '?', out)
+    out = re.sub(r'(?<=[ऀ-ॿ])\s+[79](?=\s+[अबकड]\.)', '?', out)
+    out = re.sub(r'\bOnly(?=[a-e,])', 'Only ', out)
+    out = re.sub(r'\b([a-e]),?and([a-e])\b', r'\1 and \2', out)
+    out = re.sub(r'\band([a-e])\b', r'and \1', out)
+    out = re.sub(r'\b([a-e]),([a-e])\b', r'\1, \2', out); out = re.sub(r'\b([a-e]),([a-e])\b', r'\1, \2', out)
     out = re.sub(r'\s+([?.,!])', r'\1', out).replace('? ', '? ').strip()
     if out.endswith(' ?'): out = out[:-2] + '?'
     return out
