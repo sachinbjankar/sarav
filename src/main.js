@@ -681,8 +681,6 @@ function homeView() {
   const n = nextFor(e.id);
   const fill = n && n.left !== null && n.left >= 0 ? Math.max(6, Math.min(100, 100 - n.left * 0.8)) : 100;
   const live = nikal.isLive();
-  const days = store.get().days || {};
-  const wk = Array.from({ length: 7 }, (_, i) => { const x = new Date(); x.setDate(x.getDate() - (6 - i)); const k = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return (days[k]?.n || 0) > 0 || (k === today() && doneToday); });
   return `
   <header class="hhero">
     <div class="hh-row">
@@ -725,13 +723,16 @@ function homeView() {
       </div>
     </div>
     <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i></div>
-    <button class="hh-daily ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
-      <span class="hd-ic">${doneToday ? '✅' : '⚡'}</span>
-      <span class="grow"><b>आजची प्रश्नमंजुषा</b>
-        <small>${doneToday ? `आजचे गुण: ${mr(d.score)}/${mr(d.total)} • उद्या नवीन प्रश्न` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंगचे गुण`}</small>
-        <span class="hd-dots">${wk.map((x) => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span></span>
-      <span class="hd-go">${doneToday ? 'पुन्हा' : 'सुरू'} ›</span>
-    </button>
+    <section class="daily hh-dq ${doneToday ? 'done' : ''}">
+      <div>
+        <span class="chip">${e.name} • रोज नवीन</span>
+        <h2>आजची प्रश्नमंजुषा</h2>
+        <p>${doneToday
+          ? `आजचे गुण: <b>${mr(d.score)}/${mr(d.total)}</b> • उद्या नवीन प्रश्न`
+          : `${mr(QUIZ.PER_TEST)} प्रश्न • प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंगचे गुण`}</p>
+      </div>
+      <button class="btn light" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा सोडवा' : 'सुरू करा'}</button>
+    </section>
     <button class="hh-cd" data-act="ex-open" data-v="notice">
       <span class="hh-dial" style="--p:${fill}"><span><b>${n && n.left !== null && n.left >= 0 ? mr(n.left) : '—'}</b><small>दिवस</small></span></span>
       <span class="grow"><small class="hh-k">पुढची परीक्षा • अपडेट्स</small><b>${n ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारीख जाहीर होताच येथे'}</b>
