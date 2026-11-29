@@ -8,6 +8,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const MONTHS = ['जानेवारी', 'फेब्रुवारी', 'मार्च', 'एप्रिल', 'मे', 'जून', 'जुलै', 'ऑगस्ट', 'सप्टेंबर', 'ऑक्टोबर', 'नोव्हेंबर', 'डिसेंबर'];
 const dateMr = (iso) => { if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return `${mr(d)} ${MONTHS[m - 1]} ${mr(y)}`; };
 const KEY = 'sarav.typing';
+// संगणकावर उघडण्याची लिंक (GitHub Pages वरील वेब आवृत्ती, थेट टायपिंग पान)
+export const TYPING_WEB_URL = 'https://sachinbjankar.github.io/sarav/?typing';
+const isNative = () => !!window.Capacitor?.isNativePlatform?.();
 const DURS = [7, 3, 1];
 
 // तुलना करताना छोटे फरक दुर्लक्षित: अदृश्य जोडअक्षरे, अवतरण चिन्हांचे प्रकार, विसर्ग/कोलन
@@ -95,6 +98,15 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
         <b>शासकीय वाणिज्य प्रमाणपत्र (GCC-TBC) परीक्षेचे खरे गती उतारे</b>
         <small>उतारा निवडा → ७ मिनिटांत टाइप करा → गती (WPM), अचूकता व चुकीचे शब्द लगेच पाहा</small>
       </section>
+      ${isNative() || window.innerWidth < 760 ? `<section class="ty-dev">
+        <b>💡 टायपिंग मोबाईलपेक्षा कीबोर्डवर करा — परीक्षेसारखा सराव</b>
+        <div class="ty-opt"><span>💻</span><div class="grow"><b>पर्याय १: संगणक / लॅपटॉपवर उघडा</b>
+          <small>ही लिंक स्वतःला WhatsApp / ई-मेल करा आणि संगणकाच्या ब्राउझरमध्ये (Chrome) उघडा — अ‍ॅप इन्स्टॉल न करता थेट टायपिंग सराव सुरू होईल.</small>
+          <code class="ty-url">${TYPING_WEB_URL.replace('https://', '')}</code>
+          <div class="ty-btns"><button class="btn primary" data-act="ty-share">📲 लिंक पाठवा</button><button class="btn ghost" data-act="ty-copy">🔗 कॉपी करा</button></div></div></div>
+        <div class="ty-opt"><span>⌨️</span><div class="grow"><b>पर्याय २: मोबाईलला कीबोर्ड जोडा</b>
+          <small>ब्लूटूथ कीबोर्ड: फोनच्या Settings → Bluetooth → कीबोर्ड जोडा (Pair). किंवा OTG केबलने USB कीबोर्ड लावा. मग इथेच उतारा उघडून टाइप करा. मराठीसाठी Gboard मध्ये “मराठी” भाषा सुरू करा.</small></div></div>
+      </section>` : `<section class="ty-dev pc"><b>💻 तुम्ही संगणकावर आहात — छान!</b><small>मराठी उताऱ्यांसाठी Windows मध्ये Settings → Time &amp; Language → Language → Marathi जोडा व “Marathi (INSCRIPT)” कीबोर्ड निवडा (Win + Space ने भाषा बदला).</small></section>`}
       <div class="ty-tabs">
         <button class="${sel.lang === 'mr' ? 'on' : ''}" data-act="ty-lang" data-v="mr">मराठी</button>
         <button class="${sel.lang === 'en' ? 'on' : ''}" data-act="ty-lang" data-v="en">English</button>
@@ -245,6 +257,16 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
 
   async function click(act, el) {
     switch (act) {
+      case 'ty-share': {
+        const text = `⌨️ सराव — टायपिंग सराव (GCC-TBC खरे उतारे). संगणकावर उघडा: ${TYPING_WEB_URL}`;
+        try { const { Share } = await import('@capacitor/share'); await Share.share({ title: 'टायपिंग सराव', text, url: TYPING_WEB_URL }); return true; } catch (_) { /* पुढे */ }
+        try { if (navigator.share) { await navigator.share({ title: 'टायपिंग सराव', text, url: TYPING_WEB_URL }); return true; } } catch (_) { return true; }
+        try { await navigator.clipboard.writeText(TYPING_WEB_URL); toast('लिंक कॉपी झाली'); } catch (_) { toast(TYPING_WEB_URL); }
+        return true;
+      }
+      case 'ty-copy':
+        try { await navigator.clipboard.writeText(TYPING_WEB_URL); toast('लिंक कॉपी झाली — संगणकावर उघडा'); } catch (_) { toast(TYPING_WEB_URL); }
+        return true;
       case 'ty-home': await loadIndex(); go('typing'); loadGroup(curKey()).then(() => render()); return true;
       case 'ty-lang': sel.lang = el.dataset.v; sel.speed = 30; render(); loadGroup(curKey()).then(() => render()); return true;
       case 'ty-speed': sel.speed = +el.dataset.v; render(); loadGroup(curKey()).then(() => render()); return true;

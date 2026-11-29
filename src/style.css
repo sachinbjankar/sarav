@@ -941,3 +941,12 @@ html.native body.has-banner::after { display: none; }
 .hhero .daily.hh-dq { margin: 12px 0 0; position: relative; z-index: 1; }
 .pyq-grp{margin-top:16px}.pyq-gh{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;font-size:17px;color:var(--navy)}
 .pyq-gh small{font-size:12.5px;color:var(--muted);font-weight:600}.pyq-empty{margin:0 2px 6px;padding:10px 12px;border:1px dashed #E2DCCF;border-radius:12px}
+
+.ty-dev{margin:12px 0;padding:12px 14px;border-radius:16px;background:#FFF6EC;border:1.5px solid #F3D3A8}
+.ty-dev>b{display:block;font-size:14.5px;color:#1E2A5A;margin-bottom:6px}.ty-dev.pc{background:#EEF6F0;border-color:#BFE3CB}.ty-dev.pc small{display:block;font-size:12.5px;color:#3A4160;line-height:1.5}
+.ty-opt{display:flex;gap:10px;padding:10px 0;border-top:1px dashed #EBD9BE}.ty-opt>span{font-size:24px}.ty-opt b{display:block;font-size:14px}
+.ty-opt small{display:block;font-size:12.5px;color:#4A5170;line-height:1.5;margin-top:2px}
+.ty-url{display:block;margin:8px 0;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid #E6E2D8;font-size:12.5px;word-break:break-all;color:#1E2A5A}
+.ty-btns{display:flex;gap:8px}.ty-btns .btn{padding:9px 14px;font-size:14px}
+@media (min-width: 900px){ .ty-run{max-width:960px;margin:0 auto} }
+html.noads body.has-banner::after { display: none; }

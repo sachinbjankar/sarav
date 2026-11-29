@@ -556,7 +556,7 @@ async function back() {
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (nikal.backTarget(view)) go(nikal.backTarget(view));
-  else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t); }
+  else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t === 'prac' && !store.get().exam ? 'pick' : t); }
   else if (view === 'pick' && !store.get().exam) {
     /* पहिल्यांदा परीक्षा निवडल्याशिवाय पुढे नाही */
   } else if (view !== 'home') go('home');
@@ -1491,7 +1491,7 @@ function examsView() {
 let booted = false;
 function render(keepAnim = false) {
   if (!booted) return;
-  if (!store.get().exam && view !== 'pick') view = 'pick';
+  if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView,
@@ -1686,7 +1686,10 @@ Promise.all([loadBank(), minSplash]).then(() => {
   nikal.loadIndex().then(() => { if (view === 'home' || view === 'nikal') render(); });
   byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
   poolCache.clear();
-  go(store.get().exam ? 'home' : 'pick');
+  // वेब लिंक …/?typing → थेट टायपिंग सराव (संगणकावर; परीक्षा निवड न करता)
+  if (!Capacitor.isNativePlatform() && /[?&#]typing\b/.test(location.search + location.hash)) {
+    typing.click('ty-home');
+  } else go(store.get().exam ? 'home' : 'pick');
   initAds();
   setTimeout(refreshNotify, 2500);
 });

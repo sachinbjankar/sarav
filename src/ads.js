@@ -3,6 +3,8 @@ import { Capacitor } from '@capacitor/core';
 import { ADS } from './config.js';
 
 const native = Capacitor.isNativePlatform();
+// सार्वजनिक वेब आवृत्ती (github.io — उदा. संगणकावर टायपिंग): नमुना जाहिराती दाखवू नका
+const publicWeb = !native && /\.github\.io$/.test(location.hostname);
 let AdMob = null;
 let ready = false;
 let bannerShown = false;
@@ -23,6 +25,7 @@ function setAdHeight(px) {
 
 export async function initAds() {
   if (native) document.documentElement.classList.add('native');
+  if (publicWeb) { document.documentElement.classList.add('noads'); setAdHeight(0); return; }
   if (!native) {
     setAdHeight(56);
     return;
@@ -96,6 +99,7 @@ export async function maybeInterstitial(testsDone, minGapSec = ADS.INTERSTITIAL_
   if (testsDone % ADS.INTERSTITIAL_EVERY !== 0) return;
   if (Date.now() - lastInterstitial < minGapSec * 1000) return;
   lastInterstitial = Date.now();
+  if (publicWeb) return;
   if (!native) return fakeAd('पूर्ण-स्क्रीन जाहिरात (नमुना)', 1500);
   if (!ready) return;
   try {
@@ -110,6 +114,7 @@ export async function maybeInterstitial(testsDone, minGapSec = ADS.INTERSTITIAL_
 
 // बक्षीस जाहिरात: पूर्ण पाहिल्यास true
 export async function showRewarded() {
+  if (publicWeb) return true;
   if (!native) {
     await fakeAd('बक्षीस जाहिरात (नमुना)', 2000);
     return true;
