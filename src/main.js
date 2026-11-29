@@ -553,6 +553,7 @@ async function back() {
   else if (view === 'auth') go('me');
   else if (view === 'prep' && prep.mode() === 'syl') { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
   else if (view === 'prep') go('home');
+  else if (view === 'ca') go('home');
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (nikal.backTarget(view)) go(nikal.backTarget(view));
@@ -621,7 +622,7 @@ function toast(msg) {
 }
 
 function tabbar() {
-  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
+  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}"><span>${icon}</span>${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
@@ -765,6 +766,7 @@ function homeView() {
     </section>
     ${prep.homeCard(st, store.testsFor(e.id))}
     ${typing.homeCard()}
+    ${caCard()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'सर्वांची एकत्र रँकिंग लवकरच सुरू होईल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
@@ -812,6 +814,7 @@ function pracView() {
     </div>
     <h3 class="sec">⌨️ टायपिंग (कौशल्य चाचणी)</h3>
     ${typing.homeCard()}
+    ${caCard()}
     <h3 class="sec">${e.name} • विषयानुसार सराव</h3>
     <section class="subjects">
       ${e.subjects.map((sid) => {
@@ -1415,6 +1418,63 @@ function pyqView() {
   </main>
   ${tabbar()}`;
 }
+// ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
+let caData = null;
+let caMonth = null;
+let caCat = 'all';
+function loadCa() {
+  return fetch('ca/index.json').then((r) => (r.ok ? r.json() : null)).then((x) => { caData = x; if (x && !caMonth) caMonth = x.months[0]?.id; }).catch(() => {});
+}
+const caCur = () => caData?.months.find((m) => m.id === caMonth) || caData?.months[0];
+function caCard() {
+  const m = caCur();
+  if (!m) return '';
+  const nq = m.items.reduce((a, x) => a + x.q.length, 0);
+  return `<button class="mock-strip ca-strip" data-act="ca-open">
+      <span class="ex-ico">📰</span><span class="grow"><b>चालू घडामोडी — ${esc(m.name)}</b><small>${mr(m.items.length)} महत्त्वाचे विषय • ${mr(nq)} प्रश्नांची चाचणी • मागील ${mr(caData.months.length)} महिने</small></span><span class="arrow">›</span>
+    </button>`;
+}
+function caView() {
+  if (!caData) return `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📰 चालू घडामोडी</h1></header><main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
+  const m = caCur();
+  const cats = [...new Set(m.items.map((x) => x.cat))];
+  if (caCat !== 'all' && !cats.includes(caCat)) caCat = 'all';
+  const items = m.items.filter((x) => caCat === 'all' || x.cat === caCat);
+  const nq = m.items.reduce((a, x) => a + x.q.length, 0);
+  return `
+  <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📰 चालू घडामोडी</h1></header>
+  <main class="wrap ca">
+    <div class="seg ca-months">${caData.months.map((x) => `<button class="${x.id === m.id ? 'on' : ''}" data-act="ca-month" data-v="${x.id}">${esc(x.name.replace(' 2026', ''))}</button>`).join('')}</div>
+    <button class="ca-test" data-act="ca-test"><span>📝</span><span class="grow"><b>${esc(m.name)} — चाचणी</b><small>${mr(nq)} प्रश्न • परीक्षा मोड किंवा 💡 स्पष्टीकरण मोड</small></span><span class="arrow">›</span></button>
+    <div class="ty-chips ca-cats"><button class="${caCat === 'all' ? 'on' : ''}" data-act="ca-cat" data-v="all">सर्व <small>(${mr(m.items.length)})</small></button>${cats.map((c) => `<button class="${caCat === c ? 'on' : ''}" data-act="ca-cat" data-v="${esc(c)}">${esc(c)} <small>(${mr(m.items.filter((x) => x.cat === c).length)})</small></button>`).join('')}</div>
+    ${items.map((x) => `<article class="ca-item">
+      <div class="ca-meta"><span class="ca-tag">${esc(x.cat)}</span><span>${isoMr(x.date)}</span></div>
+      <h3>${esc(x.title)}</h3>
+      <p>${esc(x.note)}</p>
+      <a class="ca-src" href="${esc(x.src)}" target="_blank" rel="noopener">स्रोत ↗</a>
+    </article>`).join('')}
+    <p class="muted small n-disc">${esc(caData.note)} अद्ययावत: ${isoMr(caData.updated)}. दर महिन्याला नवीन महिना जोडला जाईल.</p>
+  </main>
+  ${tabbar()}`;
+}
+async function startCa(learn = false) {
+  const m = caCur(); if (!m) return;
+  const L = ['१', '२', '३', '४'];
+  const items = m.items.flatMap((x) => x.q.map((q, k) => ({
+    q: { id: `ca:${x.id}:${k}`, s: 'samanya', q: q.q, o: q.o, e: `योग्य उत्तर: (${L[q.a]}) ${q.o[q.a]}\n\n${x.title}\n${x.note}` },
+    opts: q.o, correct: q.a,
+  })));
+  await maybeInterstitial(1, 45);
+  const mins = Math.max(5, Math.ceil(items.length * 0.75));
+  quiz = {
+    mode: 'ca', caMonth: m.id, title: `चालू घडामोडी • ${m.name}`, items, retry: false, ranked: false, exam: exam().id, lvl: 0,
+    mock: { mins, neg: 0, note: 'चालू घडामोडी' }, learn,
+    deadline: Date.now() + mins * 60000,
+    i: 0, answers: items.map(() => null), removed: items.map(() => []), fifty: 0, left: 0, started: Date.now(),
+  };
+  go('quiz');
+}
+
 async function startPyq(id, learn = false, lang = 'mr') {
   const meta = pyqIndex.find((p) => p.id === id);
   if (!meta) return;
@@ -1496,7 +1556,7 @@ function render(keepAnim = false) {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
-    prep: prep.view, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
+    prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
   app.innerHTML = (views[view] || homeView)();
   if (view === 'home') bindHeroSlides();
@@ -1559,6 +1619,16 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
+    case 'ca-open': if (!caData) await loadCa(); go('ca'); window.scrollTo(0, 0); return;
+    case 'ca-month': caMonth = el.dataset.v; caCat = 'all'; render(); return;
+    case 'ca-cat': caCat = el.dataset.v; render(); return;
+    case 'ca-test': {
+      const m = caCur(); if (!m) return;
+      const n = m.items.reduce((a, x) => a + x.q.length, 0);
+      const md = await chooseMode(`चालू घडामोडी • ${esc(m.name)}`, `${mr(n)} प्रश्न • ${mr(Math.max(5, Math.ceil(n * 0.75)))} मिनिटे • निकाल व उत्तरे शेवटी`);
+      if (md === 'exam' || md === 'learn') startCa(md === 'learn');
+      return;
+    }
     case 'pyq-kind':
       pyqKind = el.dataset.k;
       render();
@@ -1585,7 +1655,7 @@ document.addEventListener('click', async (e) => {
       return go('home');
     case 'review': reviewOnlyWrong = false; return go('review');
     case 'filter': reviewOnlyWrong = el.dataset.v === 'wrong'; return render();
-    case 'again': if (quiz.mode === 'pyq') return startPyq(quiz.pyq, quiz.learn); return startQuiz(quiz.mode === 'daily' ? 'mixed' : quiz.mode, quiz.sid, quiz.lvl, quiz.learn);
+    case 'again': if (quiz.mode === 'pyq') return startPyq(quiz.pyq, quiz.learn); if (quiz.mode === 'ca') return startCa(quiz.learn); return startQuiz(quiz.mode === 'daily' ? 'mixed' : quiz.mode, quiz.sid, quiz.lvl, quiz.learn);
     case 'save': {
       const on = store.toggleSave(quiz.items[quiz.i].q.id);
       toast(on ? 'प्रश्न जतन केला' : 'जतन यादीतून काढला');
@@ -1682,6 +1752,7 @@ Promise.all([loadBank(), minSplash]).then(() => {
   booted = true;
   loadNotices(() => { if (view === 'home' || view === 'exams' || view === 'nikal') render(); refreshNotify(); });
   typing.loadIndex().then(() => { if (view === 'home') render(); });
+  loadCa().then(() => { if (view === 'home' || view === 'prac' || view === 'ca') render(); });
   loadPyqIndex().then(() => { if (view === 'home' || view === 'pyq') render(); });
   nikal.loadIndex().then(() => { if (view === 'home' || view === 'nikal') render(); });
   byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
