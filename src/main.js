@@ -1294,6 +1294,7 @@ function pyqView() {
         <span class="pyq-yr">${yearOf(p.date)}</span>
         <span class="grow"><b>${esc(p.title)}</b>
           <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}</small>
+          ${p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
           ${s2 ? `<small class="pyq-best">सर्वोत्तम: ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा सोडवला</small>` : ''}
         </span><span class="arrow">›</span>
       </button>`;

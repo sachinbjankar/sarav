@@ -918,3 +918,5 @@ html.native body.has-banner::after { display: none; }
 .nt-times button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
 .nt-note { font-size: 12px; color: var(--muted); margin: 6px 0; }
 .nt-card .btn.wide { margin-top: 8px; }
+
+.pyq-draft{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:#FFF1DC;color:#8A4E00;font-weight:700;font-size:11.5px}
