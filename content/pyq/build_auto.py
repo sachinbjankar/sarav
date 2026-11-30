@@ -89,10 +89,11 @@ def build(pid, parsed):
         elif en_ok: text, opts = en, eo; eng += 1
         else: skipped.append(n); continue
         if len(set(opts)) < 4 or len(text) < 8: skipped.append(n); continue
+        if any(re.fullmatch(r'[a-z]{1,2}|[—–=\-]+', o.strip()) for o in opts) or re.search(r'\d\)\s*[—=]', text): skipped.append(n); continue
         item = {'n': n, 's': subject(en or text), 'q': text, 'o': opts, 'a': int(a) - 1}
         if en_ok and len(set(eo)) == 4: item['qe'], item['oe'] = en, eo
         out.append(item)
-    note = (f"स्रोत: MPSC प्रश्नपत्रिका (संच {meta.get('set', 'A')}) व आयोगाची अंतिम उत्तरतालिका. "
+    note = (f"स्रोत: MPSC प्रश्नपत्रिका (संच {meta.get('set', 'A')}) व {meta.get('keytxt', 'आयोगाची अंतिम उत्तरतालिका')}. "
             f"प्राथमिक आवृत्ती (स्कॅनमधून स्वयंचलित) — तपासणी सुरू." +
             (f" रद्द प्रश्न {', '.join(map(str, cancelled))} वगळले." if cancelled else '') +
             (f" आकृती/अस्पष्ट {len(skipped)} प्रश्न सध्या वगळले." if skipped else ''))
