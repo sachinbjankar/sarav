@@ -35,7 +35,7 @@ for i, (p, s) in enumerate(lines):
     if not any(c.isdigit() or 'ऀ' <= c <= 'ॿ' for c in tok): continue
     try: k = int(tok.translate(DEV).translate(FIX))
     except ValueError: continue
-    if 1 <= k <= 150 and (len(m.group(2)) > 6 or k <= 9): cand.append((i, k, m.group(2)))
+    if 1 <= k <= 200 and (len(m.group(2)) > 6 or k <= 9): cand.append((i, k, m.group(2)))
 # LIS on k (strictly increasing, gap <= 4)
 best = [1]*len(cand); prev = [-1]*len(cand)
 for j in range(len(cand)):
