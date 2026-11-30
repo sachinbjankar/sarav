@@ -1410,7 +1410,9 @@ function pyqView() {
   const KHAS = KALL.filter(([k]) => base.some((p) => pyqKindOf(p) === k));
   const KINDS = KHAS.length ? KHAS : KALL.slice(0, 2);
   if (!KINDS.some(([k]) => k === pyqKind)) pyqKind = KINDS[0][0];
-  const list = base.filter((p) => pyqKindOf(p) === pyqKind);
+  // नवीन पेपर वर; एकाच तारखेचे पेपर 1 → पेपर 2 क्रमाने
+  const list = base.filter((p) => pyqKindOf(p) === pyqKind)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id, 'en', { numeric: true }));
   const kinds = KINDS.map(([k, l]) => `<button class="${pyqKind === k ? 'on' : ''}" data-act="pyq-kind" data-k="${k}">${l} <small>${mr(base.filter((p) => pyqKindOf(p) === k).length)}</small></button>`).join('');
   const st = pyqStats();
   let body;
