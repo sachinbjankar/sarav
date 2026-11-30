@@ -1352,6 +1352,7 @@ let pyqIndex = [];
 const pyqCache = new Map();
 let pyqAll = false;
 let pyqKind = 'pre';
+let pyqGat = 'all'; // MPSC: सर्व / गट-ब / गट-क
 const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख्य/.test(p.title) ? 'main' : 'other');
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
@@ -1362,13 +1363,25 @@ const pyqFor = (eid) => pyqIndex.filter((p) => !eid || p.exams.includes(eid));
 const yearOf = (iso) => mr(iso.slice(0, 4));
 // पेपर विभाग: सर्व परीक्षा → परीक्षा-गटानुसार विभाग
 const PYQ_GROUPS = [
-  { id: 'mpsc', name: 'MPSC', icon: '🏛️', ex: ['mpsc', 'mpscb'] },
+  { id: 'grb', name: 'MPSC गट-ब (PSI / STI / ASO)', icon: '🏛️', ex: [] },
+  { id: 'grc', name: 'MPSC गट-क (लिपिक / कर सहायक / दु. निरीक्षक)', icon: '🏢', ex: [] },
+  { id: 'mpsc', name: 'MPSC राज्यसेवा', icon: '🎓', ex: ['mpsc'] },
   { id: 'zp', name: 'जिल्हा परिषद', icon: '🏘️', ex: ['zp'] },
   { id: 'police', name: 'पोलीस भरती', icon: '👮', ex: ['police'] },
   { id: 'talathi', name: 'तलाठी भरती', icon: '📜', ex: ['talathi'] },
   { id: 'other', name: 'इतर परीक्षा', icon: '📚', ex: [] },
 ];
-const pyqGroupOf = (p) => (PYQ_GROUPS.find((g) => g.ex.includes(p.exams?.[0])) || PYQ_GROUPS[PYQ_GROUPS.length - 1]).id;
+// एका पेपरचे विभाग — गट-ब व क संयुक्त पूर्व परीक्षा दोन्ही विभागांत दिसते
+const pyqGroupsOf = (p) => {
+  const id = p.id || '';
+  if (/^grbc/.test(id)) return ['grb', 'grc'];
+  if (/^grb/.test(id)) return ['grb'];
+  if (/^(grc|esi)/.test(id)) return ['grc'];
+  if ((p.exams || [])[0] === 'mpscb') return ['grb'];
+  return [(PYQ_GROUPS.find((g) => g.ex.includes(p.exams?.[0])) || PYQ_GROUPS[PYQ_GROUPS.length - 1]).id];
+};
+const pyqGroupOf = (p) => pyqGroupsOf(p)[0];
+const pyqGrpShown = (g) => pyqGat === 'all' || !['grb', 'grc'].includes(g.id) || g.id === pyqGat;
 function pyqCard(p, st) {
   const s2 = st[p.id];
   return `<button class="pyq-card" data-act="pyq-start" data-id="${p.id}">
@@ -1384,7 +1397,13 @@ function pyqView() {
   const e = exam();
   const mine = pyqFor(e.id);
   const all = pyqAll || !mine.length; // या परीक्षेचे पेपर नसल्यास थेट सर्व परीक्षा
-  const base = all ? pyqIndex : mine;
+  const base0 = all ? pyqIndex : mine;
+  const hasB = base0.some((p) => pyqGroupsOf(p).includes('grb'));
+  const hasC = base0.some((p) => pyqGroupsOf(p).includes('grc'));
+  const gatOn = hasB && hasC;
+  if (!gatOn) pyqGat = 'all';
+  const base = pyqGat === 'all' ? base0 : base0.filter((p) => pyqGroupsOf(p).includes(pyqGat));
+  const gatBar = !gatOn ? '' : `<div class="seg pyq-gat">${[['all', 'सर्व'], ['grb', 'गट-ब'], ['grc', 'गट-क']].map(([g, l]) => `<button class="${pyqGat === g ? 'on' : ''}" data-act="pyq-gat" data-g="${g}">${l} <small>${mr(g === 'all' ? base0.length : base0.filter((p) => pyqGroupsOf(p).includes(g)).length)}</small></button>`).join('')}</div>`;
   const KALL = [['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा'], ['other', all ? 'लेखी / इतर पेपर' : 'लेखी परीक्षा']];
   const KHAS = KALL.filter(([k]) => base.some((p) => pyqKindOf(p) === k));
   const KINDS = KHAS.length ? KHAS : KALL.slice(0, 2);
@@ -1394,17 +1413,24 @@ function pyqView() {
   const st = pyqStats();
   let body;
   if (all) {
-    body = (!mine.length && !pyqAll ? `<p class="muted small">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच — तोपर्यंत इतर परीक्षांचे पेपर सोडवा:</p>` : '') + PYQ_GROUPS.map((g) => {
-      const ps = list.filter((p) => pyqGroupOf(p) === g.id);
-      const total = pyqIndex.filter((p) => pyqGroupOf(p) === g.id).length;
+    body = (!mine.length && !pyqAll ? `<p class="muted small">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच — तोपर्यंत इतर परीक्षांचे पेपर सोडवा:</p>` : '') + PYQ_GROUPS.filter(pyqGrpShown).map((g) => {
+      const ps = list.filter((p) => pyqGroupsOf(p).includes(g.id));
+      const total = pyqIndex.filter((p) => pyqGroupsOf(p).includes(g.id)).length;
       if (g.id === 'other' && !total) return '';
+      if (pyqGat !== 'all' && !ps.length) return '';
       return `<section class="pyq-grp">
         <h3 class="pyq-gh"><span>${g.icon} ${g.name}</span><small>${mr(ps.length)} पेपर</small></h3>
         ${ps.length ? ps.map((p) => pyqCard(p, st)).join('') : `<p class="muted small pyq-empty">${total ? `या विभागात ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर नाहीत — दुसरा टॅब पाहा.` : 'पेपर लवकरच जोडले जातील.'}</p>`}
       </section>`;
     }).join('');
   } else {
-    body = list.length ? list.map((p) => pyqCard(p, st)).join('')
+    // गट-ब व गट-क पेपर वेगळ्या विभागांत
+    const gs = PYQ_GROUPS.filter(pyqGrpShown).filter((g) => list.some((p) => pyqGroupsOf(p).includes(g.id)));
+    body = !list.length ? '' : gs.length > 1 ? gs.map((g) => {
+      const ps = list.filter((p) => pyqGroupsOf(p).includes(g.id));
+      return `<section class="pyq-grp"><h3 class="pyq-gh"><span>${g.icon} ${g.name}</span><small>${mr(ps.length)} पेपर</small></h3>${ps.map((p) => pyqCard(p, st)).join('')}</section>`;
+    }).join('') : list.map((p) => pyqCard(p, st)).join('');
+    if (!list.length) body = list.length ? ''
       : `<p class="muted">${mine.length ? `${esc(e.name)} च्या ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर लवकरच. दुसरा टॅब किंवा “सर्व परीक्षा” पाहा.` : `${esc(e.name)} च्या प्रश्नपत्रिका लवकरच जोडल्या जातील. तोपर्यंत “सर्व परीक्षा” मध्ये इतर परीक्षांचे पेपर सोडवू शकता.`}</p>`;
   }
   return `
@@ -1414,6 +1440,7 @@ function pyqView() {
       <button class="${all ? '' : 'on'}" data-act="pyq-scope" data-all="0">${esc(e.name)}</button>
       <button class="${all ? 'on' : ''}" data-act="pyq-scope" data-all="1">सर्व परीक्षा</button>
     </div>
+    ${gatBar}
     <div class="seg pyq-kinds">${kinds}</div>
     ${body}
     <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची अंतिम उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले व उताऱ्यावर आधारित प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
@@ -1631,6 +1658,10 @@ document.addEventListener('click', async (e) => {
       if (md === 'exam' || md === 'learn') startCa(md === 'learn');
       return;
     }
+    case 'pyq-gat':
+      pyqGat = el.dataset.g;
+      render();
+      break;
     case 'pyq-kind':
       pyqKind = el.dataset.k;
       render();
