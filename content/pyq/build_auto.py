@@ -68,7 +68,7 @@ def suspect(text, marathi):
         return len(bad) > 0
     return bool(re.search(r'[ऀ-ॿ]', text))
 
-FIG = re.compile(r'(आकृती|आकृत्या|चित्र|figure|diagram|picture|graph|आलेख|नकाशा|map\b)', re.I)
+FIG = re.compile(r'(वर्तुळालेख|स्तंभालेख|रेखालेख|खालील तक्त्या|pie[- ]chart|bar graph|chart\b|आकृती|आकृत्या|चित्र|figure|diagram|picture|graph|आलेख|नकाशा|map\b)', re.I)
 
 def build(pid, parsed):
     meta = PAPERS[pid]; key = KEYS[meta['key']]; col = SETCOL[meta.get('set', 'A')]
