@@ -114,8 +114,10 @@ export function notifyCard(perm) {
   const times = [['07:00', 'सकाळी ७'], ['13:00', 'दुपारी १'], ['19:00', 'संध्या. ७'], ['21:00', 'रात्री ९']];
   const warn = perm === 'web' ? '<p class="nt-note">📱 सूचना फक्त Android अ‍ॅपमध्ये येतात (या पूर्वावलोकनात नाही).</p>'
     : perm !== 'granted' ? '<button class="btn primary wide" data-act="nt-allow">🔔 सूचनांना परवानगी द्या</button><p class="nt-note">परवानगी दिल्याशिवाय फोनवर सूचना येणार नाहीत.</p>' : '';
+  const status = !s.on ? 'बंद' : perm === 'granted' || perm === 'web' ? 'चालू' : 'परवानगी बाकी';
   return `
-  <h3 class="sec">🔔 सूचना (Notifications)</h3>
+  <details class="nt-wrap" ${ntOpen ? 'open' : ''}>
+  <summary class="nt-sum"><span>🔔 सूचना</span><small class="nt-st ${s.on ? 'on' : ''}">${status}</small><i class="nt-chev">›</i></summary>
   <section class="nt-card">
     <label class="nt-row nt-main"><span class="nt-ic">🔔</span><span class="grow"><b>सर्व सूचना</b><small>अ‍ॅप बंद असतानाही आठवण</small></span>
       <input type="checkbox" class="nt-sw" data-nt="on" ${s.on ? 'checked' : ''}><i class="nt-tg"></i></label>
@@ -126,5 +128,12 @@ export function notifyCard(perm) {
     ${row('sunday', '📜', 'रविवार पेपर', 'मागील प्रश्नपत्रिका सोडवण्याची आठवण')}
     ${row('comeback', '🦉', 'सराव चुकला तर', '३ दिवस अ‍ॅप उघडले नाही तर एक आठवण')}
     ${perm === 'granted' ? '<button class="btn link wide" data-act="nt-test">चाचणी सूचना पाठवा (५ सेकंदांत)</button>' : ''}
-  </section>`;
+  </section>
+  </details>`;
+}
+
+// सूचना विभाग उघडा/बंद — पुन्हा रेंडर झाल्यावरही तसाच राहावा
+let ntOpen = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('nt-wrap')) ntOpen = e.target.open; }, true);
 }
