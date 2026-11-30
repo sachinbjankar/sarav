@@ -1352,7 +1352,7 @@ let pyqIndex = [];
 const pyqCache = new Map();
 let pyqAll = false;
 let pyqKind = 'pre';
-let pyqGat = 'all'; // MPSC: सर्व / गट-ब / गट-क
+let pyqGat = 'grb'; // MPSC: गट-ब / गट-क
 const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख्य/.test(p.title) ? 'main' : 'other');
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
@@ -1381,7 +1381,8 @@ const pyqGroupsOf = (p) => {
   return [(PYQ_GROUPS.find((g) => g.ex.includes(p.exams?.[0])) || PYQ_GROUPS[PYQ_GROUPS.length - 1]).id];
 };
 const pyqGroupOf = (p) => pyqGroupsOf(p)[0];
-const pyqGrpShown = (g) => pyqGat === 'all' || !['grb', 'grc'].includes(g.id) || g.id === pyqGat;
+let pyqGatNow = 'all';
+const pyqGrpShown = (g) => pyqGatNow === 'all' || !['grb', 'grc'].includes(g.id) || g.id === pyqGatNow;
 function pyqCard(p, st) {
   const s2 = st[p.id];
   return `<button class="pyq-card" data-act="pyq-start" data-id="${p.id}">
@@ -1401,9 +1402,10 @@ function pyqView() {
   const hasB = base0.some((p) => pyqGroupsOf(p).includes('grb'));
   const hasC = base0.some((p) => pyqGroupsOf(p).includes('grc'));
   const gatOn = hasB && hasC;
-  if (!gatOn) pyqGat = 'all';
-  const base = pyqGat === 'all' ? base0 : base0.filter((p) => pyqGroupsOf(p).includes(pyqGat));
-  const gatBar = !gatOn ? '' : `<div class="seg pyq-gat">${[['all', 'सर्व'], ['grb', 'गट-ब'], ['grc', 'गट-क']].map(([g, l]) => `<button class="${pyqGat === g ? 'on' : ''}" data-act="pyq-gat" data-g="${g}">${l} <small>${mr(g === 'all' ? base0.length : base0.filter((p) => pyqGroupsOf(p).includes(g)).length)}</small></button>`).join('')}</div>`;
+  const gat = gatOn ? (pyqGat === 'grc' ? 'grc' : 'grb') : 'all';
+  pyqGatNow = gat;
+  const base = gat === 'all' ? base0 : base0.filter((p) => pyqGroupsOf(p).includes(gat));
+  const gatBar = !gatOn ? '' : `<div class="seg pyq-gat">${[['grb', 'गट-ब'], ['grc', 'गट-क']].map(([g, l]) => `<button class="${gat === g ? 'on' : ''}" data-act="pyq-gat" data-g="${g}">${l} <small>${mr(base0.filter((p) => pyqGroupsOf(p).includes(g)).length)}</small></button>`).join('')}</div>`;
   const KALL = [['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा'], ['other', all ? 'लेखी / इतर पेपर' : 'लेखी परीक्षा']];
   const KHAS = KALL.filter(([k]) => base.some((p) => pyqKindOf(p) === k));
   const KINDS = KHAS.length ? KHAS : KALL.slice(0, 2);
@@ -1417,7 +1419,7 @@ function pyqView() {
       const ps = list.filter((p) => pyqGroupsOf(p).includes(g.id));
       const total = pyqIndex.filter((p) => pyqGroupsOf(p).includes(g.id)).length;
       if (g.id === 'other' && !total) return '';
-      if (pyqGat !== 'all' && !ps.length) return '';
+      if (gat !== 'all' && !ps.length) return '';
       return `<section class="pyq-grp">
         <h3 class="pyq-gh"><span>${g.icon} ${g.name}</span><small>${mr(ps.length)} पेपर</small></h3>
         ${ps.length ? ps.map((p) => pyqCard(p, st)).join('') : `<p class="muted small pyq-empty">${total ? `या विभागात ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर नाहीत — दुसरा टॅब पाहा.` : 'पेपर लवकरच जोडले जातील.'}</p>`}
