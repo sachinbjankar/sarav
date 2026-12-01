@@ -1637,7 +1637,7 @@ async function startPyq(id, learn = false, lang = 'mr') {
     const en = lang === 'en' && x.qe;
     const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
     return {
-      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(संभाव्य सराव प्रश्नपत्रिका)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
+      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(अंदाज-पेपर — स्पष्टीकरण खाली)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
       opts: o, correct: x.a,
     };
   });
