@@ -299,63 +299,95 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
   function resultView() {
     const r = result, { meta, data } = cur;
     const st = r.stats;
+    const info = cur.info || {};
+    const cx = r.rows.filter((x) => x.r === 'cx').length;
     const pct = Math.max(0, r.score) / r.max;
-    let rankBox = '<div class="nk-rank loading">रँक मोजत आहे…</div>';
-    if (st?.err) rankBox = '<div class="nk-rank">रँक सध्या मिळू शकला नाही. इंटरनेट तपासून पुन्हा उघडा.</div>';
+    const attempted = r.right + r.wrong;
+    const acc = attempted ? Math.round((r.right / attempted) * 100) : 0;
+    const perMark = data.marks, perNeg = data.marks * data.neg;
+    // गुणांचे वर्तुळ
+    const R = 54, C = 2 * Math.PI * R, dash = Math.max(0.002, pct) * C;
+    // कामगिरीचा सोपा संदेश (कट-ऑफचा दावा नाही)
+    const verdict = pct >= 0.6 ? ['🌟', 'उत्कृष्ट कामगिरी!'] : pct >= 0.45 ? ['👏', 'चांगली कामगिरी'] : pct >= 0.3 ? ['💪', 'ठीक — अजून थोडी मेहनत'] : ['📚', 'सरावाची गरज आहे'];
+    // रँक
+    let rank = '<section class="nr-card nr-rank"><div class="nr-skel">रँक मोजत आहे…</div></section>';
+    if (st?.err) rank = '<section class="nr-card nr-rank"><p class="muted">रँक सध्या मिळू शकला नाही. इंटरनेट तपासून पुन्हा उघडा.</p></section>';
     else if (st) {
-      const perc = st.total > 1 ? Math.round((1 - (st.rank - 1) / st.total) * 1000) / 10 : 100;
+      const ahead = st.total > 1 ? Math.max(0, Math.min(100, Math.round(((st.total - st.rank) / (st.total - 1)) * 100))) : 100;
       const mx = Math.max(...st.hist, 1);
       const myBin = Math.min(st.hist.length - 1, Math.max(0, Math.floor(pct * st.hist.length)));
-      rankBox = `<div class="nk-rank">
-        ${st.demo ? '<span class="nb warn">डेमो आकडेवारी</span>' : ''}
-        <div class="nk-rank-row"><div><b>${mr(st.rank.toLocaleString('en-IN'))}</b><span>तुमचा रँक</span></div>
-        <div><b>${mr(st.total.toLocaleString('en-IN'))}</b><span>एकूण विद्यार्थी</span></div>
-        <div><b>${fmt(perc)}%</b><span>पर्सेंटाइल</span></div></div>
-        <div class="nk-hist">${st.hist.map((h, i) => `<i class="${i === myBin ? 'me' : ''}" style="height:${Math.max(3, (h / mx) * 100)}%"></i>`).join('')}</div>
-        <div class="nk-hist-lbl"><span>०</span><span>गुणांचे वितरण • 🟧 तुम्ही इथे</span><span>${mr(r.max)}</span></div>
+      rank = `<section class="nr-card nr-rank">
+        <div class="nr-sec-h"><span>🏅 तुमचा रँक</span>${st.demo ? '<em class="nr-demo">डेमो आकडे</em>' : ''}</div>
+        <div class="nr-rank-big"><b>#${mr(st.rank.toLocaleString('en-IN'))}</b><span>एकूण ${mr(st.total.toLocaleString('en-IN'))} विद्यार्थ्यांपैकी</span></div>
+        <div class="nr-ahead"><div class="nr-ahead-bar"><i style="width:${ahead}%"></i></div>
+          <p>तुम्ही <b>${mr(ahead)}%</b> विद्यार्थ्यांपेक्षा पुढे आहात</p></div>
+        <div class="nr-hist">${st.hist.map((h, i) => `<i class="${i === myBin ? 'me' : ''}" style="height:${Math.max(4, (h / mx) * 100)}%">${i === myBin ? '<em>तुम्ही</em>' : ''}</i>`).join('')}</div>
+        <div class="nr-hist-l"><span>० गुण</span><span>इतरांचे गुण कसे पसरले आहेत</span><span>${mr(r.max)}</span></div>
         ${st.demo ? '<small class="muted">ॲप सर्वांसाठी सुरू झाल्यावर येथे खऱ्या विद्यार्थ्यांमधील रँक दिसेल.</small>' : ''}
-      </div>`;
+      </section>`;
     }
-    const info = cur.info || {};
+    // शिकवण
+    const tips = [];
+    if (r.wrong) tips.push(`<li><b>ऋण गुणांमुळे ${fmt(r.minus)} गुण गेले.</b> चुकलेले ${mr(r.wrong)} प्रश्न सोडले असते, तर तुमचे गुण ${fmt(r.gross)} झाले असते — खात्री नसल्यास अंदाजाने उत्तर देऊ नका.</li>`);
+    tips.push(`<li><b>अचूकता ${mr(acc)}%</b> — सोडवलेल्या ${mr(attempted)} पैकी ${mr(r.right)} बरोबर. ${acc >= 70 ? 'हीच अचूकता ठेवा.' : acc >= 50 ? '७०% अचूकतेचे ध्येय ठेवा.' : 'अंदाजाने उत्तरे देणे कमी करा.'}</li>`);
+    if (r.blank) tips.push(`<li><b>${mr(r.blank)} प्रश्न सोडले.</b> हे विषय ‘सराव’ मधील मागील पेपरमधून पक्के करा.</li>`);
+    // प्रश्नांचा नकाशा
     const fl = filter;
+    const tile = (x) => `<i class="t-${x.r}${fl !== 'all' && x.r !== fl ? ' dim' : ''}" title="प्र. ${x.n}">${mr(x.n)}</i>`;
     const shown = r.rows.filter((x) => fl === 'all' || x.r === fl);
-    const cell = (x) => `<tr class="${x.r}"><td>${mr(x.n)}</td><td>${x.a === null || x.a === undefined ? '—' : x.a === -1 ? 'सोडला' : `(${OPT[x.a]})`}</td><td>${x.k === null ? 'रद्द' : `(${OPT[x.k]})`}</td><td>${{ ok: '✔', bad: '✘', sk: '–', cx: '—' }[x.r]}</td></tr>`;
-    const half = Math.ceil(shown.length / 2);
-    const tbl = (list) => `<table class="ms-tbl"><thead><tr><th>प्र.क्र.</th><th>तुमचे उत्तर</th><th>योग्य उत्तर</th><th>निकाल</th></tr></thead><tbody>${list.map(cell).join('')}</tbody></table>`;
+    const line = (x) => `<li class="${x.r}"><span class="q">प्र. ${mr(x.n)}</span><span>तुमचे: <b>${x.a === null || x.a === undefined ? '—' : x.a === -1 ? 'सोडला' : `(${OPT[x.a]})`}</b></span><span>योग्य: <b>${x.k === null ? 'रद्द' : `(${OPT[x.k]})`}</b></span><span class="m">${{ ok: '+' + fmt(perMark), bad: '−' + fmt(perNeg), sk: '०', cx: '—' }[x.r]}</span></li>`;
     const today = new Date();
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🏆 अंदाजित गुणपत्रक</h1></header>
-    <main class="wrap">
-      <section class="ms">
-        <div class="ms-head">
-          <div class="ms-logo">स</div>
-          <div><b>निकालापूर्वी निकाल</b><small>अंदाजित उत्तरपत्रिका व गुणपत्रक</small></div>
+    <header class="top slim nr-top"><button class="icon-btn" data-act="back">‹</button><h1>🏆 माझा निकाल</h1></header>
+    <main class="wrap nr">
+      <section class="nr-hero">
+        <div class="nr-hero-tag"><span>निकालापूर्वी निकाल</span><em>${data.status === 'final' ? '✔ आयोगाची अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
+        <h2>${esc(meta.title)}</h2>
+        ${info.name || info.seat ? `<p class="nr-who">${esc(info.name || '')}${info.seat ? ` • बैठक क्र. ${esc(info.seat)}` : ''} • संच ${esc(cur.series)}</p>` : `<p class="nr-who">प्रश्नपत्रिका संच ${esc(cur.series)}</p>`}
+        <div class="nr-score">
+          <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="${R}" class="trk"/><circle cx="66" cy="66" r="${R}" class="val" stroke-dasharray="${dash} ${C}"/></svg>
+          <div class="nr-score-t"><b>${fmt(r.score)}</b><span>/ ${mr(r.max)} गुण</span></div>
         </div>
-        <div class="ms-exam">${esc(meta.title)}</div>
-        <table class="ms-info">
-          <tr><th>उमेदवाराचे नाव</th><td>${esc(info.name) || '—'}</td></tr>
-          <tr><th>बैठक क्रमांक</th><td>${esc(info.seat) || '—'}</td></tr>
-          <tr><th>प्रश्नपत्रिका संच</th><td>${esc(cur.series)}</td></tr>
-          <tr><th>उत्तरतालिका</th><td>${data.status === 'final' ? 'आयोगाची अंतिम' : 'तात्पुरती'}</td></tr>
-        </table>
-        <div class="ms-total"><span>एकूण गुण</span><b>${fmt(r.score)}</b><span>/ ${mr(r.max)}</span></div>
-        <table class="ms-sum">
-          <tr><th>बरोबर</th><th>चूक</th><th>सोडलेले</th><th>रद्द</th></tr>
-          <tr><td class="ok">${mr(r.right)}</td><td class="bad">${mr(r.wrong)}</td><td>${mr(r.blank)}</td><td>${mr(r.rows.filter((x) => x.r === 'cx').length)}</td></tr>
-          <tr><th colspan="2">मिळालेले गुण (+)</th><th colspan="2">ऋण गुण (−)</th></tr>
-          <tr><td colspan="2" class="ok">${fmt(r.gross)}</td><td colspan="2" class="bad">${fmt(r.minus)}</td></tr>
-        </table>
-        <p class="ms-note">प्रत्येक बरोबर उत्तरास ${fmt(data.marks)} गुण • चुकीच्या उत्तरास ${fmt(data.marks * data.neg)} गुण वजा • रद्द प्रश्नांचे गुण धरलेले नाहीत</p>
+        <p class="nr-verdict">${verdict[0]} ${verdict[1]}</p>
       </section>
-      ${rankBox}
-      <h3 class="sec">📋 प्रश्ननिहाय उत्तरपत्रिका</h3>
-      <div class="ms-filter">${[['all', 'सर्व', r.rows.length], ['ok', '✔ बरोबर', r.right], ['bad', '✘ चूक', r.wrong], ['sk', 'सोडलेले', r.blank]].map(([k, l, c]) => `<button class="${fl === k ? 'on' : ''}" data-act="nk-filter" data-f="${k}">${l} <small>${mr(c)}</small></button>`).join('')}</div>
-      <div class="ms-cols">${shown.length > 12 ? tbl(shown.slice(0, half)) + tbl(shown.slice(half)) : tbl(shown)}</div>
+
+      <section class="nr-stats">
+        <div class="ok"><b>${mr(r.right)}</b><span>बरोबर</span></div>
+        <div class="bad"><b>${mr(r.wrong)}</b><span>चूक</span></div>
+        <div class="sk"><b>${mr(r.blank)}</b><span>सोडलेले</span></div>
+        ${cx ? `<div class="cx"><b>${mr(cx)}</b><span>रद्द</span></div>` : ''}
+      </section>
+
+      <section class="nr-card">
+        <div class="nr-sec-h"><span>🧮 गुण कसे मोजले?</span></div>
+        <div class="nr-calc">
+          <div class="plus"><span>${mr(r.right)} बरोबर × ${fmt(perMark)}</span><b>+${fmt(r.gross)}</b></div>
+          <div class="minus"><span>${mr(r.wrong)} चूक × ${fmt(perNeg)}</span><b>−${fmt(r.minus)}</b></div>
+          <div class="zero"><span>${mr(r.blank)} सोडलेले${cx ? ` • ${mr(cx)} रद्द` : ''}</span><b>०</b></div>
+          <div class="tot"><span>एकूण गुण</span><b>${fmt(r.score)}</b></div>
+        </div>
+      </section>
+
+      ${rank}
+
+      <section class="nr-card nr-tips">
+        <div class="nr-sec-h"><span>💡 यातून काय शिकायचे?</span></div>
+        <ul>${tips.join('')}</ul>
+      </section>
+
+      <section class="nr-card">
+        <div class="nr-sec-h"><span>🗺️ प्रश्ननिहाय नकाशा</span></div>
+        <div class="nr-legend"><span><i class="t-ok"></i>बरोबर</span><span><i class="t-bad"></i>चूक</span><span><i class="t-sk"></i>सोडलेले</span>${cx ? '<span><i class="t-cx"></i>रद्द</span>' : ''}</div>
+        <div class="nr-grid">${r.rows.map(tile).join('')}</div>
+        <div class="ms-filter nr-filter">${[['all', 'सर्व', r.rows.length], ['bad', '✘ चूक', r.wrong], ['ok', '✔ बरोबर', r.right], ['sk', 'सोडलेले', r.blank]].map(([k, l, c]) => `<button class="${fl === k ? 'on' : ''}" data-act="nk-filter" data-f="${k}">${l} <small>${mr(c)}</small></button>`).join('')}</div>
+        <ul class="nr-list">${shown.map(line).join('')}</ul>
+      </section>
+
       <div class="row2">
         <button class="btn ghost" data-act="nk-edit">✏️ उत्तरे बदला</button>
         <button class="btn primary" data-act="nk-share">📤 मित्रांना पाठवा</button>
       </div>
-      <p class="muted small n-disc">दिनांक: ${mr(today.getDate())}/${mr(today.getMonth() + 1)}/${mr(today.getFullYear())} • हे गुणपत्रक अंदाजित आहे — विद्यार्थ्याने भरलेल्या उत्तरांवर आधारित. रँक ‘सराव’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल.</p>
+      <p class="muted small n-disc">दिनांक: ${mr(today.getDate())}/${mr(today.getMonth() + 1)}/${mr(today.getFullYear())} • हा निकाल अंदाजित आहे — तुम्ही भरलेल्या उत्तरांवर आधारित. रँक ‘सराव’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल.</p>
     </main>${tabbar()}`;
   }
 
