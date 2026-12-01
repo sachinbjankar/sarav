@@ -1349,6 +1349,8 @@ function pathView() {
 
 // ---------- मागील प्रश्नपत्रिका ----------
 let pyqIndex = [];
+let modelIndex = []; // 🎯 संभाव्य (सराव) प्रश्नपत्रिका — आयोगाच्या नव्हेत
+const pyqMeta = (id) => pyqIndex.find((p) => p.id === id) || modelIndex.find((p) => p.id === id);
 const pyqCache = new Map();
 let pyqAll = false;
 let pyqKind = 'pre';
@@ -1357,6 +1359,7 @@ const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख�
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
 function loadPyqIndex() {
+  fetch('pyq/model.json').then((r) => (r.ok ? r.json() : [])).then((x) => { modelIndex = x; if (view === 'pyq' || view === 'pat') render(); }).catch(() => {});
   return fetch('pyq/index.json').then((r) => (r.ok ? r.json() : [])).then((x) => { pyqIndex = x; }).catch(() => {});
 }
 const pyqFor = (eid) => pyqIndex.filter((p) => !eid || p.exams.includes(eid));
@@ -1386,10 +1389,10 @@ const pyqGrpShown = (g) => pyqGatNow === 'all' || !['grb', 'grc'].includes(g.id)
 function pyqCard(p, st) {
   const s2 = st[p.id];
   return `<button class="pyq-card" data-act="pyq-start" data-id="${p.id}">
-        <span class="pyq-yr">${yearOf(p.date)}</span>
+        <span class="pyq-yr">${p.model ? '🎯' : yearOf(p.date)}</span>
         <span class="grow"><b>${esc(p.title)}</b>
           <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}${(p.langs || []).includes('en') ? ' • मराठी / English' : ''}</small>
-          ${p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
+          ${p.model ? '<small class="pyq-draft pyq-model">संभाव्य सराव पेपर • आयोगाचा पेपर नाही</small>' : p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
           ${s2 ? `<small class="pyq-best">सर्वोत्तम: ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा सोडवला</small>` : ''}
         </span><span class="arrow">›</span>
       </button>`;
@@ -1435,6 +1438,7 @@ function pyqView() {
   <main class="wrap">
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
     ${/^gr[bc]:/.test(pyqChip || '') ? `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">📊</span><span class="grow"><b>परीक्षेचा पॅटर्न</b><small>कोणत्या विषयावर किती प्रश्न • वाढणारे विषय • पुन्हा आलेले प्रश्न</small></span><span class="arrow">›</span></button>` : ''}
+    ${modelIndex.filter((m) => m.chip === pyqChip).map((m) => pyqCard(m, st)).join('')}
     ${body}
     <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
   </main>
@@ -1485,7 +1489,8 @@ function patView() {
       <p class="small">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
       ${d.dups.map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
       <p class="small">म्हणून मागील पेपर सोडवणे हा सर्वात फायदेशीर सराव आहे.</p>
-      <button class="btn" data-act="back">मागील प्रश्नपत्रिका सोडवा ›</button></section>
+      ${modelIndex.length ? `<button class="btn" data-act="pyq-start" data-id="${modelIndex[0].id}">🎯 या पॅटर्नवर आधारित संभाव्य प्रश्नपत्रिका सोडवा</button>` : ''}
+      <button class="btn light pt-back" data-act="back">मागील प्रश्नपत्रिका सोडवा ›</button></section>
 
     <p class="muted small n-disc">विषयांचे वर्गीकरण प्रश्नांतील शब्दांवरून आपोआप केले आहे; टक्केवारी २–३% मागे-पुढे असू शकते. हा केवळ मागील पेपरचा कल आहे, पुढील परीक्षेची हमी नाही.</p>
   </main>
@@ -1549,7 +1554,7 @@ async function startCa(learn = false) {
 }
 
 async function startPyq(id, learn = false, lang = 'mr') {
-  const meta = pyqIndex.find((p) => p.id === id);
+  const meta = pyqMeta(id);
   if (!meta) return;
   let paper = pyqCache.get(id);
   if (!paper) {
@@ -1564,7 +1569,7 @@ async function startPyq(id, learn = false, lang = 'mr') {
     const en = lang === 'en' && x.qe;
     const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
     return {
-      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
+      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(संभाव्य सराव प्रश्नपत्रिका)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
       opts: o, correct: x.a,
     };
   });
@@ -1718,7 +1723,7 @@ document.addEventListener('click', async (e) => {
       render();
       break;
     case 'pyq-start': {
-      const p = pyqIndex.find((x) => x.id === el.dataset.id);
+      const p = pyqMeta(el.dataset.id);
       if (!p) return;
       const m = await chooseMode(esc(p.title), `${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीच्या उत्तराला ${mr(p.neg)} गुण वजा` : ''} • निकाल व उत्तरे शेवटी`, (p.langs || []).includes('en'));
       if (m === 'exam' || m === 'learn') startPyq(p.id, m === 'learn', (p.langs || []).includes('en') ? pyqLang : 'mr');

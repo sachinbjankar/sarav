@@ -1015,3 +1015,6 @@ html.noads body.has-banner::after { display: none; }
 .pat .pt-dup p { margin: 0 0 4px; font-size: .86rem; }
 .pat .pt-dup small { color: #667; }
 .pat .btn { width: 100%; margin-top: 6px; }
+
+.pyq-model { background: #e8f0ff !important; color: #1e2a5a !important; }
+.pat .pt-back { border: 1px solid #e6e8f0; }
