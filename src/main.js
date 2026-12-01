@@ -767,6 +767,7 @@ function homeView() {
     ${prep.homeCard(st, store.testsFor(e.id))}
     ${typing.homeCard()}
     ${caCard()}
+    ${exam()?.id === 'mpscb' ? patCard() : ''}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'सर्वांची एकत्र रँकिंग लवकरच सुरू होईल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
@@ -815,6 +816,7 @@ function pracView() {
     <h3 class="sec">⌨️ टायपिंग (कौशल्य चाचणी)</h3>
     ${typing.homeCard()}
     ${caCard()}
+    ${exam()?.id === 'mpscb' ? patCard() : ''}
     <h3 class="sec">${e.name} • विषयानुसार सराव</h3>
     <section class="subjects">
       ${e.subjects.map((sid) => {
@@ -1358,8 +1360,9 @@ let pyqGat = 'grb'; // MPSC: गट-ब / गट-क
 const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख्य/.test(p.title) ? 'main' : 'other');
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
+function loadModels() { return fetch('pyq/model.json').then((r) => (r.ok ? r.json() : [])).then((x) => { modelIndex = x; }).catch(() => {}); }
 function loadPyqIndex() {
-  fetch('pyq/model.json').then((r) => (r.ok ? r.json() : [])).then((x) => { modelIndex = x; if (view === 'pyq' || view === 'pat') render(); }).catch(() => {});
+  loadModels().then(() => { if (['pyq', 'pat', 'home'].includes(view)) render(); });
   return fetch('pyq/index.json').then((r) => (r.ok ? r.json() : [])).then((x) => { pyqIndex = x; }).catch(() => {});
 }
 const pyqFor = (eid) => pyqIndex.filter((p) => !eid || p.exams.includes(eid));
@@ -1437,8 +1440,7 @@ function pyqView() {
   <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
   <main class="wrap">
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
-    ${/^gr[bc]:/.test(pyqChip || '') ? `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">📊</span><span class="grow"><b>परीक्षेचा पॅटर्न</b><small>कोणत्या विषयावर किती प्रश्न • वाढणारे विषय • पुन्हा आलेले प्रश्न</small></span><span class="arrow">›</span></button>` : ''}
-    ${modelIndex.filter((m) => m.chip === pyqChip).map((m) => pyqCard(m, st)).join('')}
+    ${/^gr[bc]:/.test(pyqChip || '') ? patCard() : ''}
     ${body}
     <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
   </main>
@@ -1448,9 +1450,36 @@ function pyqView() {
 let patData = null;
 function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json() : null)).then((x) => { patData = x; }).catch(() => {}); }
 const pct = (v) => `${mr(Math.round(v))}%`;
+function patCard() {
+  if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && exam()?.id !== 'mpscb') return '';
+  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">🎯</span><span class="grow"><b>पॅटर्न व संभाव्य प्रश्नपत्रिका</b><small>${modelIndex.length ? `${mr(modelIndex.length)} संभाव्य पेपर • ` : ''}कोणत्या विषयावर किती प्रश्न • वाढणारे विषय</small></span><span class="arrow">›</span></button>`;
+}
+let patTab = 'model';
 function patView() {
-  const hd = `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📊 परीक्षेचा पॅटर्न</h1></header>`;
-  if (!patData) return `${hd}<main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
+  const seg = `<div class="pt-seg" role="tablist">${[['model', '🎯 संभाव्य प्रश्नपत्रिका'], ['pattern', '📊 परीक्षेचा पॅटर्न']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🎯 पॅटर्न व संभाव्य पेपर</h1></header>`;
+  if (patTab === 'model') {
+    const st = pyqStats();
+    const groups = [['grb:pre', 'गट-ब संयुक्त पूर्व परीक्षा'], ['grc:pre', 'गट-क संयुक्त पूर्व परीक्षा'], ['grb:main', 'गट-ब मुख्य परीक्षा'], ['grc:main', 'गट-क मुख्य परीक्षा']];
+    const body = groups.map(([c, t]) => {
+      const ms = modelIndex.filter((m) => m.chip === c);
+      return ms.length ? `<h3 class="pyq-yh">${t}</h3>${ms.map((m) => pyqCard(m, st)).join('')}` : '';
+    }).join('') || '<p class="muted">लोड होत आहे…</p>';
+    return `${hd}
+  <main class="wrap pat">${seg}
+    <div class="pt-hero"><b>पुढील परीक्षेसाठी संभाव्य प्रश्नपत्रिका</b>
+      <small>मागील ७५ MPSC पेपरच्या पॅटर्नवर आधारित सराव पेपर — विषयांचा वाटा, प्रश्नांचे प्रकार व वारंवार येणारे विषय यांनुसार.</small></div>
+    ${body}
+    <section class="pt-card"><h3>हे पेपर कसे तयार केले?</h3>
+      <ul class="pt-pts"><li>विषयांचा वाटा 2024–26 च्या पेपरप्रमाणे (गणित-बुद्धिमत्ता व चालू घडामोडींवर जास्त भर).</li>
+      <li>काही प्रश्न मागील MPSC पेपरमधील — जे आधीही पुन्हा विचारले गेले आहेत (उत्तरे आयोगाच्या उत्तरतालिकेनुसार).</li>
+      <li>बाकी नवीन प्रश्न; प्रत्येक प्रश्नाला स्पष्टीकरण.</li></ul>
+      <button class="btn light pt-back" data-act="pat-tab" data-k="pattern">📊 पूर्ण पॅटर्न पाहा ›</button></section>
+    <p class="muted small n-disc">हे आयोगाचे पेपर नाहीत; हे फक्त सरावासाठी आहेत. यातील प्रश्न परीक्षेत येतीलच अशी हमी नाही.</p>
+  </main>
+  ${tabbar()}`;
+  }
+  if (!patData) return `${hd}<main class="wrap pat">${seg}<p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
   const d = patData;
   const mx = Math.max(...d.pre.map((x) => Math.max(x.old, x.new)));
   const bars = d.pre.map((x) => {
@@ -1462,7 +1491,7 @@ function patView() {
   }).join('');
   const chipsOf = (arr) => `<div class="pt-tags">${arr.map(([t, n]) => `<span>${esc(t)} <small>${mr(n)}</small></span>`).join('')}</div>`;
   return `${hd}
-  <main class="wrap pat">
+  <main class="wrap pat">${seg}
     <div class="pt-hero"><b>${mr(d.papers)} पेपर • ${mr(d.qs.toLocaleString('en-IN'))}+ प्रश्न • ${mr(d.from)}–${mr(d.to)}</b>
       <small>ॲपमधील MPSC गट-ब व गट-क च्या मागील प्रश्नपत्रिकांचे विषयवार विश्लेषण</small></div>
 
@@ -1489,8 +1518,7 @@ function patView() {
       <p class="small">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
       ${d.dups.map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
       <p class="small">म्हणून मागील पेपर सोडवणे हा सर्वात फायदेशीर सराव आहे.</p>
-      ${modelIndex.length ? `<button class="btn" data-act="pyq-start" data-id="${modelIndex[0].id}">🎯 या पॅटर्नवर आधारित संभाव्य प्रश्नपत्रिका सोडवा</button>` : ''}
-      <button class="btn light pt-back" data-act="back">मागील प्रश्नपत्रिका सोडवा ›</button></section>
+      <button class="btn" data-act="pat-tab" data-k="model">🎯 या पॅटर्नवर आधारित संभाव्य प्रश्नपत्रिका सोडवा</button></section>
 
     <p class="muted small n-disc">विषयांचे वर्गीकरण प्रश्नांतील शब्दांवरून आपोआप केले आहे; टक्केवारी २–३% मागे-पुढे असू शकते. हा केवळ मागील पेपरचा कल आहे, पुढील परीक्षेची हमी नाही.</p>
   </main>
@@ -1697,7 +1725,8 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
-    case 'pat-open': if (!patData) await loadPat(); go('pat'); window.scrollTo(0, 0); return;
+    case 'pat-open': if (!modelIndex.length) await loadModels(); go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-tab': patTab = el.dataset.k; if (patTab === 'pattern' && !patData) await loadPat(); render(); window.scrollTo(0, 0); return;
     case 'ca-open': if (!caData) await loadCa(); go('ca'); window.scrollTo(0, 0); return;
     case 'ca-month': caMonth = el.dataset.v; caCat = 'all'; render(); return;
     case 'ca-cat': caCat = el.dataset.v; render(); return;
