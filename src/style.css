@@ -980,3 +980,38 @@ html.noads body.has-banner::after { display: none; }
 .pyq-chips button small{opacity:.7;margin-left:2px}
 .pyq-chips button.on{background:#1e2a5a;border-color:#1e2a5a;color:#fff}
 .pyq-yh{font-size:14px;color:var(--ink3,#8a8270);margin:14px 4px 6px;font-weight:600}
+
+/* 📊 परीक्षेचा पॅटर्न */
+.pat-strip { margin: 4px 0 10px; }
+.pat .pt-hero { background: linear-gradient(135deg, #1e2a5a, #34459a); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+.pat .pt-hero b { display: block; font-size: 1.05rem; }
+.pat .pt-hero small { opacity: .85; }
+.pat .pt-card { background: var(--card, #fff); border: 1px solid #e6e8f0; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.pat .pt-card h3 { font-size: .98rem; margin: 2px 0 10px; }
+.pat .pt-card h3 + * { margin-top: 0; }
+.pat .pt-key { font-size: .78rem; color: #667; display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.pat .pt-key i { width: 12px; height: 8px; border-radius: 3px; display: inline-block; margin-left: 8px; }
+.pat i.o { background: #c9cfe3; }
+.pat i.n { background: #e8833a; }
+.pat .pt-row { display: grid; grid-template-columns: 1fr; gap: 3px; margin-bottom: 9px; }
+.pat .pt-l { font-size: .85rem; font-weight: 600; }
+.pat .pt-l em { font-style: normal; font-size: .7rem; margin-left: 4px; }
+.pat .pt-l em.up { color: #1a8a4a; }
+.pat .pt-l em.dn { color: #c0392b; }
+.pat .pt-b { display: flex; align-items: center; gap: 6px; height: 10px; }
+.pat .pt-b i { height: 8px; border-radius: 4px; min-width: 3px; }
+.pat .pt-b b { font-size: .7rem; color: #556; font-weight: 600; }
+.pat .pt-pts { margin: 10px 0 0; padding-left: 18px; font-size: .84rem; color: #445; }
+.pat .pt-pts li { margin-bottom: 4px; }
+.pat .pt-post { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid #f0f1f6; font-size: .86rem; }
+.pat .pt-post:first-of-type { border-top: 0; }
+.pat .pt-post b { min-width: 0; }
+.pat .pt-post small { color: #889; }
+.pat .pt-post span { flex-basis: 100%; color: #445; font-size: .82rem; }
+.pat .pt-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pat .pt-tags span { background: #f1f3fa; border-radius: 999px; padding: 5px 10px; font-size: .8rem; }
+.pat .pt-tags small { color: #e8833a; font-weight: 700; margin-left: 2px; }
+.pat .pt-dup { background: #fafbfe; border-left: 3px solid #e8833a; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.pat .pt-dup p { margin: 0 0 4px; font-size: .86rem; }
+.pat .pt-dup small { color: #667; }
+.pat .btn { width: 100%; margin-top: 6px; }

@@ -622,7 +622,7 @@ function toast(msg) {
 }
 
 function tabbar() {
-  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
+  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}"><span>${icon}</span>${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
@@ -1434,8 +1434,60 @@ function pyqView() {
   <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
   <main class="wrap">
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
+    ${/^gr[bc]:/.test(pyqChip || '') ? `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">📊</span><span class="grow"><b>परीक्षेचा पॅटर्न</b><small>कोणत्या विषयावर किती प्रश्न • वाढणारे विषय • पुन्हा आलेले प्रश्न</small></span><span class="arrow">›</span></button>` : ''}
     ${body}
     <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
+  </main>
+  ${tabbar()}`;
+}
+// ---------- 📊 परीक्षेचा पॅटर्न (मागील MPSC गट-ब/क पेपरचे विश्लेषण) ----------
+let patData = null;
+function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json() : null)).then((x) => { patData = x; }).catch(() => {}); }
+const pct = (v) => `${mr(Math.round(v))}%`;
+function patView() {
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📊 परीक्षेचा पॅटर्न</h1></header>`;
+  if (!patData) return `${hd}<main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
+  const d = patData;
+  const mx = Math.max(...d.pre.map((x) => Math.max(x.old, x.new)));
+  const bars = d.pre.map((x) => {
+    const up = x.new - x.old;
+    const tag = Math.abs(up) >= 2 ? `<em class="${up > 0 ? 'up' : 'dn'}">${up > 0 ? '▲' : '▼'}</em>` : '';
+    return `<div class="pt-row"><span class="pt-l">${esc(x.t)} ${tag}</span>
+      <span class="pt-b"><i class="o" style="width:${(x.old / mx) * 100}%"></i><b>${pct(x.old)}</b></span>
+      <span class="pt-b"><i class="n" style="width:${(x.new / mx) * 100}%"></i><b>${pct(x.new)}</b></span></div>`;
+  }).join('');
+  const chipsOf = (arr) => `<div class="pt-tags">${arr.map(([t, n]) => `<span>${esc(t)} <small>${mr(n)}</small></span>`).join('')}</div>`;
+  return `${hd}
+  <main class="wrap pat">
+    <div class="pt-hero"><b>${mr(d.papers)} पेपर • ${mr(d.qs.toLocaleString('en-IN'))}+ प्रश्न • ${mr(d.from)}–${mr(d.to)}</b>
+      <small>ॲपमधील MPSC गट-ब व गट-क च्या मागील प्रश्नपत्रिकांचे विषयवार विश्लेषण</small></div>
+
+    <section class="pt-card"><h3>🎯 पूर्व परीक्षा — विषयांचा वाटा</h3>
+      <p class="pt-key"><i class="o"></i>२०११–१४ <i class="n"></i>२०२४–२६</p>${bars}
+      <ul class="pt-pts"><li>गणित-बुद्धिमत्ता, चालू घडामोडी, राज्यघटना, भूगोल व अर्थव्यवस्था — यांतून सुमारे ६०% प्रश्न.</li>
+      <li>गणित-बुद्धिमत्ता व चालू घडामोडींचा वाटा वाढतोय; इतिहास खूप कमी झाला (बहुतेक समाजसुधारक व वृत्तपत्रे).</li></ul></section>
+
+    <section class="pt-card"><h3>📝 मुख्य परीक्षा पेपर २ — पदानुसार भर</h3>
+      ${d.p2.map((x) => `<div class="pt-post"><b>${esc(x.post)}</b><small>${mr(x.papers)} पेपर</small><span>${x.top.map(([t, v]) => `${esc(t)} ${pct(v)}`).join(' • ')}</span></div>`).join('')}</section>
+
+    <section class="pt-card"><h3>❓ प्रश्नांचे प्रकार (सर्व पेपर)</h3>
+      ${d.fmt.map((x) => `<div class="pt-post"><b>${esc(x.t)}</b><span>${pct(x.old)} → <strong>${pct(x.new)}</strong></span></div>`).join('')}
+      <ul class="pt-pts"><li>"कोणते विधान बरोबर/चूक" प्रकार दुपटीहून जास्त वाढला — तपशील अचूक वाचा.</li></ul></section>
+
+    <section class="pt-card"><h3>🔢 गणित-बुद्धिमत्ता — सर्वाधिक येणारे घटक</h3>${chipsOf(d.math)}
+      <h3>✍️ मराठी व्याकरण</h3>${chipsOf(d.mar)}
+      <h3>🔤 इंग्रजी व्याकरण</h3>${chipsOf(d.eng)}<p class="muted small">आकडे = एकूण प्रश्नसंख्या</p></section>
+
+    <section class="pt-card"><h3>🔁 वारंवार विचारले जाणारे विषय</h3>
+      <p class="muted small">किती पेपरमध्ये हा विषय आला:</p>${chipsOf(d.ents.map(([t, , p]) => [t, p]))}</section>
+
+    <section class="pt-card"><h3>♻️ पुन्हा आलेले प्रश्न</h3>
+      <p class="small">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
+      ${d.dups.map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
+      <p class="small">म्हणून मागील पेपर सोडवणे हा सर्वात फायदेशीर सराव आहे.</p>
+      <button class="btn" data-act="back">मागील प्रश्नपत्रिका सोडवा ›</button></section>
+
+    <p class="muted small n-disc">विषयांचे वर्गीकरण प्रश्नांतील शब्दांवरून आपोआप केले आहे; टक्केवारी २–३% मागे-पुढे असू शकते. हा केवळ मागील पेपरचा कल आहे, पुढील परीक्षेची हमी नाही.</p>
   </main>
   ${tabbar()}`;
 }
@@ -1575,7 +1627,7 @@ function render(keepAnim = false) {
   if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
-    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView,
+    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
@@ -1640,6 +1692,7 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
+    case 'pat-open': if (!patData) await loadPat(); go('pat'); window.scrollTo(0, 0); return;
     case 'ca-open': if (!caData) await loadCa(); go('ca'); window.scrollTo(0, 0); return;
     case 'ca-month': caMonth = el.dataset.v; caCat = 'all'; render(); return;
     case 'ca-cat': caCat = el.dataset.v; render(); return;
