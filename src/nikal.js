@@ -338,24 +338,25 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const line = (x) => `<li class="${x.r}"><span class="q">प्र. ${mr(x.n)}</span><span>तुमचे: <b>${x.a === null || x.a === undefined ? '—' : x.a === -1 ? 'सोडला' : `(${OPT[x.a]})`}</b></span><span>योग्य: <b>${x.k === null ? 'रद्द' : `(${OPT[x.k]})`}</b></span><span class="m">${{ ok: '+' + fmt(perMark), bad: '−' + fmt(perNeg), sk: '०', cx: '—' }[x.r]}</span></li>`;
     const today = new Date();
     return `
-    <header class="top slim nr-top"><button class="icon-btn" data-act="back">‹</button><h1>🏆 माझा निकाल</h1></header>
+    <header class="nr-head">
+      <div class="nr-head-row"><button class="icon-btn" data-act="back">‹</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
+      <p class="nr-head-kick">निकालापूर्वी निकाल</p>
+      <h2>${esc(meta.title)}</h2>
+      <p class="nr-who">${info.name ? esc(info.name) + ' • ' : ''}${info.seat ? 'बैठक क्र. ' + esc(info.seat) + ' • ' : ''}संच ${esc(cur.series)}</p>
+      <div class="nr-score">
+        <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="${R}" class="trk"/><circle cx="66" cy="66" r="${R}" class="val" stroke-dasharray="${dash} ${C}"/></svg>
+        <div class="nr-score-t"><b>${fmt(r.score)}</b><span>/ ${mr(r.max)} गुण</span></div>
+      </div>
+    </header>
     <main class="wrap nr">
-      <section class="nr-hero">
-        <div class="nr-hero-tag"><span>निकालापूर्वी निकाल</span><em>${data.status === 'final' ? '✔ आयोगाची अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
-        <h2>${esc(meta.title)}</h2>
-        ${info.name || info.seat ? `<p class="nr-who">${esc(info.name || '')}${info.seat ? ` • बैठक क्र. ${esc(info.seat)}` : ''} • संच ${esc(cur.series)}</p>` : `<p class="nr-who">प्रश्नपत्रिका संच ${esc(cur.series)}</p>`}
-        <div class="nr-score">
-          <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="${R}" class="trk"/><circle cx="66" cy="66" r="${R}" class="val" stroke-dasharray="${dash} ${C}"/></svg>
-          <div class="nr-score-t"><b>${fmt(r.score)}</b><span>/ ${mr(r.max)} गुण</span></div>
-        </div>
+      <section class="nr-orange">
         <p class="nr-verdict">${verdict[0]} ${verdict[1]}</p>
-      </section>
-
-      <section class="nr-stats">
-        <div class="ok"><b>${mr(r.right)}</b><span>बरोबर</span></div>
-        <div class="bad"><b>${mr(r.wrong)}</b><span>चूक</span></div>
-        <div class="sk"><b>${mr(r.blank)}</b><span>सोडलेले</span></div>
-        ${cx ? `<div class="cx"><b>${mr(cx)}</b><span>रद्द</span></div>` : ''}
+        <div class="nr-ostats">
+          <div><b>${mr(r.right)}</b><span>✔ बरोबर</span></div>
+          <div><b>${mr(r.wrong)}</b><span>✘ चूक</span></div>
+          <div><b>${mr(r.blank)}</b><span>सोडलेले</span></div>
+          ${cx ? `<div><b>${mr(cx)}</b><span>रद्द</span></div>` : ''}
+        </div>
       </section>
 
       <section class="nr-card">
