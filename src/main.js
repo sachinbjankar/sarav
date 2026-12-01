@@ -81,7 +81,7 @@ const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid)
   return `<div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
     ${syllabusBody(sylId)}`;
 } });
-const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(1, 45) });
+const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(0, 180) });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
@@ -420,8 +420,8 @@ async function useFifty() {
   render(true);
 }
 
-async function next() {
-  if (quiz.i < quiz.items.length - 1) { quiz.i++; go('quiz'); return; }
+async function next(early = false) {
+  if (!early && quiz.i < quiz.items.length - 1) { quiz.i++; go('quiz'); return; }
   if (quiz.mock && !quiz.learn) {
     const left = quiz.answers.filter((a) => !a).length;
     if (!(await confirmBox(left ? `${mr(left)} प्रश्न अजून सोडवायचे आहेत. पेपर जमा करायचा?` : 'पेपर जमा करायचा?', 'हो, जमा करा', 'नाही'))) return;
@@ -781,7 +781,7 @@ function homeView() {
     ${exam()?.id === 'mpscb' ? patCard() : ''}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
-      <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'सर्वांची एकत्र रँकिंग लवकरच सुरू होईल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
+      <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
     </button>`}
     <p class="foot">नवीन प्रश्न नियमितपणे जोडले जातील.</p>
   </main>
@@ -883,6 +883,7 @@ function mockView(animate) {
       ${quiz.pyq ? '<span></span>' : `<button class="btn ghost" data-act="save" aria-label="जतन करा">${store.isSaved(it.q.id) ? '⭐' : '☆'}</button>`}
       <button class="btn primary" data-act="next">${last ? (learn ? 'निकाल पहा' : 'पेपर जमा करा') : a ? 'पुढील →' : 'सोडा →'}</button>
     </div>
+    ${!learn && !last ? '<button class="btn ghost submit-early" data-act="submit">✔ पेपर आत्ताच जमा करा</button>' : ''}
     ${learn ? '<p class="muted small center">💡 स्पष्टीकरण मोड • वेळेचे बंधन नाही</p>' : quiz.mock.neg ? `<p class="muted small center">चुकीच्या उत्तराला ${mr(quiz.mock.neg)} गुण वजा • उत्तर बदलता येते</p>` : '<p class="muted small center">उत्तर बदलता येते • निकाल शेवटी</p>'}
   </main>`;
 }
@@ -1154,7 +1155,7 @@ function meView() {
     </section>` : `
     <section class="auth-card">
       ${backend.kind === 'mock' ? `<h2>तुमचे नाव जोडा</h2>
-      <ul><li>📈 तुमची प्रगती या फोनवर जतन होते</li><li>🏆 सर्वांची एकत्र रँकिंग — लवकरच</li><li>☁️ फोन बदलला तरी प्रगती तशीच — लवकरच</li></ul>` : `<h2>तुमची प्रगती सुरक्षित ठेवा</h2>
+      <ul><li>📈 तुमची प्रगती या फोनवर जतन होते</li><li>🏆 रोजची व साप्ताहिक रँकिंग पाहा</li></ul>` : `<h2>तुमची प्रगती सुरक्षित ठेवा</h2>
       <ul><li>🏆 रँकिंगमध्ये नाव व क्रमांक</li><li>📈 सर्व चाचण्यांचे निकाल कायमचे जतन</li><li>📱 फोन बदलला तरी प्रगती तशीच</li></ul>`}
       <div class="row2"><button class="btn primary" data-act="auth-mode" data-v="signup">खाते तयार करा</button><button class="btn ghost" data-act="auth-mode" data-v="login">लॉगिन</button></div>
     </section>`;
@@ -1610,7 +1611,7 @@ async function startCa(learn = false) {
     q: { id: `ca:${x.id}:${k}`, s: 'samanya', q: q.q, o: q.o, e: `योग्य उत्तर: (${L[q.a]}) ${q.o[q.a]}\n\n${x.title}\n${x.note}` },
     opts: q.o, correct: q.a,
   })));
-  await maybeInterstitial(1, 45);
+  await maybeInterstitial(0, 180);
   const mins = Math.max(5, Math.ceil(items.length * 0.75));
   quiz = {
     mode: 'ca', caMonth: m.id, title: `चालू घडामोडी • ${m.name}`, items, retry: false, ranked: false, exam: exam().id, lvl: 0,
@@ -1631,7 +1632,7 @@ async function startPyq(id, learn = false, lang = 'mr') {
     try { const r = await fetch(meta.file.replace(/\.json$/, '.ex.json')); if (r.ok) paper.ex = await r.json(); } catch (_) { /* नाही */ }
   }
   // पेपर सुरू होण्यापूर्वी एक पूर्ण-स्क्रीन जाहिरात (मागील जाहिरात ४५ सेकंदांपूर्वीची असल्यास); टायमर जाहिरातीनंतरच सुरू होतो
-  await maybeInterstitial(1, 45);
+  await maybeInterstitial(0, 180);
   const L = ['१', '२', '३', '४'];
   const items = paper.q.map((x) => {
     const en = lang === 'en' && x.qe;
@@ -1740,6 +1741,7 @@ document.addEventListener('click', async (e) => {
     case 'path': pathSid = el.dataset.sid; quiz = view === 'result' ? null : quiz; go('path'); return scrollToCurrent();
     case 'ans': return answer(Number(el.dataset.k));
     case 'next': return next();
+    case 'submit': return next(true);
     case 'prev': return prev();
     case 'fifty': return useFifty();
     case 'exit':
