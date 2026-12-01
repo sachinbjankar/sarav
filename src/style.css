@@ -972,3 +972,11 @@ html.noads body.has-banner::after { display: none; }
 .nt-wrap[open] .nt-chev { transform: rotate(90deg); }
 .nt-wrap[open] .nt-sum { border-radius: 16px 16px 0 0; border-bottom: none; }
 .nt-wrap[open] .nt-card { border-radius: 0 0 18px 18px; }
+
+/* पेपर चिप्स — एकाच आडव्या ओळीत */
+.pyq-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pyq-chips::-webkit-scrollbar{display:none}
+.pyq-chips button{flex:0 0 auto;border:1px solid var(--line,#ddd5c4);background:#fff;color:var(--ink2,#555);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;white-space:nowrap}
+.pyq-chips button small{opacity:.7;margin-left:2px}
+.pyq-chips button.on{background:#1e2a5a;border-color:#1e2a5a;color:#fff}
+.pyq-yh{font-size:14px;color:var(--ink3,#8a8270);margin:14px 4px 6px;font-weight:600}

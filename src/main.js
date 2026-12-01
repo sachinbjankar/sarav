@@ -1394,60 +1394,48 @@ function pyqCard(p, st) {
         </span><span class="arrow">›</span>
       </button>`;
 }
-function pyqView() {
+// पेपर चिप्स: गट-ब/गट-क पूर्व-मुख्य वेगळे; इतर परीक्षा एक-एक चिप
+let pyqChip = null;
+const PYQ_KL = { pre: 'पूर्व', main: 'मुख्य', other: 'लेखी' };
+const pyqChipOf = (p, g) => (g === 'grb' || g === 'grc' ? `${g}:${pyqKindOf(p)}` : g);
+function pyqChips() {
   const e = exam();
-  const mine = pyqFor(e.id);
-  const all = pyqAll || !mine.length; // या परीक्षेचे पेपर नसल्यास थेट सर्व परीक्षा
-  const base0 = all ? pyqIndex : mine;
-  const hasB = base0.some((p) => pyqGroupsOf(p).includes('grb'));
-  const hasC = base0.some((p) => pyqGroupsOf(p).includes('grc'));
-  const gatOn = hasB && hasC;
-  const gat = gatOn ? (pyqGat === 'grc' ? 'grc' : 'grb') : 'all';
-  pyqGatNow = gat;
-  const base = gat === 'all' ? base0 : base0.filter((p) => pyqGroupsOf(p).includes(gat));
-  const gatBar = !gatOn ? '' : `<div class="seg pyq-gat">${[['grb', 'गट-ब'], ['grc', 'गट-क']].map(([g, l]) => `<button class="${gat === g ? 'on' : ''}" data-act="pyq-gat" data-g="${g}">${l} <small>${mr(base0.filter((p) => pyqGroupsOf(p).includes(g)).length)}</small></button>`).join('')}</div>`;
-  const KALL = [['pre', 'पूर्व परीक्षा'], ['main', 'मुख्य परीक्षा'], ['other', all ? 'लेखी / इतर पेपर' : 'लेखी परीक्षा']];
-  const KHAS = KALL.filter(([k]) => base.some((p) => pyqKindOf(p) === k));
-  const KINDS = KHAS.length ? KHAS : KALL.slice(0, 2);
-  if (!KINDS.some(([k]) => k === pyqKind)) pyqKind = KINDS[0][0];
-  // नवीन पेपर वर; एकाच तारखेचे पेपर 1 → पेपर 2 क्रमाने
-  const list = base.filter((p) => pyqKindOf(p) === pyqKind)
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id, 'en', { numeric: true }));
-  const kinds = KINDS.map(([k, l]) => `<button class="${pyqKind === k ? 'on' : ''}" data-act="pyq-kind" data-k="${k}">${l} <small>${mr(base.filter((p) => pyqKindOf(p) === k).length)}</small></button>`).join('');
-  const st = pyqStats();
-  let body;
-  if (all) {
-    body = (!mine.length && !pyqAll ? `<p class="muted small">${esc(e.name)} च्या प्रश्नपत्रिका लवकरच — तोपर्यंत इतर परीक्षांचे पेपर सोडवा:</p>` : '') + PYQ_GROUPS.filter(pyqGrpShown).map((g) => {
-      const ps = list.filter((p) => pyqGroupsOf(p).includes(g.id));
-      const total = pyqIndex.filter((p) => pyqGroupsOf(p).includes(g.id)).length;
-      if (g.id === 'other' && !total) return '';
-      if (gat !== 'all' && !ps.length) return '';
-      return `<section class="pyq-grp">
-        <h3 class="pyq-gh"><span>${g.icon} ${g.name}</span><small>${mr(ps.length)} पेपर</small></h3>
-        ${ps.length ? ps.map((p) => pyqCard(p, st)).join('') : `<p class="muted small pyq-empty">${total ? `या विभागात ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर नाहीत — दुसरा टॅब पाहा.` : 'पेपर लवकरच जोडले जातील.'}</p>`}
-      </section>`;
-    }).join('');
-  } else {
-    // गट-ब व गट-क पेपर वेगळ्या विभागांत
-    const gs = PYQ_GROUPS.filter(pyqGrpShown).filter((g) => list.some((p) => pyqGroupsOf(p).includes(g.id)));
-    body = !list.length ? '' : gs.length > 1 ? gs.map((g) => {
-      const ps = list.filter((p) => pyqGroupsOf(p).includes(g.id));
-      return `<section class="pyq-grp"><h3 class="pyq-gh"><span>${g.icon} ${g.name}</span><small>${mr(ps.length)} पेपर</small></h3>${ps.map((p) => pyqCard(p, st)).join('')}</section>`;
-    }).join('') : list.map((p) => pyqCard(p, st)).join('');
-    if (!list.length) body = list.length ? ''
-      : `<p class="muted">${mine.length ? `${esc(e.name)} च्या ${pyqKind === 'pre' ? 'पूर्व' : pyqKind === 'main' ? 'मुख्य' : 'इतर'} परीक्षेचे पेपर लवकरच. दुसरा टॅब किंवा “सर्व परीक्षा” पाहा.` : `${esc(e.name)} च्या प्रश्नपत्रिका लवकरच जोडल्या जातील. तोपर्यंत “सर्व परीक्षा” मध्ये इतर परीक्षांचे पेपर सोडवू शकता.`}</p>`;
+  const firstG = { mpscb: ['grb', 'grc'], police: ['police'], zp: ['zp'], talathi: ['talathi'], mpsc: ['mpsc'] }[e.id] || [];
+  const order = [...firstG, ...PYQ_GROUPS.map((g) => g.id).filter((g) => !firstG.includes(g))];
+  const chips = [];
+  for (const g of order) {
+    const gp = pyqIndex.filter((p) => pyqGroupsOf(p).includes(g));
+    if (!gp.length) continue;
+    const meta = PYQ_GROUPS.find((x) => x.id === g);
+    if (g === 'grb' || g === 'grc') {
+      for (const k of ['pre', 'main', 'other']) {
+        const n = gp.filter((p) => pyqKindOf(p) === k).length;
+        if (n) chips.push({ id: `${g}:${k}`, label: `${g === 'grb' ? 'गट-ब' : 'गट-क'} ${PYQ_KL[k]}`, n });
+      }
+    } else chips.push({ id: g, label: meta.name.replace('MPSC ', '').replace(' भरती', ''), n: gp.length });
   }
+  return chips;
+}
+function pyqView() {
+  const chips = pyqChips();
+  if (!chips.some((c) => c.id === pyqChip)) pyqChip = chips[0]?.id || null;
+  // नवीन पेपर वर; एकाच तारखेचे पेपर 1 → पेपर 2 क्रमाने
+  const list = pyqIndex.filter((p) => pyqGroupsOf(p).some((g) => pyqChipOf(p, g) === pyqChip))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id, 'en', { numeric: true }));
+  const st = pyqStats();
+  let lastY = '';
+  const body = list.length ? list.map((p) => {
+    const y = (p.date || '').slice(0, 4);
+    const h = y !== lastY ? `<h3 class="pyq-yh">${mr(y)}</h3>` : '';
+    lastY = y;
+    return h + pyqCard(p, st);
+  }).join('') : '<p class="muted">पेपर लवकरच जोडले जातील.</p>';
   return `
   <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
   <main class="wrap">
-    <div class="seg">
-      <button class="${all ? '' : 'on'}" data-act="pyq-scope" data-all="0">${esc(e.name)}</button>
-      <button class="${all ? 'on' : ''}" data-act="pyq-scope" data-all="1">सर्व परीक्षा</button>
-    </div>
-    ${gatBar}
-    <div class="seg pyq-kinds">${kinds}</div>
+    <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
     ${body}
-    <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची अंतिम उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले व उताऱ्यावर आधारित प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
+    <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
   </main>
   ${tabbar()}`;
 }
@@ -1662,6 +1650,12 @@ document.addEventListener('click', async (e) => {
       if (md === 'exam' || md === 'learn') startCa(md === 'learn');
       return;
     }
+    case 'pyq-chip':
+      pyqChip = el.dataset.c;
+      render();
+      el.closest?.('.pyq-chips');
+      document.querySelector('.pyq-chips .on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+      break;
     case 'pyq-gat':
       pyqGat = el.dataset.g;
       render();
