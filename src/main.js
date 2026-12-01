@@ -1479,51 +1479,78 @@ function patView() {
   </main>
   ${tabbar()}`;
   }
-  if (!patData) return `${hd}<main class="wrap pat">${seg}<p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
+  if (!patData || !patData.tracks) return `${hd}<main class="wrap pat">${seg}<p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
   const d = patData;
-  const mx = Math.max(...d.pre.map((x) => Math.max(x.old, x.new)));
-  const bars = d.pre.map((x) => {
-    const up = x.new - x.old;
-    const tag = Math.abs(up) >= 2 ? `<em class="${up > 0 ? 'up' : 'dn'}">${up > 0 ? '▲' : '▼'}</em>` : '';
-    return `<div class="pt-row"><span class="pt-l">${esc(x.t)} ${tag}</span>
-      <span class="pt-b"><i class="o" style="width:${(x.old / mx) * 100}%"></i><b>${pct(x.old)}</b></span>
-      <span class="pt-b"><i class="n" style="width:${(x.new / mx) * 100}%"></i><b>${pct(x.new)}</b></span></div>`;
-  }).join('');
-  const chipsOf = (arr) => `<div class="pt-tags">${arr.map(([t, n]) => `<span>${esc(t)} <small>${mr(n)}</small></span>`).join('')}</div>`;
+  const tr = d.tracks.find((t) => t.id === patTrack) || d.tracks[0];
+  const n = tr.papers;
+  const bar = `<div class="pp-stack">${tr.subj.map((x) => `<i style="flex:${x.q};background:${PAT_COL[x.c] || '#999'}" title="${esc(x.t)}"></i>`).join('')}</div>
+    <div class="pp-leg">${tr.subj.map((x) => `<span><i style="background:${PAT_COL[x.c] || '#999'}"></i>${esc(x.t)} <b>${mr(x.q)}</b></span>`).join('')}</div>`;
+  const trendChip = (t) => (t === 'up' ? '<em class="pp-tr up">▲ वाढता</em>' : t === 'down' ? '<em class="pp-tr dn">▼ घटता</em>' : '<em class="pp-tr fl">● स्थिर</em>');
+  const spark = (sr) => {
+    const mx = Math.max(...sr, 1), w = 84, h = 26;
+    const pts = sr.map((v, i) => `${(i * w) / Math.max(sr.length - 1, 1)},${h - 2 - (v / mx) * (h - 4)}`).join(' ');
+    return `<svg class="pp-spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  };
+  const card = (x) => `<section class="pp-card">
+      <div class="pp-h"><i class="pp-dot" style="background:${PAT_COL[x.c] || '#999'}"></i><b>${esc(x.t)}</b><span class="pp-tier t${x.tier}">${PAT_TIER[x.tier]}</span></div>
+      <div class="pp-num"><strong>~${mr(x.q)}</strong><small>प्रश्न अपेक्षित</small>${trendChip(x.trend)}<span class="pp-sp" style="color:${PAT_COL[x.c] || '#999'}">${spark(x.series)}</span></div>
+      <p class="pp-why">${esc(x.why)}</p>
+      ${x.subs.length ? `<details class="pp-sub"><summary>कोणते घटक नक्की येतात? <small>${mr(x.subs.length)}</small></summary>
+        ${x.subs.map((y) => `<div class="pp-srow"><span class="pp-sl">${esc(y.t)}</span><span class="pp-sb"><i style="width:${y.prob}%;background:${PAT_COL[x.c] || '#999'}"></i></span><span class="pp-sp2"><b>${esc(y.lab)}</b><small>${mr(y.have)}/${mr(n)} पेपर</small></span></div>`).join('')}
+      </details>` : ''}
+    </section>`;
+  const locked = !premiumOk();
+  const cards = tr.subj.filter((x) => x.q >= 2);
+  const lockCard = `<section class="pp-lock"><b>🔒 संपूर्ण अंदाज प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विषयाचे घटकनिहाय अंदाज, दरवर्षी येणारे टॉप घटक, प्रश्नप्रकारानुसार युक्त्या व संभाव्य प्रश्नपत्रिका.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>`;
+  const rest = `
+    <section class="pp-block"><h3>🔁 जवळजवळ प्रत्येक पेपरमध्ये येणारे घटक</h3>
+      ${tr.ents.map((e) => `<div class="pp-srow"><span class="pp-sl">${esc(e.t)}</span><span class="pp-sb"><i style="width:${e.pct}%;background:${PAT_COL[e.c] || '#999'}"></i></span><span class="pp-sp2"><b>${mr(e.p)}/${mr(e.n)}</b><small>पेपर</small></span></div>`).join('')}
+      <p class="pp-note">उदा. "${esc(tr.ents[0]?.t || '')}" हा घटक ${mr(tr.ents[0]?.n || 0)} पैकी ${mr(tr.ents[0]?.p || 0)} पेपरमध्ये आला आहे — असे घटक आधी पक्के करा.</p></section>
+
+    <section class="pp-block"><h3>❓ प्रश्न कसे विचारले जातात — आणि कसे सोडवायचे</h3>
+      ${tr.fmt.map((f) => `<div class="pp-fmt"><div><b>${esc(f.t)}</b><span>${mr(Math.round(f.pct))}%</span></div><p>${esc(f.tip)}</p></div>`).join('')}
+      <p class="pp-note">म्हणजे साधारण दर ${mr(Math.max(1, Math.round(100 / Math.max(tr.fmt[0]?.pct || 1, 1))))} प्रश्नांमागे एक प्रश्न "विधाने" प्रकारचा असतो.</p></section>
+
+    <section class="pp-block"><h3>🧮 निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
+      <p class="pp-why">चुकीच्या उत्तराला ¼ गुण वजा होतो. चार पर्यायांपैकी:</p>
+      <div class="pp-ev"><div><b>एकही पर्याय बाद नाही</b><span>सरासरी +०.०६ गुण</span><small>फायदा अगदी कमी — धोका जास्त</small></div>
+      <div><b>एक पर्याय नक्की चूक</b><span>सरासरी +०.१७ गुण</span><small>उत्तर द्या</small></div>
+      <div class="ok"><b>दोन पर्याय नक्की चूक</b><span>सरासरी +०.३८ गुण</span><small>नक्की उत्तर द्या</small></div></div>
+      <p class="pp-note">१०० प्रश्न / ६० मिनिटे = प्रत्येक प्रश्नाला सरासरी ३६ सेकंद. गणिताच्या प्रश्नांसाठी वेळ वाचवण्यासाठी चालू घडामोडी व सरळ प्रश्न आधी सोडवा.</p></section>
+
+    <section class="pp-block"><h3>♻️ जुने प्रश्न पुन्हा येतात</h3>
+      <p class="pp-why">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
+      ${d.dups.slice(0, 3).map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
+      <button class="btn" data-act="pat-tab" data-k="model">🎯 या अंदाजावर आधारित संभाव्य प्रश्नपत्रिका सोडवा</button></section>
+
+    <section class="pp-block pp-method"><h3>हा अंदाज कसा काढला?</h3>
+      <ul><li>${esc(tr.note)} — एकूण ${mr(n)} पेपर, ${mr(tr.qs)} प्रश्न.</li>
+      <li>प्रत्येक प्रश्नाचा विषय एक-एक वाचून ठरवला (एकूण ${mr(d.handQs.toLocaleString('en-IN'))} प्रश्न); घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>
+      <li>नवीन पेपरला जास्त वजन: प्रत्येक जुन्या पेपरचे वजन त्यानंतरच्या पेपरच्या ०.६ पट; शिवाय अंदाज गेल्या ३ पेपरच्या मर्यादेपासून ±१ प्रश्नापेक्षा दूर जाऊ दिला नाही.</li>
+      <li>"जवळजवळ नक्की" = ८०% पेक्षा जास्त पेपरमध्ये आलेला घटक; "खूप शक्यता" = ६०–७९%; "शक्यता" = ४०–५९%.</li></ul>
+      <p class="pp-note">हा मागील पेपरच्या आकड्यांवर आधारित अंदाज आहे — आयोग पॅटर्न बदलू शकतो. प्रश्नसंख्येत साधारण ±३ फरक पडू शकतो.</p></section>`;
   return `${hd}
-  <main class="wrap pat">${seg}
-    <div class="pt-hero"><b>${mr(d.papers)} पेपर • ${mr(d.qs.toLocaleString('en-IN'))}+ प्रश्न • ${mr(d.from)}–${mr(d.to)}</b>
-      <small>ॲपमधील MPSC गट-ब व गट-क च्या मागील प्रश्नपत्रिकांचे विषयवार विश्लेषण</small></div>
-
-    <section class="pt-card"><h3>🎯 पूर्व परीक्षा — विषयांचा वाटा</h3>
-      <p class="pt-key"><i class="o"></i>२०११–१४ <i class="n"></i>२०२४–२६</p>${bars}
-      <ul class="pt-pts"><li>गणित-बुद्धिमत्ता, चालू घडामोडी, राज्यघटना, भूगोल व अर्थव्यवस्था — यांतून सुमारे ६०% प्रश्न.</li>
-      <li>गणित-बुद्धिमत्ता व चालू घडामोडींचा वाटा वाढतोय; इतिहास खूप कमी झाला (बहुतेक समाजसुधारक व वृत्तपत्रे).</li></ul></section>
-
-    <section class="pt-card"><h3>📝 मुख्य परीक्षा पेपर २ — पदानुसार भर</h3>
-      ${d.p2.map((x) => `<div class="pt-post"><b>${esc(x.post)}</b><small>${mr(x.papers)} पेपर</small><span>${x.top.map(([t, v]) => `${esc(t)} ${pct(v)}`).join(' • ')}</span></div>`).join('')}</section>
-
-    <section class="pt-card"><h3>❓ प्रश्नांचे प्रकार (सर्व पेपर)</h3>
-      ${d.fmt.map((x) => `<div class="pt-post"><b>${esc(x.t)}</b><span>${pct(x.old)} → <strong>${pct(x.new)}</strong></span></div>`).join('')}
-      <ul class="pt-pts"><li>"कोणते विधान बरोबर/चूक" प्रकार दुपटीहून जास्त वाढला — तपशील अचूक वाचा.</li></ul></section>
-
-    <section class="pt-card"><h3>🔢 गणित-बुद्धिमत्ता — सर्वाधिक येणारे घटक</h3>${chipsOf(d.math)}
-      <h3>✍️ मराठी व्याकरण</h3>${chipsOf(d.mar)}
-      <h3>🔤 इंग्रजी व्याकरण</h3>${chipsOf(d.eng)}<p class="muted small">आकडे = एकूण प्रश्नसंख्या</p></section>
-
-    <section class="pt-card"><h3>🔁 वारंवार विचारले जाणारे विषय</h3>
-      <p class="muted small">किती पेपरमध्ये हा विषय आला:</p>${chipsOf(d.ents.map(([t, , p]) => [t, p]))}</section>
-
-    <section class="pt-card"><h3>♻️ पुन्हा आलेले प्रश्न</h3>
-      <p class="small">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
-      ${d.dups.map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
-      <p class="small">म्हणून मागील पेपर सोडवणे हा सर्वात फायदेशीर सराव आहे.</p>
-      <button class="btn" data-act="pat-tab" data-k="model">🎯 या पॅटर्नवर आधारित संभाव्य प्रश्नपत्रिका सोडवा</button></section>
-
-    <p class="muted small n-disc">विषयांचे वर्गीकरण प्रश्नांतील शब्दांवरून आपोआप केले आहे; टक्केवारी २–३% मागे-पुढे असू शकते. हा केवळ मागील पेपरचा कल आहे, पुढील परीक्षेची हमी नाही.</p>
+  <main class="wrap pat prem">${seg}
+    <div class="pp-chips" role="tablist">${d.tracks.map((t) => `<button role="tab" class="${t.id === tr.id ? 'on' : ''}" data-act="pat-track" data-k="${t.id}">${esc(PAT_SHORT[t.id] || t.title)}</button>`).join('')}</div>
+    <section class="pp-hero">
+      <span class="pp-badge">★ PREMIUM</span>
+      <h2>${esc(tr.title)}</h2>
+      <p>पुढील पेपरचा अंदाजित नकाशा — १०० प्रश्नांपैकी कोणत्या विषयाचे किती</p>
+      ${bar}
+      <small class="pp-src">${mr(n)} पेपर (${mr(tr.list[0]?.y || '')}–${mr(tr.list[tr.list.length - 1]?.y || '')}) • ${mr(tr.qs)} प्रश्नांचे विश्लेषण${tr.low ? ' • ⚠️ नवा पॅटर्न, फक्त ' + mr(n) + ' पेपर — अंदाज मर्यादित' : ''}</small>
+    </section>
+    <h3 class="pp-sec">📌 विषयवार अंदाज व प्राधान्य</h3>
+    ${locked ? card(cards[0]) + lockCard : cards.map(card).join('') + rest}
   </main>
   ${tabbar()}`;
 }
+const PAT_COL = { M: '#e8833a', E: '#2e9d6a', C: '#d64545', P: '#3c5bd6', S: '#8a4fd1', H: '#b58a1b', G: '#1d93b8', T: '#5b6b7f', V: '#5aa03c', L: '#a0522d', K: '#9aa0ad', R: '#c2185b' };
+const PAT_TIER = { A: 'सर्वोच्च प्राधान्य', B: 'उच्च प्राधान्य', C: 'मध्यम', D: 'कमी' };
+const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-क पूर्व', 'grb-m2': 'गट-ब मुख्य', 'grc-m2': 'गट-क मुख्य' };
+let patTrack = 'grb-pre';
+// सदस्यता नंतर जोडली जाईल: PREMIUM_LOCK = true केल्यावर फक्त प्रीमियम सदस्यांना पूर्ण विभाग दिसेल.
+const PREMIUM_LOCK = false;
+function premiumOk() { if (!PREMIUM_LOCK) return true; try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } }
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
 let caData = null;
 let caMonth = null;
@@ -1726,6 +1753,8 @@ document.addEventListener('click', async (e) => {
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
     case 'pat-open': if (!modelIndex.length) await loadModels(); go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-track': patTrack = el.dataset.k; render(); return;
+    case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
     case 'pat-tab': patTab = el.dataset.k; if (patTab === 'pattern' && !patData) await loadPat(); render(); window.scrollTo(0, 0); return;
     case 'ca-open': if (!caData) await loadCa(); go('ca'); window.scrollTo(0, 0); return;
     case 'ca-month': caMonth = el.dataset.v; caCat = 'all'; render(); return;
@@ -1754,6 +1783,7 @@ document.addEventListener('click', async (e) => {
     case 'pyq-start': {
       const p = pyqMeta(el.dataset.id);
       if (!p) return;
+      if (p.model && !premiumOk()) { toast('संभाव्य प्रश्नपत्रिका प्रीमियम सदस्यांसाठी आहे'); return; }
       const m = await chooseMode(esc(p.title), `${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीच्या उत्तराला ${mr(p.neg)} गुण वजा` : ''} • निकाल व उत्तरे शेवटी`, (p.langs || []).includes('en'));
       if (m === 'exam' || m === 'learn') startPyq(p.id, m === 'learn', (p.langs || []).includes('en') ? pyqLang : 'mr');
       return;
