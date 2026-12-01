@@ -711,6 +711,17 @@ function homeView() {
         </div>
         <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
       </div>
+      ${e.id === 'mpscb' ? (() => {
+        if (!patData && !patLoading) { patLoading = true; loadPat().then(() => { if (view === 'home') render(); }); }
+        const t = patData?.tracks?.find((x) => x.id === 'grb-pre');
+        const top = t ? t.subj.slice(0, 3).map((x) => `${({ M: 'गणित', E: 'अर्थव्यवस्था', C: 'चालू घडामोडी', P: 'राज्यघटना', S: 'विज्ञान', H: 'इतिहास', G: 'भूगोल' })[x.c] || esc(x.t)} ~${mr(x.q)}`).join(' • ') : 'गणित • अर्थव्यवस्था • चालू घडामोडी';
+        return `<div class="hh-slide hh-info hh-pat">
+          <span class="hs-tag prem">🔮 नवीन • पुढच्या परीक्षेचा अंदाज</span>
+          <b>पुढच्या पेपरमध्ये कोणत्या विषयाचे किती प्रश्न?</b>
+          <p>${top} … १,५००+ खऱ्या प्रश्नांच्या अभ्यासावरून</p>
+          <button class="hs-btn" data-act="pat-open" data-k="pattern">अंदाज पाहा ›</button>
+        </div>`;
+      })() : ''}
       ${(() => {
         const all = noticesFor(e.id); const up = all.upcoming.filter((x) => x.id !== n?.id);
         const imp = up.find((x) => x.kind === 'deadline' && x.left >= 0) || up.find((x) => x.left !== null && x.left >= 0 && x.left <= 14) || up[0] || all.tba[0] || n;
@@ -738,7 +749,7 @@ function homeView() {
         <a class="hs-btn" href="https://instagram.com/sarav.mpsc.police" target="_blank" rel="noopener">📲 @sarav.mpsc.police</a>
       </div>
     </div>
-    <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i>${e.id === 'mpscb' ? '<i></i>' : ''}</div>
     <section class="daily hh-dq ${doneToday ? 'done' : ''}">
       <div>
         <span class="chip">${e.name} • रोज नवीन</span>
@@ -1363,6 +1374,7 @@ const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) |
 function loadModels() { return fetch('pyq/model.json').then((r) => (r.ok ? r.json() : [])).then((x) => { modelIndex = x; }).catch(() => {}); }
 function loadPyqIndex() {
   loadModels().then(() => { if (['pyq', 'pat', 'home'].includes(view)) render(); });
+  if (exam()?.id === 'mpscb' && !patData) loadPat().then(() => { if (view === 'home') render(); });
   return fetch('pyq/index.json').then((r) => (r.ok ? r.json() : [])).then((x) => { pyqIndex = x; }).catch(() => {});
 }
 const pyqFor = (eid) => pyqIndex.filter((p) => !eid || p.exams.includes(eid));
@@ -1395,7 +1407,7 @@ function pyqCard(p, st) {
         <span class="pyq-yr">${p.model ? '🎯' : yearOf(p.date)}</span>
         <span class="grow"><b>${esc(p.title)}</b>
           <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}${(p.langs || []).includes('en') ? ' • मराठी / English' : ''}</small>
-          ${p.model ? '<small class="pyq-draft pyq-model">संभाव्य सराव पेपर • आयोगाचा पेपर नाही</small>' : p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
+          ${p.model ? '<small class="pyq-draft pyq-model">अंदाजावर आधारित सराव पेपर • आयोगाचा पेपर नाही</small>' : p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
           ${s2 ? `<small class="pyq-best">सर्वोत्तम: ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा सोडवला</small>` : ''}
         </span><span class="arrow">›</span>
       </button>`;
@@ -1448,16 +1460,17 @@ function pyqView() {
 }
 // ---------- 📊 परीक्षेचा पॅटर्न (मागील MPSC गट-ब/क पेपरचे विश्लेषण) ----------
 let patData = null;
+let patLoading = false;
 function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json() : null)).then((x) => { patData = x; }).catch(() => {}); }
 const pct = (v) => `${mr(Math.round(v))}%`;
 function patCard() {
   if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && exam()?.id !== 'mpscb') return '';
-  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">🎯</span><span class="grow"><b>पॅटर्न व संभाव्य प्रश्नपत्रिका</b><small>${modelIndex.length ? `${mr(modelIndex.length)} संभाव्य पेपर • ` : ''}कोणत्या विषयावर किती प्रश्न • वाढणारे विषय</small></span><span class="arrow">›</span></button>`;
+  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">🔮</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
 }
-let patTab = 'model';
+let patTab = 'pattern';
 function patView() {
-  const seg = `<div class="pt-seg" role="tablist">${[['model', '🎯 संभाव्य प्रश्नपत्रिका'], ['pattern', '📊 परीक्षेचा पॅटर्न']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const hd = `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🎯 पॅटर्न व संभाव्य पेपर</h1></header>`;
+  const seg = `<div class="pt-seg" role="tablist">${[['pattern', '📊 विषयवार अंदाज'], ['model', '📝 अंदाज-पेपर सोडवा']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🔮 पुढच्या परीक्षेचा अंदाज</h1></header>`;
   if (patTab === 'model') {
     const st = pyqStats();
     const groups = [['grb:pre', 'गट-ब संयुक्त पूर्व परीक्षा'], ['grc:pre', 'गट-क संयुक्त पूर्व परीक्षा'], ['grb:main', 'गट-ब मुख्य परीक्षा'], ['grc:main', 'गट-क मुख्य परीक्षा']];
@@ -1467,14 +1480,14 @@ function patView() {
     }).join('') || '<p class="muted">लोड होत आहे…</p>';
     return `${hd}
   <main class="wrap pat">${seg}
-    <div class="pt-hero"><b>पुढील परीक्षेसाठी संभाव्य प्रश्नपत्रिका</b>
-      <small>मागील ७५ MPSC पेपरच्या पॅटर्नवर आधारित सराव पेपर — विषयांचा वाटा, प्रश्नांचे प्रकार व वारंवार येणारे विषय यांनुसार.</small></div>
+    <div class="pt-hero"><b>अंदाजावर आधारित सराव पेपर</b>
+      <small>"विषयवार अंदाज" मध्ये दाखवलेल्याप्रमाणे — कोणत्या विषयाचे किती प्रश्न, कोणते घटक व कोणत्या प्रकारचे प्रश्न — तसाच पूर्ण पेपर.</small></div>
     ${body}
     <section class="pt-card"><h3>हे पेपर कसे तयार केले?</h3>
       <ul class="pt-pts"><li>विषयांचा वाटा 2024–26 च्या पेपरप्रमाणे (गणित-बुद्धिमत्ता व चालू घडामोडींवर जास्त भर).</li>
       <li>काही प्रश्न मागील MPSC पेपरमधील — जे आधीही पुन्हा विचारले गेले आहेत (उत्तरे आयोगाच्या उत्तरतालिकेनुसार).</li>
       <li>बाकी नवीन प्रश्न; प्रत्येक प्रश्नाला स्पष्टीकरण.</li></ul>
-      <button class="btn light pt-back" data-act="pat-tab" data-k="pattern">📊 पूर्ण पॅटर्न पाहा ›</button></section>
+      <button class="btn light pt-back" data-act="pat-tab" data-k="pattern">📊 विषयवार अंदाज पाहा ›</button></section>
     <p class="muted small n-disc">हे आयोगाचे पेपर नाहीत; हे फक्त सरावासाठी आहेत. यातील प्रश्न परीक्षेत येतीलच अशी हमी नाही.</p>
   </main>
   ${tabbar()}`;
@@ -1521,7 +1534,7 @@ function patView() {
     <section class="pp-block"><h3>♻️ जुने प्रश्न पुन्हा येतात</h3>
       <p class="pp-why">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
       ${d.dups.slice(0, 3).map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
-      <button class="btn" data-act="pat-tab" data-k="model">🎯 या अंदाजावर आधारित संभाव्य प्रश्नपत्रिका सोडवा</button></section>
+      <button class="btn" data-act="pat-tab" data-k="model">📝 या अंदाजावर आधारित सराव पेपर सोडवा</button></section>
 
     <section class="pp-block pp-method"><h3>हा अंदाज कसा काढला?</h3>
       <ul><li>${esc(tr.note)} — एकूण ${mr(n)} पेपर, ${mr(tr.qs)} प्रश्न.</li>
@@ -1752,7 +1765,7 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
-    case 'pat-open': if (!modelIndex.length) await loadModels(); go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-open': if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
     case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
     case 'pat-tab': patTab = el.dataset.k; if (patTab === 'pattern' && !patData) await loadPat(); render(); window.scrollTo(0, 0); return;
@@ -1783,7 +1796,7 @@ document.addEventListener('click', async (e) => {
     case 'pyq-start': {
       const p = pyqMeta(el.dataset.id);
       if (!p) return;
-      if (p.model && !premiumOk()) { toast('संभाव्य प्रश्नपत्रिका प्रीमियम सदस्यांसाठी आहे'); return; }
+      if (p.model && !premiumOk()) { toast('अंदाज-पेपर प्रीमियम सदस्यांसाठी आहे'); return; }
       const m = await chooseMode(esc(p.title), `${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीच्या उत्तराला ${mr(p.neg)} गुण वजा` : ''} • निकाल व उत्तरे शेवटी`, (p.langs || []).includes('en'));
       if (m === 'exam' || m === 'learn') startPyq(p.id, m === 'learn', (p.langs || []).includes('en') ? pyqLang : 'mr');
       return;

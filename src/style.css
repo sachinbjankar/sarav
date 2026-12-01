@@ -1090,3 +1090,4 @@ html.noads body.has-banner::after { display: none; }
 .pp-lock p { font-size: .84rem; color: #556; }
 .pat.prem .pt-dup { margin: 8px 0; }
 .pat.prem .btn { width: 100%; margin-top: 10px; }
+.hs-tag.prem { background: linear-gradient(135deg, #c9a23f, #e9cf7d); color: #241b05; }
