@@ -1800,3 +1800,6 @@ body.tabs #app { padding-bottom: calc(var(--tab-h) + var(--ad-h) + var(--safe-b)
 .pb-lad li.goal .pb-dot { background: var(--navy); border-color: var(--navy); color: #FFC170; }
 .pb-mini .pb-k { display: flex; align-items: center; gap: 6px; font-weight: 800; color: #9A5B00; }
 .pb-mini b { font-size: 15px; line-height: 1.3; }
+/* घुबड उडी मारताना डोके कापले जाऊ नये: स्लाइड्सना वर जागा (लेआउट तसाच) */
+.hh-slides { padding-top: 34px; margin-top: -28px; }
+.hh-slides .hh-owl { position: relative; z-index: 1; }
