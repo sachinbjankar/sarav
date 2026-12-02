@@ -1212,7 +1212,7 @@ function meView() {
         <div class="grow"><b>${esc(h.title || '')}</b><small>${dateMr(h.at)}${h.pts ? ` • +${mr(h.pts)} गुण` : ''}</small></div>
       </div>`).join('')}</section>` : '<p class="muted small">अजून एकही चाचणी दिली नाही.</p>'}
 
-    <p class="muted small" style="margin:20px 4px 4px;line-height:1.5">‘सराव’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
+    <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? '<b style="color:#C86A10">★ प्रीमियम सक्रिय</b><br>' : ''}‘सराव’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
     <div class="stack" style="padding-bottom:120px">
       <a class="btn link" href="${APP.privacyUrl}" target="_blank" rel="noopener">गोपनीयता धोरण</a>
       ${user ? '<button class="btn link" data-act="logout">लॉगआउट</button><button class="btn link danger" data-act="delete-account">खाते कायमचे हटवा</button>'
@@ -1699,6 +1699,7 @@ function examsView() {
 
 // ---------- युक्त्या व स्मरणतंत्रे (प्रीमियम) ----------
 let trCat = 'paper';
+let verTaps = 0, verLast = 0;
 function trDone() { try { return new Set(JSON.parse(localStorage.getItem('sarav-tricks-done') || '[]')); } catch { return new Set(); } }
 function trCard() {
   return `<button class="mock-strip tr-strip" data-act="tr-open"><span class="ex-ico">🧠</span><span class="grow"><b>युक्त्या व स्मरणतंत्रे <em class="tr-pill">प्रीमियम</em></b><small>${mr(TRICK_COUNT)} युक्त्या • लक्षात ठेवण्याच्या ट्रिक्स, गणित शॉर्टकट, पेपरचे सापळे</small></span><span class="arrow">›</span></button>`;
@@ -1814,6 +1815,21 @@ document.addEventListener('click', async (e) => {
     case 'pat-open': if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
     case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
+    case 'ver-tap': {
+      const now = Date.now(); verTaps = now - verLast < 1500 ? verTaps + 1 : 1; verLast = now;
+      if (verTaps < 7) return;
+      verTaps = 0;
+      if (premiumOk()) {
+        if (await confirmBox('या फोनवरील मालक प्रवेश (प्रीमियम) बंद करायचा?', 'हो, बंद करा', 'नाही')) { try { localStorage.removeItem('sarav-premium'); } catch {} toast('प्रीमियम बंद'); render(); }
+        return;
+      }
+      const ok = await openModal(`<p>मालक प्रवेश</p><div class="form"><label>कोड टाका<input id="m-pass" type="password" autocomplete="off"></label></div>
+        <div class="modal-btns"><button class="btn ghost" data-act="modal-no">रद्द</button><button class="btn primary" data-act="modal-get">उघडा</button></div>`);
+      if (!ok) return;
+      const h = [...ok.pass.trim().toUpperCase()].reduce((x, c) => ((x * 33) ^ c.charCodeAt(0)) >>> 0, 5381);
+      if (h === 1092732412) { try { localStorage.setItem('sarav-premium', '1'); } catch {} toast('★ प्रीमियम या फोनवर सुरू'); render(); } else toast('कोड चुकीचा');
+      return;
+    }
     case 'tr-open': trCat = el.dataset.c || trCat; go('tricks'); window.scrollTo(0, 0); return;
     case 'tr-cat': trCat = el.dataset.c; render(); document.querySelector('.tr-chips button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'tr-done': { const d = trDone(); const k = el.dataset.k; if (d.has(k)) d.delete(k); else d.add(k); try { localStorage.setItem('sarav-tricks-done', JSON.stringify([...d])); } catch {} render(); return; }
