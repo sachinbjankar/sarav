@@ -786,10 +786,7 @@ function homeView() {
     </section>
     ${prep.homeCard(st, store.testsFor(e.id))}
     ${typing.homeCard()}
-    ${caCard()}
-    ${exam()?.id === 'mpscb' ? patCard() : ''}
-    ${trCard()}
-    ${arcade.homeCard()}
+    ${premiumBlock()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
@@ -1704,6 +1701,21 @@ function examsView() {
     <p class="muted small n-disc">⚠️ तारखा आयोगाच्या सूचनांनुसार बदलू शकतात. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळावर (mpsc.gov.in, mahapolice.gov.in) खात्री करा. सराव हे स्वतंत्र अ‍ॅप आहे; कोणत्याही शासकीय संस्थेशी संबंधित नाही.${upd ? `<br>शेवटचे अद्ययावत: ${isoMr(upd)}` : ''}</p>
   </main>
   ${tabbar()}`;
+}
+
+
+// ---------- मुख्य पानावरील प्रीमियम विभाग (पर्याय D) ----------
+function premiumBlock() {
+  const rows = [];
+  const m = caCur();
+  if (m) rows.push(['ca-open', 'g1', '📰', 'चालू घडामोडी', `${esc(m.name)} • ${mr(m.items.length)} विषय`, 'नवीन']);
+  if (exam()?.id === 'mpscb' && patCard()) rows.push(['pat-open', 'g2', '🔮', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
+  rows.push(['tr-open', 'g3', '🧠', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
+  rows.push(['ar-open', 'g4', '🎮', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
+  return `<section class="pz-box">
+    <div class="pz-h"><span class="pz-cr">👑</span><span class="grow"><b>सराव प्रीमियम</b><small>टॉपर्ससाठी खास विभाग</small></span><span class="pz-pro">★ PRO</span></div>
+    <div class="pz-list">${rows.map(([act, g, ic, t, sub, tag]) => `<button class="pz-row" data-act="${act}"><span class="pz-ic ${g}">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${tag ? `<em>${tag}</em>` : ''}<span class="pz-ar">›</span></button>`).join('')}</div>
+  </section>`;
 }
 
 // ---------- युक्त्या व स्मरणतंत्रे (प्रीमियम) ----------

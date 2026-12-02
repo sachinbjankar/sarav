@@ -421,5 +421,6 @@ export function createArcade(ctx) {
   }
   function backTarget(v) { if (v === 'ar-hub') return 'home'; if (v === 'ar-pairs-pick') return 'ar-hub'; return null; }
   const inGame = (v) => ['ar-tf', 'ar-pairs', 'ar-posts'].includes(v);
-  return { homeCard, hubView, tfView, pairsView, postsView, pairsPickView, click, backTarget, inGame };
+  const levelTag = () => `स्तर ${mr(levelOf(prog().xp).l)}`;
+  return { homeCard, levelTag, hubView, tfView, pairsView, postsView, pairsPickView, click, backTarget, inGame };
 }
