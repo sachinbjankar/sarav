@@ -3,6 +3,7 @@ import '@fontsource/mukta/600.css';
 import '@fontsource/mukta/700.css';
 import '@fontsource/mukta/800.css';
 import './style.css';
+import './theme2.css';
 
 import { Capacitor } from '@capacitor/core';
 import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full } from './questions.js';
@@ -76,6 +77,10 @@ let rankExam = '';
 const rankCache = {};     // key → { at, list, mine }
 
 const exam = () => examById[store.get().exam] || EXAMS[0];
+// नवीन थीम (चाचणी शाखा new-theme) — हलके शीर्ष, गोल आयकॉन, मधले + बटण
+const THEME2 = true;
+if (THEME2) document.documentElement.classList.add('t2');
+const avatarBtn = (sm = '') => `<button class="t2-av ${sm}" data-act="tab" data-v="me" aria-label="मी">${esc(((player?.name || user?.name || '').trim()[0]) || 'स')}</button>`;
 const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(),
   mixOf: (id) => MOCK[id]?.mix, mockMins: (id) => MOCK[id]?.mins || 60,
   nextDays: () => { const n = nextFor(exam().id); return n && n.left !== null && n.left >= 0 ? n.left : null; },
@@ -660,6 +665,7 @@ function tabbar() {
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
+  if (THEME2) return `<nav class="tabbar tabbar5 t2-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="t2-fab" data-act="t2-quick" aria-label="झटपट सराव">${ic('zap')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -700,7 +706,7 @@ function pickView() {
 }
 
 // टॅबचे एकसारखे शीर्षक — लोगो + नाव + परीक्षा
-const tabHead = (title, chip = true) => `<header class="top slim th"><div class="logo sm">स</div><h1>${title}</h1>${chip ? examChip() : ''}</header>`;
+const tabHead = (title, chip = true) => `<header class="top slim th"><div class="logo sm">स</div><h1>${title}</h1>${chip ? examChip() : ''}${THEME2 && view !== 'me' ? avatarBtn('sm') : ''}</header>`;
 function examChip() {
   const e = exam();
   return `<button class="exam-chip" data-act="tab" data-v="pick">${sic(e.id, 'sm')}<span class="ec-t">${e.short || e.name}</span><span>▾</span></button>`;
@@ -736,7 +742,7 @@ function homeView() {
   <header class="hhero">
     <div class="hh-row">
       <div class="logo">स</div><b class="hh-name">${APP.name}</b>${examChip()}
-      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
+      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>${THEME2 ? avatarBtn() : ''}
     </div>
     <div class="hh-slides" id="hh-slides">
       <div class="hh-slide hh-greet">
@@ -786,6 +792,7 @@ function homeView() {
     </div>
     <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i>${e.id === 'mpscb' ? '<i></i>' : ''}</div>
     <section class="daily hh-dq ${doneToday ? 'done' : ''}">
+      ${THEME2 ? `<span class="t2-bub">${ic(doneToday ? 'check' : 'bell')}</span>` : ''}
       <div>
         <span class="chip">${e.name} • रोज नवीन</span>
         <h2>आजची प्रश्नमंजुषा</h2>
@@ -803,6 +810,10 @@ function homeView() {
     </button>
   </header>
   <main class="wrap hh-main">
+    ${THEME2 ? `<button class="t2-search" data-act="go-search"><span>प्रश्न, कलम, विषय शोधा</span>${ic('search')}</button>
+    <div class="t2-lblrow"><span class="t2-lbl">तुमचे विषय</span><button class="t2-cat" data-act="tab" data-v="prac">${ic('plus', 'il')} सर्व विषय</button></div>
+    <section class="t2-subj">${e.subjects.filter((sid) => subj[sid]).slice(0, 6).map((sid) => { const s2 = subjectStats(sid); const c = subj[sid].color;
+      return `<button class="t2-sc" style="--c:${c}" data-act="path" data-sid="${sid}"><span class="t2-rd">${sic(sid)}</span><span class="grow"><b>${esc(subj[sid].name)}</b><small>${s2.seen ? `${mr(s2.seen)} प्रश्न • ${mr(s2.acc)}%` : 'सुरू करा'}</small></span><i class="t2-pb"><i style="width:${s2.seen ? Math.max(4, s2.acc) : 0}%"></i></i></button>`; }).join('')}</section>` : ''}
     <h3 class="sec hh-sec">सरावचे ४ स्तंभ <small>एका टॅपवर</small></h3>
     <section class="pillars">
       <button class="pl p1" data-act="tab" data-v="nikal"><span class="pl-tag">${live ? '● LIVE' : 'परीक्षेनंतर'}</span><span class="pl-ic">${ic('trophy')}</span><span class="pl-n">१</span><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></button>
@@ -2016,7 +2027,22 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'auth-form') { e.preventDefault(); submitAuth(); }
 });
 
+function t2Sheet() {
+  const e = exam(); const doneToday = store.dailyFor(e.id).date === today();
+  const opt = (act, icn, g, t, sub) => `<button ${act}><span class="t2-rd" style="--c:${g}">${ic(icn)}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${ic('chev', 'il')}</button>`;
+  const el = document.createElement('div'); el.className = 't2-sheet';
+  el.innerHTML = `<div class="t2-sheet-bg"></div><div class="t2-sheet-in" role="dialog" aria-label="झटपट सराव"><i class="t2-grab"></i><b class="t2-sh-t">झटपट सराव</b>
+    ${opt('data-act="start" data-mode="daily"', 'bell', '#E8731B', 'आजची प्रश्नमंजुषा', doneToday ? 'आज पूर्ण • पुन्हा सोडवा' : `${mr(QUIZ.PER_TEST)} प्रश्न • रँकिंगचे गुण`)}
+    ${opt('data-act="start" data-mode="mixed"', 'target', '#2E3F80', 'मिश्र सराव', 'सर्व विषयांतून प्रश्न')}
+    ${opt('data-act="start" data-mode="wrong"', 'redo', '#C93A3A', 'चुकलेले प्रश्न', 'चुका पुन्हा सोडवा')}
+    ${opt('data-act="tab" data-v="pyq"', 'scroll', '#127A55', 'पूर्ण पेपर', 'खरे पेपर • परीक्षा मोड')}
+    ${opt('data-act="go-search"', 'search', '#5B33B5', 'प्रश्न शोधा', 'कलम, विषय, शब्द')}</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+}
+
 document.addEventListener('click', async (e) => {
+  { const sh = document.querySelector('.t2-sheet'); if (sh && e.target.closest('.t2-sheet-bg, .t2-sheet [data-act]')) sh.remove(); }
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
@@ -2107,6 +2133,7 @@ document.addEventListener('click', async (e) => {
     case 'go-topic': go('pyq-topic'); return;
     case 'pt-go': return startTopic(el.dataset.s, el.dataset.l === '1');
     case 'wm-start': return startWeeklyMock();
+    case 't2-quick': t2Sheet(); return;
     case 'qs-open': {
       const k = +el.dataset.k; const hits = pqHits.slice(0, 80);
       return startPool({ mode: 'pyqs', title: `शोध: "${pqQ.trim()}"`, items: hits.map(poolItem), mins: 600, neg: 0, note: 'शोध', learn: true, start: k });

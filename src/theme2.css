@@ -1,0 +1,107 @@
+/* ===================== नवीन थीम (चाचणी) — .t2 =====================
+   हलकी क्रीम पार्श्वभूमी, सावलीची कार्डे (कडा नाही), गोल ग्रेडियंट आयकॉन,
+   गोळीसारखी बटणे, हलकी शीर्षके, मधले + बटण. रंग: नेव्ही #1E2A5A, केशरी #F28C28 */
+.t2 { --t2-sh: 0 4px 16px rgba(30, 42, 90, .08); --t2-sh2: 0 12px 28px rgba(30, 42, 90, .16); }
+.t2 body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed; }
+
+/* ---- सावलीची कार्डे ---- */
+.t2 .card, .t2 .subject, .t2 .srow, .t2 .pyq-card, .t2 .prep-mini, .t2 .pb-card, .t2 .ref-card, .t2 .me-links button,
+.t2 .mini-stats > div, .t2 .hist-item, .t2 .n-item, .t2 .notice, .t2 .pz-row, .t2 .me-empty, .t2 .qs-bar, .t2 .wm-card,
+.t2 .diag-card, .t2 .exam-strip, .t2 .mock-strip, .t2 .tr-strip, .t2 .pat-strip, .t2 .t2-sc {
+  border-color: transparent !important; box-shadow: var(--t2-sh); border-radius: 20px;
+}
+
+/* ---- हलकी शीर्षके (सर्व टॅब) ---- */
+.t2 .top { background: transparent; color: var(--navy); box-shadow: none; }
+.t2 .top h1 { color: var(--navy); } .t2 .top p, .t2 .prep-top p { color: var(--muted); }
+.t2 .top .icon-btn { color: var(--navy); background: #fff; box-shadow: var(--t2-sh); border-radius: 50%; }
+.t2 .top .exam-chip, .t2 .hh-row .exam-chip { background: #fff; color: var(--navy); border: 0; box-shadow: var(--t2-sh); }
+.t2 .top.th { padding-bottom: 6px; }
+.t2-av { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #FFC170; font-weight: 800; font-size: 17px; display: grid; place-items: center; flex: none; box-shadow: 0 4px 10px rgba(30,42,90,.3); }
+.t2-av.sm { width: 34px; height: 34px; font-size: 15px; }
+
+/* ---- मुख्य पान: हलका वरचा भाग ---- */
+.t2 .hhero { background: transparent; color: var(--navy); padding-bottom: 66px; }
+.t2 .hh-name { color: var(--navy); }
+.t2 .hh-row .streak { background: #fff; color: var(--navy); box-shadow: var(--t2-sh); }
+.t2 .hh-greet h1 { color: var(--navy); } .t2 .hh-greet h1 em { color: #E8731B; }
+.t2 .hh-greet p, .t2 .hh-info p { color: var(--muted); } .t2 .hh-info p em { color: #E8731B; }
+.t2 .hh-info b { color: var(--navy); }
+.t2 .hs-tag { background: #FFF1DC; color: #B86200; }
+.t2 .hs-tag.hot { background: #FDE7E4; color: #C8322B; } .t2 .hs-tag.new { background: #E6F5EC; color: var(--green); } .t2 .hs-tag.prem { background: #EFE8FF; color: #5A33C9; }
+.t2 .hs-btn { background: var(--navy); color: #fff; border-radius: 999px; box-shadow: 0 5px 12px rgba(30,42,90,.25); }
+.t2 .hh-dots i { background: rgba(30, 42, 90, .18); } .t2 .hh-dots i.on { background: #F28C28; }
+/* आजचे काम — केशरी कार्ड */
+.t2 .hhero .daily.hh-dq { background: linear-gradient(120deg, #F7A23E, #E2641A); border-radius: 22px; box-shadow: 0 12px 24px rgba(226,100,26,.3); display: flex; align-items: center; gap: 12px; }
+.t2 .hhero .daily.hh-dq.done { background: linear-gradient(120deg, #33C08A, #127A55); box-shadow: 0 12px 24px rgba(18,122,85,.28); }
+.t2 .daily .chip { background: rgba(255,255,255,.22); }
+.t2 .daily .btn.light { border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+.t2-bub { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.25); display: grid; place-items: center; flex: none; color: #fff; }
+.t2-bub .ic { width: 23px; height: 23px; }
+.t2 .hhero .daily.hh-dq > div { flex: 1; min-width: 0; }
+.t2 .hh-cd { box-shadow: var(--t2-sh2); border: 0; }
+.t2 .hh-go { border-radius: 999px; }
+
+/* शोध पट्टी + तुमचे विषय */
+.t2-search { display: flex; justify-content: space-between; align-items: center; width: 100%; background: #fff; border-radius: 999px; padding: 13px 20px; color: #8A8FA8; font-size: 16px; box-shadow: var(--t2-sh); margin: 4px 0 14px; }
+.t2-search .ic { width: 22px; height: 22px; color: #E8731B; }
+.t2-lblrow { display: flex; justify-content: space-between; align-items: center; margin: 4px 2px 10px; }
+.t2-lbl { font-size: 14px; font-weight: 800; color: #555B7C; letter-spacing: .02em; }
+.t2-cat { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; color: #2E3F80; background: #fff; border: 1.5px solid #E2DCCD; border-radius: 999px; padding: 4px 12px; }
+.t2-subj { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.t2-sc { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; background: #fff; padding: 11px; text-align: left; }
+.t2-sc .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.t2-sc b { font-size: 15px; line-height: 1.25; color: var(--ink); } .t2-sc small { font-size: 11.5px; color: #8A8FA8; font-weight: 700; }
+.t2-rd, .t2 .subject .ico, .t2 .srow .ico, .t2 .exam-card .ico {
+  width: 42px; height: 42px; border-radius: 50% !important; flex: none; display: grid; place-items: center; color: #fff !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 62%, white), var(--c)) !important; box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.t2-rd .ic { width: 21px; height: 21px; }
+.t2-pb { display: block; flex: 0 0 100%; height: 8px; border-radius: 9px; background: #EEEAE0; overflow: hidden; }
+.t2-pb i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, white), var(--c)); }
+
+/* ---- विषय टाइल्स (सराव टॅब) ---- */
+.t2 .subject { background: #fff; }
+.t2 .subject .bar { height: 8px; border-radius: 9px; background: #EEEAE0; }
+.t2 .subject .bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, white), var(--c)); border-radius: 9px; }
+.t2 .srow .ico { width: 36px; height: 36px; } .t2 .srow .ico .ic { width: 19px; height: 19px; }
+
+/* ---- बटणे ---- */
+.t2 .btn.primary { background: linear-gradient(90deg, #2E3F80, #1E2A5A); border-radius: 999px; box-shadow: 0 8px 18px rgba(30,42,90,.28); }
+.t2 .btn.ghost { border-radius: 999px; }
+.t2 .seg, .t2 .py-f, .t2 .syl-tabs { border-radius: 999px; }
+.t2 .seg button.on, .t2 .seg .on { border-radius: 999px; }
+
+/* ---- खालची पट्टी + मधले बटण ---- */
+.t2 .tabbar { background: #fff; border-top: 1px solid #EEE9DE; box-shadow: 0 -6px 20px rgba(30,42,90,.06); }
+.t2 .tab.on::before { display: none; }
+.t2-fab { width: 60px; height: 60px; border-radius: 50%; margin-top: -30px; flex: none; align-self: flex-start; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, #3B4FA0, #1E2A5A); box-shadow: 0 0 0 6px #F7F3EB, 0 10px 20px rgba(30,42,90,.4); }
+.t2-fab .ic { width: 27px; height: 27px; color: #FFC170; fill: #FFC170; }
+.t2 .t2-nav { align-items: center; }
+
+/* झटपट सराव — खालून येणारी शीट */
+.t2-sheet { position: fixed; inset: 0; z-index: 60; }
+.t2-sheet-bg { position: absolute; inset: 0; background: rgba(20, 26, 60, .45); opacity: 0; transition: opacity .2s; }
+.t2-sheet-in { position: absolute; left: 0; right: 0; bottom: 0; background: #FBF8F2; border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + var(--safe-b)); transform: translateY(100%); transition: transform .25s cubic-bezier(.2,.8,.3,1); }
+.t2-sheet.in .t2-sheet-bg { opacity: 1; } .t2-sheet.in .t2-sheet-in { transform: none; }
+.t2-grab { display: block; width: 44px; height: 5px; border-radius: 5px; background: #D9D3C4; margin: 0 auto 10px; }
+.t2-sh-t { display: block; font-size: 19px; font-weight: 800; color: var(--navy); margin: 0 4px 8px; }
+.t2-sheet-in button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border-radius: 18px; padding: 11px 12px; margin-bottom: 8px; box-shadow: var(--t2-sh); }
+.t2-sheet-in .grow { flex: 1; display: flex; flex-direction: column; } .t2-sheet-in b { font-size: 16px; } .t2-sheet-in small { font-size: 12.5px; color: var(--muted); }
+.t2-sheet-in > button > .ic { color: #B9BED3; }
+
+/* ---- परीक्षा निवड: दोन स्तंभ, गोल आयकॉन ---- */
+.t2 .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.t2 .pick h2, .t2 .pick > p { grid-column: 1 / -1; }
+.t2 .pick h2 { font-size: 26px; color: var(--navy); }
+.t2 .exam-card { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; background: #fff; border: 0; box-shadow: var(--t2-sh); border-radius: 20px; padding: 14px; position: relative; }
+.t2 .exam-card::before { display: none; }
+.t2 .exam-card .ico { width: 56px; height: 56px; } .t2 .exam-card .ico .ic { width: 27px; height: 27px; }
+.t2 .exam-card em { display: none; } .t2 .exam-card .arrow { position: absolute; right: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid #CFC8B8; color: transparent; font-size: 0; }
+.t2 .exam-card.on { outline: 3px solid #F28C28; background: #FFF8EE; } .t2 .exam-card.on .arrow { background: #F28C28; border-color: #F28C28; }
+.t2 .exam-card b { font-size: 17px; } .t2 .exam-card small { font-size: 12.5px; }
+/* मधले बटण पूर्णपणे पट्टीच्या आत — वरच्या जाहिरातीवर येऊ नये (चुकून टॅप टाळण्यासाठी) */
+.t2-fab { width: 52px; height: 52px; margin-top: 0; align-self: center; box-shadow: 0 6px 14px rgba(30,42,90,.35); }
+.t2-fab .ic { width: 24px; height: 24px; }
+.t2 .hhero .daily.hh-dq .chip { display: none; }
