@@ -1410,7 +1410,7 @@ function pyqCard(p, st) {
         <span class="pyq-yr">${p.model ? '🎯' : yearOf(p.date)}</span>
         <span class="grow"><b>${esc(p.title)}</b>
           <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}${(p.langs || []).includes('en') ? ' • मराठी / English' : ''}</small>
-          ${p.model ? '<small class="pyq-draft pyq-model">अंदाजावर आधारित सराव पेपर • आयोगाचा पेपर नाही</small>' : p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
+          ${p.model ? `<small class="pyq-draft pyq-model">${premiumOk() ? '' : '🔒 प्रीमियम • '}अंदाजावर आधारित सराव पेपर • आयोगाचा पेपर नाही</small>` : p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
           ${s2 ? `<small class="pyq-best">सर्वोत्तम: ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा सोडवला</small>` : ''}
         </span><span class="arrow">›</span>
       </button>`;
@@ -1565,7 +1565,7 @@ const PAT_TIER = { A: 'सर्वोच्च प्राधान्य', B:
 const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-क पूर्व', 'grb-m2': 'गट-ब मुख्य', 'grc-m2': 'गट-क मुख्य' };
 let patTrack = 'grb-pre';
 // सदस्यता नंतर जोडली जाईल: PREMIUM_LOCK = true केल्यावर फक्त प्रीमियम सदस्यांना पूर्ण विभाग दिसेल.
-const PREMIUM_LOCK = false;
+const PREMIUM_LOCK = true;
 function premiumOk() { if (!PREMIUM_LOCK) return true; try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } }
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
 let caData = null;
