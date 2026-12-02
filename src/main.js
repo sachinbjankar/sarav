@@ -76,13 +76,11 @@ let rankExam = '';
 const rankCache = {};     // key → { at, list, mine }
 
 const exam = () => examById[store.get().exam] || EXAMS[0];
-const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(), diagCard: () => {
-  const d = diagLast(); const names = diagSubjects(exam()).map((x) => subj[x].name);
-  const weak = d ? d.rows.filter(([, r, n]) => r / n < 0.7).slice(0, 2).map(([x]) => subj[x]?.name).filter(Boolean) : [];
-  return `<button class="diag-card" data-act="start" data-mode="diag"><span class="dc-ic">${ic('target')}</span><span class="grow"><b>कमकुवत विषय शोध चाचणी</b>
-    <small>३० प्रश्न • ${mr(names.length)} विषयांतून प्रत्येकी ${mr(Math.floor(30 / Math.max(1, names.length)))}${30 % Math.max(1, names.length) ? '–' + mr(Math.ceil(30 / names.length)) : ''} • ३० मिनिटे</small>
-    <small class="dc-last">${d ? `मागील चाचणी: ${mr(d.score)}/३०${weak.length ? ` • कमकुवत: ${esc(weak.join(', '))}` : ' • सर्व विषय चांगले'}` : esc(names.join(' • '))}</small></span><span class="arrow">›</span></button>`;
-}, sylSection: () => {
+const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(),
+  mixOf: (id) => MOCK[id]?.mix, mockMins: (id) => MOCK[id]?.mins || 60,
+  nextDays: () => { const n = nextFor(exam().id); return n && n.left !== null && n.left >= 0 ? n.left : null; },
+  dailyDone: () => store.dailyFor(exam().id).date === today(),
+  diagShort: () => { const d = diagLast(); return d ? `मागील: ${mr(d.score)}/३०` : '३० प्रश्न • ३० मिनिटे'; }, sylSection: () => {
   if (!sylId) sylId = defaultSyllabus(exam().id);
   return `<div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
     ${syllabusBody(sylId)}`;
@@ -2051,7 +2049,8 @@ document.addEventListener('click', async (e) => {
     case 'fifty': return useFifty();
     case 'exit':
     case 'back': return back();
-    case 'prep-open': prep.setMode('prep'); return go('prep');
+    case 'prep-open': prep.setMode('prep'); prep.setTab('ov'); return go('prep');
+    case 'prep-tab': prep.setTab(el.dataset.v); render(); return;
     case 'nt-allow': await askPermission(); await refreshNotify(); return render();
     case 'nt-time': updateSetting('time', el.dataset.v); await refreshNotify(); return render();
     case 'nt-test': if (await testNotification()) toast('५ सेकंदांत चाचणी सूचना येईल 🔔'); else toast('सूचनांना परवानगी द्या'); return;
