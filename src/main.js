@@ -611,7 +611,7 @@ function explainHtml(q, opts, correct, choice) {
   return `
     ${x.why ? `<div class="xp-sec"><b>✅ योग्य उत्तर: (${LETTERS[correct]}) ${esc(opts[correct])}</b><p>${esc(x.why)}</p></div>` : `<p>${esc(q.e)}</p>`}
     ${x.bg ? `<div class="xp-sec"><b>📚 पार्श्वभूमी</b><p>${esc(x.bg)}</p></div>` : ''}
-    ${x.o ? `<div class="xp-sec"><b>🔍 इतर पर्याय</b><ul class="xp-opts">${opts.map((o, k) => (k === correct || !x.o[ord[k]]) ? '' : `<li class="${k === choice ? 'mine' : ''}"><span>${LETTERS[k]}</span><div><i>${esc(o)}</i>${k === choice ? ' <em>(तुमचे उत्तर)</em>' : ''}<br>${esc(x.o[ord[k]])}</div></li>`).join('')}</ul></div>` : ''}`;
+    ${x.o && opts.some((o, k) => k !== correct && x.o[ord[k]]) ? `<div class="xp-sec"><b>🔍 इतर पर्याय</b><ul class="xp-opts">${opts.map((o, k) => (k === correct || !x.o[ord[k]]) ? '' : `<li class="${k === choice ? 'mine' : ''}"><span>${LETTERS[k]}</span><div><i>${esc(o)}</i>${k === choice ? ' <em>(तुमचे उत्तर)</em>' : ''}<br>${esc(x.o[ord[k]])}</div></li>`).join('')}</ul></div>` : ''}`;
 }
 
 // ---------- संवाद / सूचना ----------
