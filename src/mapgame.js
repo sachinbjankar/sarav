@@ -124,7 +124,7 @@ export function createMapGame(ctx) {
         ${bs ? `<i class="mg-best">🏆 सर्वोत्तम ${mr(bs.b)} • ${mr(bs.n)} वेळा खेळले</i>` : ''}</span>
         <span class="mg-go">${lk ? '🔒' : '▶'}</span></button>`;
     };
-    return `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🗺️ नकाशा खेळ</h1></header>
+    return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🗺️ नकाशा खेळ</h1></header>
     <main class="wrap mg-wrap">
       <section class="mg-hero">
         <div><span class="tr-pill">★ प्रीमियम</span><b>नकाशा पक्का, भूगोल पक्का</b>
@@ -187,7 +187,7 @@ export function createMapGame(ctx) {
       if (d) fb = `${d.km <= 25 ? '🎯 अचूक!' : d.km <= 60 ? '👍 जवळ!' : '📏 लांब'} ${mr(Math.round(d.km))} किमी अंतर • +${mr(d.pts)}<small>${esc(p.f)}</small>`;
     }
     const nextBtn = d ? `<button class="btn primary mg-next" data-act="mg-next">${g.i + 1 >= g.qs.length ? 'निकाल पाहा' : 'पुढे ›'}</button>` : '';
-    return `<header class="top slim"><button class="icon-btn" data-act="mg-quit">✕</button><h1>${m.ic} ${esc(m.t)}</h1></header>
+    return `<header class="top slim"><button class="icon-btn" data-act="mg-quit" aria-label="बंद करा">✕</button><h1>${m.ic} ${esc(m.t)}</h1></header>
     <main class="wrap mg-wrap mg-play">${prog}${prompt}<div class="mg-card">${map}</div>${d ? `<div class="mg-fb ${d.correct ? 'ok' : 'bad'}">${fb}</div>` : ''}${opts}${nextBtn}
     ${!d && (m.kind === 'find' || m.kind === 'pin') ? `<p class="mg-hint">${m.kind === 'pin' ? 'नकाशावर जिथे वाटते तिथे टॅप करा — जितके जवळ तितके गुण' : 'लहान राज्यांसाठी वर्तुळ दिलेले आहे'}</p>` : ''}</main>`;
   }
@@ -197,7 +197,7 @@ export function createMapGame(ctx) {
     if (!g.saved) { g.prevBest = saveBest(m.id, g.score); g.saved = true; }
     const pct = g.score / max; const stars = pct >= 0.8 ? 3 : pct >= 0.5 ? 2 : pct > 0.2 ? 1 : 0;
     const secs = Math.round((Date.now() - g.t0) / 1000);
-    return `<header class="top slim"><button class="icon-btn" data-act="mg-hub">‹</button><h1>${m.ic} निकाल</h1></header>
+    return `<header class="top slim"><button class="icon-btn" data-act="mg-hub" aria-label="मागे">‹</button><h1>${m.ic} निकाल</h1></header>
     <main class="wrap mg-wrap">
       <section class="mg-res">
         <div class="mg-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>
@@ -229,7 +229,7 @@ export function createMapGame(ctx) {
     }
     const map = svgMap(s.map, { cls, labels: labels.filter(Boolean), rivers: s.layer === 'riv' || s.sel?.startsWith('v:'), riverHl: s.sel?.startsWith('v:') ? s.sel.slice(2) : null, rivHit: true, pins, tap: true, dots: true });
     const L = s.map === 'mh' ? [['riv', '🌊 नद्या'], ['place', '📍 ठिकाणे'], ['name', '🏷️ नावे'], ['none', 'साधा']] : [['riv', '🌊 नद्या'], ['none', 'साधा']];
-    return `<header class="top slim"><button class="icon-btn" data-act="mg-hub">‹</button><h1>📖 अभ्यास नकाशा</h1></header>
+    return `<header class="top slim"><button class="icon-btn" data-act="mg-hub" aria-label="मागे">‹</button><h1>📖 अभ्यास नकाशा</h1></header>
     <main class="wrap mg-wrap">
       <div class="mg-seg"><button class="${s.map === 'mh' ? 'on' : ''}" data-act="mg-smap" data-v="mh">महाराष्ट्र</button><button class="${s.map === 'india' ? 'on' : ''}" data-act="mg-smap" data-v="india">भारत</button></div>
       <div class="tr-chips">${L.map(([k, t]) => `<button class="${s.layer === k ? 'on' : ''}" data-act="mg-layer" data-v="${k}">${t}</button>`).join('')}</div>

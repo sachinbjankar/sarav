@@ -92,7 +92,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
         }).join('')}</div>`).join('');
     }
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>⌨️ टायपिंग सराव</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>⌨️ टायपिंग सराव</h1></header>
     <main class="wrap">
       <section class="ty-hero">
         <b>शासकीय वाणिज्य प्रमाणपत्र (GCC-TBC) परीक्षेचे खरे गती उतारे</b>
@@ -140,7 +140,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
     const g = groups[run.key];
     setTimeout(bindRun, 0);
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>${g.lang === 'mr' ? 'मराठी' : 'English'} ${mr(g.speed)} WPM • ${mr(run.p.code)}</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>${g.lang === 'mr' ? 'मराठी' : 'English'} ${mr(g.speed)} WPM • ${mr(run.p.code)}</h1></header>
     <main class="wrap ty-run">
       <div class="ty-bar">
         <span class="ty-time" id="ty-time">${mr(run.dur)}:००</span>
@@ -228,7 +228,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
     const pass = res.net >= g.speed && res.acc >= 90;
     const rest = res.p.text.split(/\s+/).slice(res.reached);
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>⌨️ निकाल • ${mr(res.p.code)}</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>⌨️ निकाल • ${mr(res.p.code)}</h1></header>
     <main class="wrap">
       <section class="ty-res ${pass ? 'pass' : ''}">
         <div class="ty-big"><b>${mr(res.net)}</b><span>निव्वळ गती (WPM)</span></div>

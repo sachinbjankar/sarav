@@ -11,11 +11,13 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "8.4.2",
+    "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^8.6.2",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.2",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.3",
+    "@capawesome/capacitor-app-update": "^8.1.1",
     "@fontsource/mukta": "^5.3.0",
     "firebase": "10.14.1"
   },

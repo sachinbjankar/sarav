@@ -20,6 +20,7 @@ import { backend } from './backend.js';
 import { TRICKS, TRICK_COUNT } from './tricks.js';
 import { createMapGame } from './mapgame.js';
 import { createArcade } from './arcade.js';
+import { maybeAskReview, checkForUpdate } from './playstore.js';
 import { DISTRICTS, errText, scoreField } from './backend-common.js';
 
 // ---------- मदतनीस ----------
@@ -86,7 +87,7 @@ const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid)
 } });
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(0, 180) });
 const mapgame = createMapGame({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk(), view: () => view });
-const arcade = createArcade({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk() });
+const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLevel(x), go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk() });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
@@ -438,13 +439,19 @@ function prev() { if (quiz && quiz.i > 0) { quiz.i--; go('quiz'); } }
 async function finish() {
   if (quiz?.mode === 'diag') saveDiag();
   stopTimer();
+  if (quiz.mock) { trackQ(); quiz._ti = null; }
   if (quiz.mock) {
-    quiz.items.forEach((it, k) => { const a = quiz.answers[k]; if (!a) return; if (quiz.pyq) store.logDay(a.ok, it.q.s); else store.record(it.q.id, a.ok, it.q.s); });
+    quiz.items.forEach((it, k) => { const a = quiz.answers[k]; if (!a) return; if (quiz.pyq || quiz.pool) store.logDay(a.ok, it.q.s); else store.record(it.q.id, a.ok, it.q.s); });
     const wrongN = quiz.answers.filter((a) => a && !a.ok).length;
     quiz.net = Math.round((quiz.answers.filter((a) => a && a.ok).length - wrongN * quiz.mock.neg) * 100) / 100;
   }
   const score = quiz.answers.filter((a) => a && a.ok).length;
   quiz.score = score;
+  if (quiz.mode === 'wmock' && !quiz.learn) {
+    const ms = mockStats(); const cur = ms[quiz.week] || { best: -999, n: 0 };
+    ms[quiz.week] = { best: Math.max(cur.best, quiz.net), n: cur.n + 1, last: quiz.net, total: quiz.items.length };
+    try { localStorage.setItem(MOCK_KEY, JSON.stringify(ms)); } catch (_) { /* ignore */ }
+  }
   if (quiz.pyq && !quiz.learn) {
     const st = pyqStats();
     const cur = st[quiz.pyq] || { best: 0, n: 0 };
@@ -464,6 +471,7 @@ async function finish() {
   const [x0, x1] = store.addXp(xp);
   quiz.xp = xp;
   quiz.levelUp = userLevel(x1).L > userLevel(x0).L ? userLevel(x1).L : 0;
+  if (!quiz.learn && quiz.items.length >= 10 && score / quiz.items.length >= 0.7) setTimeout(maybeAskReview, 2500);
   const n = store.finishTest({
     exam: quiz.exam, mode: quiz.mode, sid: quiz.sid || '', title: quiz.title,
     score, total: quiz.items.length, secs: quiz.secs, pts: quiz.pts, retry: quiz.retry,
@@ -559,6 +567,7 @@ async function back() {
   else if (view === 'prep' && prep.mode() === 'syl') { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
   else if (view === 'prep') go('home');
   else if (view === 'ca') go('home');
+  else if (view === 'pyq-topic' || view === 'pyq-search') go('pyq');
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
@@ -785,7 +794,6 @@ function homeView() {
       <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">📋</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
     </section>
     ${prep.homeCard(st, store.testsFor(e.id))}
-    ${typing.homeCard()}
     ${premiumBlock()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
@@ -855,6 +863,7 @@ function pracView() {
 }
 
 function mockView(animate) {
+  trackQ();
   const it = quiz.items[quiz.i];
   const a = quiz.answers[quiz.i];
   const s = subj[it.q.s];
@@ -888,7 +897,7 @@ function mockView(animate) {
       </div>` : ''}
     <div class="qactions three">
       <button class="btn ghost" data-act="prev" ${quiz.i ? '' : 'disabled'}>← मागील</button>
-      ${quiz.pyq ? '<span></span>' : `<button class="btn ghost" data-act="save" aria-label="जतन करा">${store.isSaved(it.q.id) ? '⭐' : '☆'}</button>`}
+      ${quiz.pyq || quiz.pool ? '<span></span>' : `<button class="btn ghost" data-act="save" aria-label="जतन करा">${store.isSaved(it.q.id) ? '⭐' : '☆'}</button>`}
       <button class="btn primary" data-act="next">${last ? (learn ? 'निकाल पहा' : 'पेपर जमा करा') : a ? 'पुढील →' : 'सोडा →'}</button>
     </div>
     ${!learn && !last ? '<button class="btn ghost submit-early" data-act="submit">✔ पेपर आत्ताच जमा करा</button>' : ''}
@@ -987,6 +996,7 @@ function resultView() {
         <div><b>${mr(min)}:${mr(String(sec).padStart(2, '0'))}</b><span>वेळ</span></div>
       </div>
       ${quiz.mode === 'diag' ? diagBox() : ''}
+      ${quiz.mock && !quiz.learn ? timeBox() : ''}
       ${quiz.mock ? `<div class="xp-note">📝 ${quiz.mock.neg ? `ऋण गुणांसह निव्वळ गुण: <b>${mr(quiz.net)}</b>/${mr(total)}` : `गुण: <b>${mr(quiz.score)}</b>/${mr(total)}`}</div>` : ''}
       ${xpLine}
       ${ptsLine}
@@ -1423,6 +1433,7 @@ function pyqCard(p, st) {
 }
 // पेपर चिप्स: गट-ब/गट-क पूर्व-मुख्य वेगळे; इतर परीक्षा एक-एक चिप
 let pyqChip = null;
+let pyqYear = 'all'; let pyqSt = 'all';
 const PYQ_KL = { pre: 'पूर्व', main: 'मुख्य', other: 'लेखी' };
 const pyqChipOf = (p, g) => (g === 'grb' || g === 'grc' ? `${g}:${pyqKindOf(p)}` : g);
 function pyqChips() {
@@ -1450,18 +1461,32 @@ function pyqView() {
   const list = pyqIndex.filter((p) => pyqGroupsOf(p).some((g) => pyqChipOf(p, g) === pyqChip))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id, 'en', { numeric: true }));
   const st = pyqStats();
+  const years = [...new Set(list.map((p) => (p.date || '').slice(0, 4)).filter(Boolean))];
+  if (pyqYear !== 'all' && !years.includes(pyqYear)) pyqYear = 'all';
+  const shownList = list.filter((p) => (pyqYear === 'all' || (p.date || '').startsWith(pyqYear)) && (pyqSt === 'all' || (pyqSt === 'done' ? !!st[p.id] : !st[p.id])));
+  const doneN = list.filter((p) => st[p.id]).length;
+  const filt = `<div class="py-filt">
+      <div class="py-yrs">${[['all', 'सर्व वर्षे'], ...years.map((y) => [y, mr(y)])].map(([v, l]) => `<button class="${pyqYear === v ? 'on' : ''}" data-act="py-yr" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="py-st">${[['all', 'सर्व'], ['todo', 'न सोडवलेले'], ['done', `सोडवलेले ${mr(doneN)}`]].map(([v, l]) => `<button class="${pyqSt === v ? 'on' : ''}" data-act="py-st" data-v="${v}">${l}</button>`).join('')}</div>
+    </div>`;
   let lastY = '';
-  const body = list.length ? list.map((p) => {
+  const body = shownList.length ? shownList.map((p) => {
     const y = (p.date || '').slice(0, 4);
     const h = y !== lastY ? `<h3 class="pyq-yh">${mr(y)}</h3>` : '';
     lastY = y;
     return h + pyqCard(p, st);
-  }).join('') : '<p class="muted">पेपर लवकरच जोडले जातील.</p>';
+  }).join('') : `<p class="muted center" style="padding:20px 0">${list.length ? 'या निवडीत पेपर नाहीत.' : 'पेपर लवकरच जोडले जातील.'}</p>`;
   return `
   <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
   <main class="wrap">
+    <button class="qs-bar" data-act="go-search"><span>🔍</span>मागील प्रश्नांत शोधा — उदा. जायकवाडी, कलम ३२</button>
+    <div class="py-feat">
+      ${mockCard()}
+      <button class="py-topic" data-act="go-topic"><span class="wm-ic t">📚</span><span class="grow"><b>विषयानुसार मागील प्रश्न</b><small>इतिहास, भूगोल, राज्यघटना… सर्व पेपरमधील खरे प्रश्न एकत्र</small></span><span class="arrow">›</span></button>
+    </div>
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
     ${/^gr[bc]:/.test(pyqChip || '') ? patCard() : ''}
+    ${filt}
     ${body}
     <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
   </main>
@@ -1474,12 +1499,12 @@ function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json
 const pct = (v) => `${mr(Math.round(v))}%`;
 function patCard() {
   if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && exam()?.id !== 'mpscb') return '';
-  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">🔮</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
+  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">🔮</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
 }
 let patTab = 'pattern';
 function patView() {
   const seg = `<div class="pt-seg" role="tablist">${[['pattern', '📊 विषयवार अंदाज'], ['model', '📝 अंदाज-पेपर सोडवा']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const hd = `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🔮 पुढच्या परीक्षेचा अंदाज</h1></header>`;
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🔮 पुढच्या परीक्षेचा अंदाज</h1></header>`;
   if (patTab === 'model') {
     const st = pyqStats();
     const groups = [['grb:pre', 'गट-ब संयुक्त पूर्व परीक्षा'], ['grc:pre', 'गट-क संयुक्त पूर्व परीक्षा'], ['grb:main', 'गट-ब मुख्य परीक्षा'], ['grc:main', 'गट-क मुख्य परीक्षा']];
@@ -1572,6 +1597,7 @@ const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-
 let patTrack = 'grb-pre';
 // सदस्यता नंतर जोडली जाईल: PREMIUM_LOCK = true केल्यावर फक्त प्रीमियम सदस्यांना पूर्ण विभाग दिसेल.
 const PREMIUM_LOCK = true;
+const proTag = () => (PREMIUM_LOCK ? '<em class="pro-tag">👑 PRO</em>' : '');
 function premiumOk() { if (!PREMIUM_LOCK) return true; try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } }
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
 let caData = null;
@@ -1586,18 +1612,18 @@ function caCard() {
   if (!m) return '';
   const nq = m.items.reduce((a, x) => a + x.q.length, 0);
   return `<button class="mock-strip ca-strip" data-act="ca-open">
-      <span class="ex-ico">📰</span><span class="grow"><b>चालू घडामोडी — ${esc(m.name)}</b><small>${mr(m.items.length)} महत्त्वाचे विषय • ${mr(nq)} प्रश्नांची चाचणी • मागील ${mr(caData.months.length)} महिने</small></span><span class="arrow">›</span>
+      <span class="ex-ico">📰</span><span class="grow"><b>चालू घडामोडी — ${esc(m.name)} ${proTag()}</b><small>${mr(m.items.length)} महत्त्वाचे विषय • ${mr(nq)} प्रश्नांची चाचणी • मागील ${mr(caData.months.length)} महिने</small></span><span class="arrow">›</span>
     </button>`;
 }
 function caView() {
-  if (!caData) return `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📰 चालू घडामोडी</h1></header><main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
+  if (!caData) return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>📰 चालू घडामोडी</h1></header><main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
   const m = caCur();
   const cats = [...new Set(m.items.map((x) => x.cat))];
   if (caCat !== 'all' && !cats.includes(caCat)) caCat = 'all';
   const items = m.items.filter((x) => caCat === 'all' || x.cat === caCat);
   const nq = m.items.reduce((a, x) => a + x.q.length, 0);
   return `
-  <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>📰 चालू घडामोडी</h1></header>
+  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>📰 चालू घडामोडी</h1></header>
   <main class="wrap ca">
     <div class="seg ca-months">${caData.months.map((x) => `<button class="${x.id === m.id ? 'on' : ''}" data-act="ca-month" data-v="${x.id}">${esc(x.name.replace(' 2026', ''))}</button>`).join('')}</div>
     <button class="ca-test" data-act="ca-test"><span>📝</span><span class="grow"><b>${esc(m.name)} — चाचणी</b><small>${mr(nq)} प्रश्न • परीक्षा मोड किंवा 💡 स्पष्टीकरण मोड</small></span><span class="arrow">›</span></button>
@@ -1641,15 +1667,7 @@ async function startPyq(id, learn = false, lang = 'mr') {
   }
   // पेपर सुरू होण्यापूर्वी एक पूर्ण-स्क्रीन जाहिरात (मागील जाहिरात ४५ सेकंदांपूर्वीची असल्यास); टायमर जाहिरातीनंतरच सुरू होतो
   await maybeInterstitial(0, 180);
-  const L = ['१', '२', '३', '४'];
-  const items = paper.q.map((x) => {
-    const en = lang === 'en' && x.qe;
-    const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
-    return {
-      q: { id: `pyq:${id}:${x.n}`, s: x.s, q: en ? `Q. ${x.n}. ${qt}` : `प्र. ${mr(x.n)}. ${qt}`, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(अंदाज-पेपर — स्पष्टीकरण खाली)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
-      opts: o, correct: x.a,
-    };
-  });
+  const items = paper.q.map((x) => pyqItem(id, paper, x, lang));
   quiz = {
     mode: 'pyq', pyq: id, title: (paper.short || paper.title) + (lang === 'en' ? ' • English' : ''), items, retry: false, ranked: false, exam: exam().id, lvl: 0,
     mock: { mins: paper.mins, neg: paper.neg, note: paper.note }, learn,
@@ -1657,6 +1675,183 @@ async function startPyq(id, learn = false, lang = 'mr') {
     i: 0, answers: items.map(() => null), removed: items.map(() => []), fifty: 0, left: 0, started: Date.now(),
   };
   go('quiz');
+}
+
+
+// एका मागील प्रश्नाचे क्विझ-स्वरूप (src: "गट-ब पूर्व २०२४" असा स्रोत — एकत्रित सरावात)
+function pyqItem(id, paper, x, lang = 'mr', src = '') {
+  const L = ['१', '२', '३', '४'];
+  const en = lang === 'en' && x.qe;
+  const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
+  const head = src ? `[${src} • प्र. ${mr(x.n)}] ` : (en ? `Q. ${x.n}. ` : `प्र. ${mr(x.n)}. `);
+  return {
+    q: { id: `pyq:${id}:${x.n}`, s: x.s, q: head + qt, o, img: x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(अंदाज-पेपर — स्पष्टीकरण खाली)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
+    opts: o, correct: x.a,
+  };
+}
+
+// ---------- सर्व मागील प्रश्न एकत्र: विषयानुसार सराव, शोध, साप्ताहिक मॉक ----------
+let allPyq = null; let allPyqP = null;
+async function loadAllPyq() {
+  if (allPyq) return allPyq;
+  allPyqP = allPyqP || (async () => {
+    if (!pyqIndex.length) await loadPyqIndex();
+    const out = [];
+    await Promise.all(pyqIndex.filter((p) => !p.model).map(async (p) => {
+      let paper = pyqCache.get(p.id);
+      if (!paper) { try { paper = await (await fetch(p.file)).json(); pyqCache.set(p.id, paper); } catch (_) { return; } }
+      for (const x of paper.q) out.push({ p, paper, x });
+    }));
+    out.sort((a, b) => (b.p.date || '').localeCompare(a.p.date || '') || a.p.id.localeCompare(b.p.id) || a.x.n - b.x.n);
+    allPyq = out; return out;
+  })();
+  return allPyqP;
+}
+const inScope = (p) => { const e = exam()?.id; return !e || (p.exams || []).includes(e); };
+const srcOf = (p) => { const t = (p.short || p.title).replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); return mr(/\d{4}/.test(t) ? t : `${t} ${(p.date || '').slice(0, 4)}`); };
+const poolItem = (r) => pyqItem(r.p.id, r.paper, r.x, 'mr', srcOf(r.p));
+function startPool(o) {
+  quiz = {
+    mode: o.mode, pool: true, sid: o.sid || '', week: o.week, title: o.title, items: o.items, retry: false, ranked: false, exam: exam().id, lvl: 0,
+    mock: { mins: o.mins, neg: o.neg, note: o.note }, learn: !!o.learn,
+    deadline: Date.now() + o.mins * 60000,
+    i: o.start || 0, answers: o.items.map(() => null), removed: o.items.map(() => []), fifty: 0, left: 0, started: Date.now(),
+  };
+  go('quiz');
+}
+// प्रत्येक प्रश्नावर घालवलेला वेळ
+function trackQ() {
+  if (!quiz?.mock) return;
+  if (!quiz.tq) quiz.tq = quiz.items.map(() => 0);
+  const now = Date.now();
+  if (quiz._ti != null) quiz.tq[quiz._ti] += now - quiz._ts;
+  quiz._ti = quiz.i; quiz._ts = now;
+}
+const mmss = (ms) => { const t = Math.round(ms / 1000); return `${mr(Math.floor(t / 60))}:${mr(String(t % 60).padStart(2, '0'))}`; };
+function timeBox() {
+  const tq = quiz.tq || []; const seen = tq.map((t, k) => [t, k]).filter(([t]) => t > 1500);
+  if (!seen.length) return '';
+  const avg = seen.reduce((a, [t]) => a + t, 0) / seen.length;
+  const wr = seen.filter(([, k]) => quiz.answers[k] && !quiz.answers[k].ok);
+  const avgW = wr.length ? wr.reduce((a, [t]) => a + t, 0) / wr.length : 0;
+  const slow = [...seen].sort((a, b) => b[0] - a[0]).slice(0, 5);
+  const mark = (k) => { const a = quiz.answers[k]; return !a || a.choice === -1 ? '<i class="tb-s">सोडला</i>' : a.ok ? '<i class="tb-ok">✓</i>' : '<i class="tb-no">✗</i>'; };
+  return `<div class="time-box"><b>⏱ वेळेचे विश्लेषण</b>
+    <div class="tb-row"><span><b>${mmss(avg)}</b>सरासरी / प्रश्न</span>${wr.length ? `<span><b>${mmss(avgW)}</b>चुकलेल्यांवर सरासरी</span>` : ''}<span><b>${mmss(quiz.secs * 1000)}</b>एकूण</span></div>
+    <small>सर्वाधिक वेळ घेतलेले प्रश्न:</small>
+    <div class="tb-slow">${slow.map(([t, k]) => `<span>प्र. ${mr(k + 1)} • ${mmss(t)} ${mark(k)}</span>`).join('')}</div>
+    ${avg > 45000 ? '<p>💡 परीक्षेत प्रति प्रश्न सुमारे ३६ सेकंद मिळतात — अवघड प्रश्न सोडून पुढे जा, शेवटी परत या.</p>' : ''}</div>`;
+}
+
+// विषयानुसार मागील प्रश्न
+function pyqTopicView() {
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>📚 विषयानुसार मागील प्रश्न</h1></header>`;
+  if (!allPyq) { loadAllPyq().then(() => { if (view === 'pyq-topic') render(); }); return `${hd}<main class="wrap"><p class="muted center" style="padding:40px 0">सर्व पेपर एकत्र करत आहे…</p></main>${tabbar()}`; }
+  const rows = allPyq.filter((r) => inScope(r.p));
+  const cnt = {}; for (const r of rows) cnt[r.x.s] = (cnt[r.x.s] || 0) + 1;
+  const papers = new Set(rows.map((r) => r.p.id)).size;
+  const subs = SUBJECTS.filter((x) => cnt[x.id]).sort((a, b) => cnt[b.id] - cnt[a.id]);
+  return `${hd}<main class="wrap">
+    <p class="muted small" style="margin:4px 2px 12px">${mr(papers)} पेपरमधील ${mr(rows.length)} खरे प्रश्न विषयानुसार. प्रत्येक प्रश्नावर पेपरचे नाव व वर्ष दिसेल.</p>
+    ${subs.map((x) => `<section class="pt-row" style="--c:${x.color}">
+      <span class="pt-ic">${x.icon}</span><span class="grow"><b>${x.id === 'samanya' ? 'सामान्य अध्ययन (मिश्र)' : x.name}</b><small>${mr(cnt[x.id])} प्रश्न</small></span>
+      <button class="pt-b" data-act="pt-go" data-s="${x.id}" data-l="1">📖 सराव</button><button class="pt-b t" data-act="pt-go" data-s="${x.id}">⏱ चाचणी</button></section>`).join('')}
+    <p class="muted small n-disc">📖 सराव — प्रत्येक उत्तरानंतर लगेच योग्य उत्तर. ⏱ चाचणी — २० प्रश्न, २० मिनिटे, चुकीला ०.२५ वजा.</p>
+  </main>${tabbar()}`;
+}
+async function startTopic(sid, learn) {
+  const all = await loadAllPyq();
+  const rows = shuffle(all.filter((r) => inScope(r.p) && r.x.s === sid)).slice(0, 20);
+  if (!rows.length) return toast('या विषयाचे प्रश्न सापडले नाहीत');
+  const sb = SUBJECTS.find((x) => x.id === sid);
+  startPool({ mode: 'pyqt', sid, title: `मागील प्रश्न • ${sid === 'samanya' ? 'सामान्य अध्ययन' : sb?.name || ''}`, items: rows.map(poolItem), mins: learn ? 600 : 20, neg: learn ? 0 : 0.25, note: 'विषयानुसार मागील प्रश्न', learn });
+}
+
+// मागील प्रश्नांत शोध
+let pqQ = ''; let pqHits = [];
+const normQ = (t) => String(t || '').toLowerCase().replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d)).replace(/\s+/g, ' ');
+function pyqSearchView() {
+  return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🔍 मागील प्रश्न शोधा</h1></header>
+  <main class="wrap">
+    <div class="qs-box"><span>🔍</span><input id="pyq-q" type="search" inputmode="search" autocomplete="off" placeholder="उदा. जायकवाडी, कलम 32, फुले" value="${esc(pqQ)}" aria-label="शोधा"></div>
+    <div id="pyq-res">${searchResults()}</div>
+  </main>${tabbar()}`;
+}
+function searchResults() {
+  if (!allPyq) { loadAllPyq().then(() => { const r = document.getElementById('pyq-res'); if (r && view === 'pyq-search') r.innerHTML = searchResults(); }); return '<p class="muted center qs-hint">सर्व पेपर एकत्र करत आहे…</p>'; }
+  const q = normQ(pqQ).trim();
+  if (q.length < 2) return `<p class="muted center qs-hint">किमान २ अक्षरे लिहा. ${mr(allPyq.filter((r) => inScope(r.p)).length)} मागील प्रश्नांत शोध होईल — प्रश्न व पर्याय दोन्हींत.</p>`;
+  pqHits = [];
+  for (const r of allPyq) {
+    if (!inScope(r.p)) continue;
+    const t = normQ(r.x.q); const o = normQ((r.x.o || []).join(' | '));
+    if (t.includes(q) || o.includes(q) || (r.x.qe && normQ(r.x.qe).includes(q))) { pqHits.push(r); if (pqHits.length >= 80) break; }
+  }
+  if (!pqHits.length) return '<p class="muted center qs-hint">काहीही सापडले नाही. दुसरा शब्द वापरून पाहा.</p>';
+  const snip = (raw) => {
+    const t = String(raw); const i = normQ(t).indexOf(q);
+    if (i < 0) return esc(t.length > 120 ? t.slice(0, 120) + '…' : t);
+    const a = Math.max(0, i - 50); const b = Math.min(t.length, i + q.length + 70);
+    return `${a ? '…' : ''}${esc(t.slice(a, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length, b))}${b < t.length ? '…' : ''}`;
+  };
+  return `<p class="muted small qs-n">${mr(pqHits.length)}${pqHits.length >= 80 ? '+' : ''} प्रश्न सापडले — कोणताही प्रश्न टॅप करा</p>` + pqHits.map((r, k) => {
+    const inQ = normQ(r.x.q).includes(q);
+    return `<button class="qs-hit" data-act="qs-open" data-k="${k}"><small>${esc(srcOf(r.p))} • प्र. ${mr(r.x.n)}</small><span>${snip(r.x.q)}</span>${inQ ? '' : `<em>पर्यायात: ${snip((r.x.o || []).find((o) => normQ(o).includes(q)) || '')}</em>`}<i>✓ ${esc((r.x.o || [])[r.x.a] || '')}</i></button>`;
+  }).join('');
+}
+let qsT = 0;
+document.addEventListener('input', (e) => {
+  if (e.target?.id !== 'pyq-q') return;
+  pqQ = e.target.value; clearTimeout(qsT);
+  qsT = setTimeout(() => { const r = document.getElementById('pyq-res'); if (r) r.innerHTML = searchResults(); }, 220);
+});
+
+// साप्ताहिक मॉक टेस्ट — प्रत्येक आठवड्याला नवीन, सर्वांना तोच पेपर (आठवड्यावरून निश्चित निवड)
+const MOCK_KEY = 'sarav.mock';
+const mockStats = () => { try { return JSON.parse(localStorage.getItem(MOCK_KEY) || '{}'); } catch (_) { return {}; } };
+function isoWeek(d = new Date()) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return { y: t.getUTCFullYear(), w: Math.ceil(((t - y0) / 864e5 + 1) / 7) };
+}
+const seeded = (str) => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
+// मॉकचा नमुना: नवीनतम पूर्व परीक्षेची वेळ व ऋण गुण; प्रश्नसंख्या नेहमी १००
+const MOCK_N = 100;
+function mockTemplate() {
+  const e = exam()?.id; if (!e) return null;
+  const cand = pyqIndex.filter((p) => !p.model && inScope(p) && (e === 'police' || pyqKindOf(p) === 'pre'));
+  cand.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const t = cand[0]; return t ? { count: MOCK_N, mins: t.mins, neg: t.neg || 0 } : null;
+}
+function mockCard() {
+  const tpl = mockTemplate(); if (!tpl) return '';
+  const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const ms = mockStats()[key];
+  return `<button class="wm-card" data-act="wm-start">
+    <span class="wm-ic">📝<i>${mr(wk.w)}</i></span>
+    <span class="grow"><b>साप्ताहिक मॉक टेस्ट <em class="wm-new">आठवडा ${mr(wk.w)}</em></b>
+    <small>${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मिनिटे${tpl.neg ? ` • चुकीला ${mr(tpl.neg)} वजा` : ''} • दर सोमवारी नवीन</small>
+    ${ms ? `<small class="wm-done">✓ सोडवली • सर्वोत्तम निव्वळ गुण ${mr(ms.best)}/${mr(ms.total)}</small>` : '<small class="wm-done no">या आठवड्याची मॉक अजून सोडवली नाही</small>'}</span><span class="arrow">›</span></button>`;
+}
+async function startWeeklyMock() {
+  const tpl = mockTemplate(); if (!tpl) return toast('मॉक टेस्ट उपलब्ध नाही');
+  toast('मॉक टेस्ट तयार करत आहे…');
+  const all = await loadAllPyq();
+  const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const rnd = seeded(`${key}:${exam().id}`);
+  const e = exam().id;
+  const pool = all.filter((r) => inScope(r.p) && (e === 'police' || pyqKindOf(r.p) === 'pre'));
+  const bySub = {};
+  for (const r of pool) (bySub[r.x.s] = bySub[r.x.s] || []).push(r);
+  for (const k of Object.keys(bySub)) { const a = bySub[k]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+  // विषयांचे प्रमाण मागील पूर्व परीक्षांप्रमाणे (largest remainder)
+  const subs = Object.keys(bySub); const raw = subs.map((k) => (bySub[k].length / pool.length) * MOCK_N);
+  const quota = raw.map(Math.floor); let left = MOCK_N - quota.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - quota[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { quota[i]++; left--; } });
+  const used = new Set(); const slots = [];
+  subs.forEach((k, i) => { let n = quota[i]; const list = bySub[k]; while (n > 0 && list.length) { const r = list.pop(); const sig = normQ(r.x.q).slice(0, 60); if (used.has(sig)) continue; used.add(sig); slots.push(r); n--; } });
+  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  const rows = slots;
+  startPool({ mode: 'wmock', week: key, title: `साप्ताहिक मॉक • आठवडा ${mr(wk.w)}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक मॉक', learn: false });
 }
 
 // ---------- परीक्षा व सूचना ----------
@@ -1743,7 +1938,7 @@ function trView() {
       <button class="tr-done" data-act="tr-done" data-k="${key}">${done.has(key) ? '✅ लक्षात ठेवले' : '○ लक्षात ठेवले म्हणून खूण करा'}</button>
     </section>`;
   };
-  return `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🧠 युक्त्या व स्मरणतंत्रे</h1></header>
+  return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🧠 युक्त्या व स्मरणतंत्रे</h1></header>
   <main class="wrap tr-wrap">
     <section class="tr-hero">
       <span class="tr-pill">★ प्रीमियम</span>
@@ -1767,7 +1962,7 @@ function render(keepAnim = false) {
   if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
-    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView, tricks: trView,
+    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView, tricks: trView, 'pyq-topic': pyqTopicView, 'pyq-search': pyqSearchView,
     'ar-hub': arcade.hubView, 'ar-tf': arcade.tfView, 'ar-pairs': arcade.pairsView, 'ar-posts': arcade.postsView, 'ar-pairs-pick': arcade.pairsPickView,
     'mg-hub': mapgame.hubView, 'mg-play': mapgame.playView, 'mg-study': mapgame.studyView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
@@ -1869,7 +2064,18 @@ document.addEventListener('click', async (e) => {
       if (md === 'exam' || md === 'learn') startCa(md === 'learn');
       return;
     }
+    case 'go-search': go('pyq-search'); setTimeout(() => document.getElementById('pyq-q')?.focus(), 80); return;
+    case 'go-topic': go('pyq-topic'); return;
+    case 'pt-go': return startTopic(el.dataset.s, el.dataset.l === '1');
+    case 'wm-start': return startWeeklyMock();
+    case 'qs-open': {
+      const k = +el.dataset.k; const hits = pqHits.slice(0, 80);
+      return startPool({ mode: 'pyqs', title: `शोध: "${pqQ.trim()}"`, items: hits.map(poolItem), mins: 600, neg: 0, note: 'शोध', learn: true, start: k });
+    }
+    case 'py-yr': pyqYear = el.dataset.v; render(); return;
+    case 'py-st': pyqSt = el.dataset.v; render(); return;
     case 'pyq-chip':
+      pyqYear = 'all';
       pyqChip = el.dataset.c;
       render();
       el.closest?.('.pyq-chips');
@@ -1906,7 +2112,7 @@ document.addEventListener('click', async (e) => {
       return go('home');
     case 'review': reviewOnlyWrong = false; return go('review');
     case 'filter': reviewOnlyWrong = el.dataset.v === 'wrong'; return render();
-    case 'again': if (quiz.mode === 'pyq') return startPyq(quiz.pyq, quiz.learn); if (quiz.mode === 'ca') return startCa(quiz.learn); return startQuiz(quiz.mode === 'daily' ? 'mixed' : quiz.mode, quiz.sid, quiz.lvl, quiz.learn);
+    case 'again': if (quiz.mode === 'pyq') return startPyq(quiz.pyq, quiz.learn); if (quiz.mode === 'wmock') return startWeeklyMock(); if (quiz.mode === 'pyqt') return startTopic(quiz.sid, quiz.learn); if (quiz.mode === 'pyqs') return go('pyq-search'); if (quiz.mode === 'ca') return startCa(quiz.learn); return startQuiz(quiz.mode === 'daily' ? 'mixed' : quiz.mode, quiz.sid, quiz.lvl, quiz.learn);
     case 'save': {
       const on = store.toggleSave(quiz.items[quiz.i].q.id);
       toast(on ? 'प्रश्न जतन केला' : 'जतन यादीतून काढला');
@@ -2014,4 +2220,7 @@ Promise.all([loadBank(), minSplash]).then(() => {
   } else go(store.get().exam ? 'home' : 'pick');
   initAds();
   setTimeout(refreshNotify, 2500);
+  setTimeout(() => checkForUpdate((...x) => confirmBox(...x)), 6000);
+  // ५ दिवसांची सलग मालिका = चांगला अनुभव → रेटिंग विचारण्याची संधी
+  if ((store.get().streak?.n || 0) >= 5 && store.get().streak.last === today()) setTimeout(maybeAskReview, 8000);
 });

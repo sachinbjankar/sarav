@@ -115,7 +115,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const sample = index.find((x) => x.sample);
     setTimeout(tick, 0);
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🏆 निकालापूर्वी निकाल</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🏆 निकालापूर्वी निकाल</h1></header>
     <main class="wrap">
       <section class="nk-hero">
         <b>परीक्षा दिली? निकालाची वाट कशाला पाहायची!</b>
@@ -218,7 +218,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
       </div>`;
     }).join('');
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>उत्तरे भरा</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>उत्तरे भरा</h1></header>
     <main class="wrap nk-wrap">
       <section class="nk-head">
         <b>${esc(meta.title)}</b>
@@ -339,7 +339,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const today = new Date();
     return `
     <header class="nr-head">
-      <div class="nr-head-row"><button class="icon-btn" data-act="back">‹</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
+      <div class="nr-head-row"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
       <p class="nr-head-kick">निकालापूर्वी निकाल</p>
       <h2>${esc(meta.title)}</h2>
       <p class="nr-who">${info.name ? esc(info.name) + ' • ' : ''}${info.seat ? 'बैठक क्र. ' + esc(info.seat) + ' • ' : ''}संच ${esc(cur.series)}</p>

@@ -85,9 +85,9 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagCard })
     const e = estimate(); const t = e.ready ? trend() : null; const w = weak(); const h = heat();
     const st = subjectAcc().reduce((a, x) => a + x.n, 0);
     const head = `
-    <header class="top slim prep-top"><button class="icon-btn" data-act="back">‹</button><div><h1>अभ्यासक्रम व तयारी 📋</h1><p>${esc(exam().short || exam().name)} • अभ्यासक्रम, अंदाजित गुण व कमकुवत विषय</p></div></header>`;
+    <header class="top slim prep-top"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><div><h1>अभ्यासक्रम व तयारी 📋</h1><p>${esc(exam().short || exam().name)} • अभ्यासक्रम, अंदाजित गुण व कमकुवत विषय</p></div></header>`;
     if (mode === 'syl') return `
-    <header class="top slim prep-top"><button class="icon-btn" data-act="back">‹</button><div><h1>परीक्षा योजना व अभ्यासक्रम 📋</h1><p>${esc(exam().short || exam().name)} • विषय, गुण व ऋण गुणदान</p></div></header>
+    <header class="top slim prep-top"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><div><h1>परीक्षा योजना व अभ्यासक्रम 📋</h1><p>${esc(exam().short || exam().name)} • विषय, गुण व ऋण गुणदान</p></div></header>
     <main class="wrap syl">${sylSection()}</main>
     ${tabbar()}`;
     return `${head}

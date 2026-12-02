@@ -56,15 +56,16 @@ function floatText(host, text, cls = '') {
 }
 
 // ---------- प्रगती (XP, स्तर, रोजची मालिका) ----------
-function prog() { return LS.get('sarav-arcade', { xp: 0, best: {}, plays: {}, day: '', streak: 0, posts: [] }); }
+function prog() { return LS.get('sarav-arcade', { best: {}, plays: {}, day: '', streak: 0, posts: [] }); }
+// खेळातील गुण → अ‍ॅपचे एकच XP (सराव चाचण्यांसारखेच): प्रत्येक ४ गुणांना १ XP, एका खेळात कमाल १०० XP
+const xpOf = (score) => Math.min(100, Math.max(0, Math.round(score / 4)));
 function addXP(game, score) {
   const p = prog(); const today = new Date().toISOString().slice(0, 10);
   const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   if (p.day !== today) { p.streak = p.day === y ? p.streak + 1 : 1; p.day = today; }
-  p.xp += Math.max(0, Math.round(score)); const prev = p.best[game] || 0; p.best[game] = Math.max(prev, score); p.plays[game] = (p.plays[game] || 0) + 1;
+  const prev = p.best[game] || 0; p.best[game] = Math.max(prev, score); p.plays[game] = (p.plays[game] || 0) + 1;
   LS.set('sarav-arcade', p); return { prev, p };
 }
-const levelOf = (xp) => { let l = 1; while (xp >= 60 * l * l) l++; return { l, lo: 60 * (l - 1) * (l - 1), hi: 60 * l * l }; };
 const RANKS = ['नवशिका', 'अभ्यासू', 'जिद्दी', 'तयारीत', 'पक्का', 'अधिकारी', 'कलेक्टर'];
 
 export const AR_GAMES = [
@@ -82,16 +83,16 @@ export function createArcade(ctx) {
 
   // ---------- मुख्य पानावरील कार्ड ----------
   function homeCard() {
-    const p = prog(); const L = levelOf(p.xp);
+    const L = ctx.level();
     return `<button class="ar-strip" data-act="ar-open">
       <span class="ar-strip-ic"><span>🎮</span></span>
       <span class="grow"><b>खेळा व शिका <em class="ar-new">नवीन</em></b><small>खरे की खोटे • जोड्या • पद ओळखा • नकाशा</small></span>
-      <span class="ar-strip-lv">स्तर<b>${mr(L.l)}</b></span></button>`;
+      <span class="ar-strip-lv">स्तर<b>${mr(L.L)}</b></span></button>`;
   }
 
   // ---------- हब ----------
   function hubView() {
-    const p = prog(); const L = levelOf(p.xp); const pct = Math.round(((p.xp - L.lo) / (L.hi - L.lo)) * 100);
+    const p = prog(); const L = ctx.level(); const pct = Math.round((L.cur / L.need) * 100);
     const tile = (gm) => {
       const lk = locked(gm); const best = p.best[gm.id];
       return `<button class="ar-tile ${gm.g} ${lk ? 'lk' : ''}" data-act="${gm.act || 'ar-play'}" data-id="${gm.id}">
@@ -102,13 +103,13 @@ export function createArcade(ctx) {
         <span class="ar-tile-go">${lk ? '🔒' : '▶'}</span></button>`;
     };
     return `<div class="ar-screen">
-    <header class="ar-head"><button class="ar-x" data-act="back">‹</button><h1>🎮 खेळा व शिका</h1><button class="ar-x" data-act="ar-sound">${soundOn() ? '🔊' : '🔇'}</button></header>
+    <header class="ar-head"><button class="ar-x" data-act="back" aria-label="मागे">‹</button><h1>🎮 खेळा व शिका</h1><button class="ar-x" data-act="ar-sound" aria-label="आवाज चालू/बंद">${soundOn() ? '🔊' : '🔇'}</button></header>
     <main class="ar-main">
       <section class="ar-player">
-        <div class="ar-badge"><span>${mr(L.l)}</span><small>स्तर</small></div>
-        <div class="grow"><b>${RANKS[Math.min(RANKS.length - 1, Math.floor((L.l - 1) / 2))]}</b>
+        <div class="ar-badge"><span>${mr(L.L)}</span><small>स्तर</small></div>
+        <div class="grow"><b>${RANKS[Math.min(RANKS.length - 1, Math.floor((L.L - 1) / 2))]}</b>
           <div class="ar-xp"><i style="width:${pct}%"></i></div>
-          <small>${mr(p.xp)} XP • पुढील स्तरासाठी ${mr(L.hi - p.xp)} XP</small></div>
+          <small>पुढील स्तरासाठी ${mr(L.need - L.cur)} XP • सर्व सरावाचे XP एकत्र</small></div>
         <div class="ar-streak"><span>🔥</span><b>${mr(p.streak || 0)}</b><small>दिवस</small></div>
       </section>
       <p class="ar-why">📊 मागील ८७ प्रश्नपत्रिकांच्या विश्लेषणावरून — ज्या घटकांवर सर्वाधिक प्रश्न येतात, तेच खेळांत.</p>
@@ -134,7 +135,7 @@ export function createArcade(ctx) {
     if (!G || G.k !== 'tf') return hubView();
     if (G.over) return resultView();
     return `<div class="ar-screen tf-screen">
-      <header class="ar-head"><button class="ar-x" data-act="ar-quit">✕</button>
+      <header class="ar-head"><button class="ar-x" data-act="ar-quit" aria-label="बंद करा">✕</button>
         <div class="tf-score"><small>गुण</small><b id="tf-sc">${mr(G.score)}</b></div>
         <svg class="tf-ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="bg"/><circle id="tf-ring" cx="22" cy="22" r="19" class="fg" pathLength="100"/><text id="tf-t" x="22" y="27">${mr(G.left)}</text></svg></header>
       <main class="ar-main tf-main">
@@ -231,7 +232,7 @@ export function createArcade(ctx) {
     if (G.intro) return `<div class="ar-screen pr-screen"><main class="ar-main pr-intro"><span>${R.set.ic}</span><small>फेरी ${mr(G.r + 1)} / ${mr(ROUNDS)}</small><b>${esc(R.set.t)}</b></main></div>`;
     if (!R.L) { R.L = shuffle(R.items.map((p, i) => i)); R.R = shuffle(R.items.map((p, i) => i)); R.m = new Set(); }
     return `<div class="ar-screen pr-screen">
-      <header class="ar-head"><button class="ar-x" data-act="ar-quit">✕</button>
+      <header class="ar-head"><button class="ar-x" data-act="ar-quit" aria-label="बंद करा">✕</button>
         <div class="pr-top"><small>फेरी ${mr(G.r + 1)}/${mr(ROUNDS)} • ${esc(R.set.t)}</small><div class="pr-dots">${R.items.map((_, i) => `<i class="${i < R.m.size ? 'on' : ''}"></i>`).join('')}</div></div>
         <div class="tf-score"><small>गुण</small><b id="pr-sc">${mr(G.score)}</b></div></header>
       <main class="ar-main pr-main">
@@ -307,7 +308,7 @@ export function createArcade(ctx) {
     if (G.over) return resultView();
     const q = G.qs[G.i]; const a = G.ans;
     return `<div class="ar-screen ps-screen">
-      <header class="ar-head"><button class="ar-x" data-act="ar-quit">✕</button>
+      <header class="ar-head"><button class="ar-x" data-act="ar-quit" aria-label="बंद करा">✕</button>
         <div class="ps-lives">${[0, 1, 2].map((k) => `<span class="${k < G.lives ? 'on' : ''}">❤</span>`).join('')}</div>
         <div class="tf-score"><small>गुण</small><b>${mr(G.score)}</b></div></header>
       <main class="ar-main ps-main">
@@ -361,21 +362,21 @@ export function createArcade(ctx) {
 
   // ---------- निकाल ----------
   function finishGame(id) {
-    const { prev, p } = addXP(id, G.res.score); G.res.prev = prev; G.res.xp = p.xp;
+    const { prev } = addXP(id, G.res.score); G.res.prev = prev; G.res.gain = xpOf(G.res.score); const [x0, x1] = ctx.addXp(G.res.gain); G.res.up = ctx.level(x1).L > ctx.level(x0).L ? ctx.level(x1).L : 0;
     ctx.render();
     setTimeout(() => { const h = $('.ar-res'); if (h && (G.res.stars >= 2 || G.res.score > prev)) { confetti(h); sfx.win(); } else sfx.tap(); }, 200);
   }
   function resultView() {
-    const r = G.res; const L = levelOf(r.xp);
+    const r = G.res; const L = ctx.level();
     return `<div class="ar-screen">
-      <header class="ar-head"><button class="ar-x" data-act="ar-hub">‹</button><h1>${esc(r.title)}</h1><span class="ar-x ghost"></span></header>
+      <header class="ar-head"><button class="ar-x" data-act="ar-hub" aria-label="मागे">‹</button><h1>${esc(r.title)}</h1><span class="ar-x ghost"></span></header>
       <main class="ar-main">
         <section class="ar-res">
           <div class="ar-stars">${[1, 2, 3].map((i) => `<span class="${i <= r.stars ? 'on' : ''}" style="animation-delay:${i * 0.18}s">★</span>`).join('')}</div>
-          <b class="ar-big">${mr(r.score)}</b><small>गुण • +${mr(r.score)} XP</small>
+          <b class="ar-big">${mr(r.score)}</b><small>गुण • ⚡ +${mr(r.gain)} XP</small>
           ${r.score > r.prev ? '<em class="ar-rec">🏆 नवा विक्रम!</em>' : r.prev ? `<em class="ar-pb">सर्वोत्तम: ${mr(Math.round(r.prev))}</em>` : ''}
           <div class="ar-stats">${r.stats.map(([v, l]) => `<span><b>${v}</b>${l}</span>`).join('')}</div>
-          <div class="ar-lvl">स्तर ${mr(L.l)} • ${mr(r.xp)} XP</div>
+          <div class="ar-lvl">${r.up ? `🎉 तुम्ही स्तर ${mr(r.up)} गाठला!` : `स्तर ${mr(L.L)} • पुढील स्तरासाठी ${mr(L.need - L.cur)} XP`}</div>
         </section>
         ${r.extra || ''}
         ${r.learn.length ? `<section class="ar-learn"><b>📌 हे लक्षात ठेवा</b>${r.learn.slice(0, 12).map(([a, b]) => `<div><p>${esc(a)}</p><small>${esc(b)}</small></div>`).join('')}</section>` : '<section class="ar-learn"><b>🎯 एकही चूक नाही — उत्तम!</b></section>'}
@@ -385,7 +386,7 @@ export function createArcade(ctx) {
 
   function pairsPickView() {
     return `<div class="ar-screen">
-      <header class="ar-head"><button class="ar-x" data-act="ar-hub">‹</button><h1>🧩 जोड्या जुळवा</h1><span class="ar-x ghost"></span></header>
+      <header class="ar-head"><button class="ar-x" data-act="ar-hub" aria-label="मागे">‹</button><h1>🧩 जोड्या जुळवा</h1><span class="ar-x ghost"></span></header>
       <main class="ar-main">
         <p class="ar-why">संच निवडा — प्रत्येक खेळात ${mr(ROUNDS)} फेऱ्या, प्रत्येकी ${mr(PER)} जोड्या. जलद पूर्ण केल्यास वेळ बोनस.</p>
         <button class="ar-set mix" data-act="pr-set" data-id="mix"><span>🎲</span><b>मिश्र संच</b><small>सर्व विषयांतून</small></button>
@@ -421,6 +422,6 @@ export function createArcade(ctx) {
   }
   function backTarget(v) { if (v === 'ar-hub') return 'home'; if (v === 'ar-pairs-pick') return 'ar-hub'; return null; }
   const inGame = (v) => ['ar-tf', 'ar-pairs', 'ar-posts'].includes(v);
-  const levelTag = () => `स्तर ${mr(levelOf(prog().xp).l)}`;
+  const levelTag = () => `स्तर ${mr(ctx.level().L)}`;
   return { homeCard, levelTag, hubView, tfView, pairsView, postsView, pairsPickView, click, backTarget, inGame };
 }
