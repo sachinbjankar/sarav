@@ -17,6 +17,7 @@ import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './
 import { initAds, showBanner, hideBanner, maybeInterstitial, showRewarded } from './ads.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
+import { TRICKS, TRICK_COUNT } from './tricks.js';
 import { DISTRICTS, errText, scoreField } from './backend-common.js';
 
 // ---------- मदतनीस ----------
@@ -779,6 +780,7 @@ function homeView() {
     ${typing.homeCard()}
     ${caCard()}
     ${exam()?.id === 'mpscb' ? patCard() : ''}
+    ${trCard()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
@@ -1695,13 +1697,55 @@ function examsView() {
   ${tabbar()}`;
 }
 
+// ---------- युक्त्या व स्मरणतंत्रे (प्रीमियम) ----------
+let trCat = 'paper';
+function trDone() { try { return new Set(JSON.parse(localStorage.getItem('sarav-tricks-done') || '[]')); } catch { return new Set(); } }
+function trCard() {
+  return `<button class="mock-strip tr-strip" data-act="tr-open"><span class="ex-ico">🧠</span><span class="grow"><b>युक्त्या व स्मरणतंत्रे <em class="tr-pill">प्रीमियम</em></b><small>${mr(TRICK_COUNT)} युक्त्या • लक्षात ठेवण्याच्या ट्रिक्स, गणित शॉर्टकट, पेपरचे सापळे</small></span><span class="arrow">›</span></button>`;
+}
+const TR_KIND = { 'स्मरण': ['🧠', 'k-mem'], 'शॉर्टकट': ['⚡', 'k-sc'], 'पेपर': ['🎯', 'k-pp'], 'सापळा': ['⚠️', 'k-trap'], 'आकडे': ['📊', 'k-data'] };
+function trView() {
+  const done = trDone();
+  const cat = TRICKS.find((c) => c.id === trCat) || TRICKS[0];
+  const locked = !premiumOk();
+  const FREE = 2;
+  const nDone = TRICKS.reduce((a, c) => a + c.items.filter((_, i) => done.has(`${c.id}:${i}`)).length, 0);
+  const item = (x, i) => {
+    const key = `${cat.id}:${i}`; const [ic, cls] = TR_KIND[x.k] || ['💡', ''];
+    if (locked && i >= FREE) return `<section class="tr-card tr-locked"><div class="tr-h"><span class="tr-k ${cls}">${ic} ${esc(x.k === 'आकडे' ? 'विश्लेषणातून' : x.k)}</span>${x.hot ? '<span class="tr-hot">🔥 वारंवार येते</span>' : ''}</div><b class="tr-t">${esc(x.t)}</b><div class="tr-m tr-blur">${esc(x.m)}</div><small class="tr-lk">🔒 प्रीमियम</small></section>`;
+    return `<section class="tr-card ${done.has(key) ? 'is-done' : ''}">
+      <div class="tr-h"><span class="tr-k ${cls}">${ic} ${esc(x.k === 'आकडे' ? 'विश्लेषणातून' : x.k)}</span>${x.hot ? '<span class="tr-hot">🔥 वारंवार येते</span>' : ''}</div>
+      <b class="tr-t">${esc(x.t)}</b>
+      <div class="tr-m">${esc(x.m)}</div>
+      ${x.d?.length ? `<ul class="tr-d">${x.d.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+      <button class="tr-done" data-act="tr-done" data-k="${key}">${done.has(key) ? '✅ लक्षात ठेवले' : '○ लक्षात ठेवले म्हणून खूण करा'}</button>
+    </section>`;
+  };
+  return `<header class="top slim"><button class="icon-btn" data-act="back">‹</button><h1>🧠 युक्त्या व स्मरणतंत्रे</h1></header>
+  <main class="wrap tr-wrap">
+    <section class="tr-hero">
+      <span class="tr-pill">★ प्रीमियम</span>
+      <b>MPSC चा अभ्यास कमी वेळात पक्का</b>
+      <p>${mr(TRICK_COUNT)} युक्त्या — ६,२००+ मागील प्रश्नांच्या विश्लेषणातून व वारंवार येणाऱ्या घटकांवरून तयार केलेल्या.</p>
+      <div class="tr-prog"><i style="width:${Math.round((nDone / TRICK_COUNT) * 100)}%"></i></div>
+      <small>${mr(nDone)} / ${mr(TRICK_COUNT)} लक्षात ठेवल्या</small>
+    </section>
+    <div class="tr-chips" role="tablist">${TRICKS.map((c) => `<button role="tab" class="${c.id === cat.id ? 'on' : ''}" data-act="tr-cat" data-c="${c.id}">${c.ic} ${esc(c.t)}</button>`).join('')}</div>
+    <h3 class="tr-sec">${cat.ic} ${esc(cat.t)} <small>${esc(cat.sub)} • ${mr(cat.items.length)} युक्त्या</small></h3>
+    <div class="tr-legend"><span class="tr-k k-mem">🧠 स्मरण</span><span class="tr-k k-sc">⚡ शॉर्टकट</span><span class="tr-k k-pp">🎯 पेपर</span><span class="tr-k k-trap">⚠️ सापळा</span><span class="tr-k k-data">📊 विश्लेषणातून</span></div>
+    ${cat.items.map(item).join('')}
+    ${locked ? `<section class="pp-lock"><b>🔒 सर्व ${mr(TRICK_COUNT)} युक्त्या प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विभागातील पहिल्या ${mr(FREE)} युक्त्या मोफत. उरलेल्या सर्व युक्त्या, शॉर्टकट व पेपरचे सापळे प्रीमियममध्ये.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>` : ''}
+    <p class="pp-note tr-foot">"विश्लेषणातून" युक्त्या मागील पेपरच्या आकडेवारीवर आधारित आहेत — त्या फक्त शंका असताना वापरा; खात्रीचे ज्ञान नेहमी पहिले.</p>
+  </main>`;
+}
+
 let booted = false;
 function render(keepAnim = false) {
   if (!booted) return;
   if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
-    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView,
+    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView, tricks: trView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
@@ -1770,6 +1814,9 @@ document.addEventListener('click', async (e) => {
     case 'pat-open': if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
     case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
+    case 'tr-open': trCat = el.dataset.c || trCat; go('tricks'); window.scrollTo(0, 0); return;
+    case 'tr-cat': trCat = el.dataset.c; render(); document.querySelector('.tr-chips button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
+    case 'tr-done': { const d = trDone(); const k = el.dataset.k; if (d.has(k)) d.delete(k); else d.add(k); try { localStorage.setItem('sarav-tricks-done', JSON.stringify([...d])); } catch {} render(); return; }
     case 'pat-tab': patTab = el.dataset.k; if (patTab === 'pattern' && !patData) await loadPat(); render(); window.scrollTo(0, 0); return;
     case 'ca-open': if (!caData) await loadCa(); go('ca'); window.scrollTo(0, 0); return;
     case 'ca-month': caMonth = el.dataset.v; caCat = 'all'; render(); return;
