@@ -1231,3 +1231,94 @@ html.noads body.has-banner::after { display: none; }
 .tr-lk { display: inline-block; margin-top: 8px; font-weight: 800; color: #B85E0E; }
 .tr-foot { margin-top: 4px; }
 .ver-foot { user-select: none; -webkit-user-select: none; cursor: default; }
+
+/* ---------- नकाशा खेळ ---------- */
+.mg-strip { background: linear-gradient(135deg, #1E2A5A, #2F6FD0); }
+.mg-strip small { color: #DCE8FF; }
+.mg-new { background: #F5A623; color: #1E2A5A; }
+.mg-hero { display: flex; gap: 10px; align-items: center; background: linear-gradient(135deg, #1E2A5A 0%, #2F5FB8 70%, #2F8FD0 130%); color: #fff; border-radius: 22px; padding: 18px 16px; margin: 6px 0 12px; box-shadow: 0 8px 24px rgba(30, 42, 90, .18); }
+.mg-hero .tr-pill { margin: 0 0 8px; background: #F5A623; color: #1E2A5A; }
+.mg-hero b { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+.mg-hero p { margin: 0; font-size: .85rem; color: #DCE3FA; line-height: 1.5; }
+.mg-hero-ic { width: 64px; flex: 0 0 64px; }
+.mg-study, .mg-mode { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1px solid #ece3d3; border-radius: 18px; padding: 12px 14px; margin: 0 0 10px; color: #1E2A5A; box-shadow: 0 2px 8px rgba(30, 42, 90, .05); }
+.mg-study { background: linear-gradient(135deg, #FFF6EA, #fff); border-color: #F3D2A8; }
+.mg-study > span:first-child { font-size: 1.6rem; }
+.mg-study small, .mg-mode small { display: block; color: #667; font-size: .8rem; line-height: 1.35; margin-top: 2px; }
+.mg-mi { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; background: #EEF3FF; display: grid; place-items: center; font-size: 1.4rem; }
+.mg-mode.lk { opacity: .78; }
+.mg-mode.lk .mg-mi { filter: grayscale(.5); }
+.mg-go { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: #E8731A; color: #fff; display: grid; place-items: center; font-size: .85rem; }
+.mg-mode.lk .mg-go { background: #F1ECE3; }
+.mg-hot { font-style: normal; font-size: .8rem; }
+.mg-best { display: block; font-style: normal; font-size: .74rem; color: #B5651D; font-weight: 700; margin-top: 3px; }
+.mg-top { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #1E2A5A; margin: 4px 0 8px; font-size: .9rem; }
+.mg-bar { flex: 1; height: 8px; background: #EEE6D8; border-radius: 6px; overflow: hidden; }
+.mg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #E8731A, #F5A623); transition: width .3s; }
+.mg-streak { font-style: normal; background: #FFE9D2; color: #C2570C; border-radius: 10px; padding: 1px 7px; font-size: .8rem; }
+.mg-ask { font-size: 1.02rem; color: #1E2A5A; margin: 0 0 8px; line-height: 1.45; }
+.mg-ask b { color: #E8731A; font-size: 1.12rem; }
+.mg-ask small { display: block; color: #778; font-size: .78rem; }
+.mg-cat { font-style: normal; background: #EEF3FF; color: #2F5FB8; border-radius: 8px; padding: 1px 8px; font-size: .78rem; margin-right: 4px; }
+.mg-card { background: linear-gradient(180deg, #F3F8FF, #FFFFFF); border: 1px solid #E1E8F5; border-radius: 20px; padding: 6px; box-shadow: 0 4px 14px rgba(30, 42, 90, .06); }
+.mg-map { display: block; width: 100%; height: auto; max-height: 62vh; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.mg-r { fill: #FFF1E2; stroke: #D79B5F; stroke-width: 1.4; stroke-linejoin: round; transition: fill .2s; }
+.mg-map.tap .mg-r { cursor: pointer; }
+.mg-map.tap .mg-r:active { fill: #FFD9B3; }
+.mg-r.hl, .mg-dot.hl { fill: #E8731A; }
+.mg-r.ok, .mg-dot.ok { fill: #4CBB6C; }
+.mg-r.bad, .mg-dot.bad { fill: #EF5B5F; }
+.mg-r.nb { fill: #FFD8A8; }
+.mg-dot { fill: #FFE2C4; stroke: #C77A33; stroke-width: 2; stroke-dasharray: 4 3; }
+.mg-rv { fill: none; stroke: #4A90E2; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mg-rv.dim { stroke: #A9CBF2; stroke-width: 1.6; }
+.mg-rv.on { stroke: #1D63C9; stroke-width: 4; }
+.mg-rvhit { fill: none; stroke: transparent; stroke-width: 18; cursor: pointer; }
+.mg-flow { fill: none; stroke: #0B4FB3; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: mgFlow 2.6s ease-in-out forwards; filter: drop-shadow(0 0 3px rgba(29, 99, 201, .45)); }
+@keyframes mgFlow { to { stroke-dashoffset: 0; } }
+.mg-lbl { font: 700 30px Mukta, sans-serif; text-anchor: middle; fill: #1E2A5A; paint-order: stroke; stroke: #fff; stroke-width: 7px; pointer-events: none; }
+.mg-lbl.ok { fill: #17733A; font-size: 36px; }
+.mg-lbl.bad { fill: #B4232A; font-size: 32px; }
+.mg-lbl.hl { fill: #9A3F05; font-size: 36px; }
+.mg-lbl.sm { font-size: 24px; font-weight: 600; stroke-width: 6px; }
+.mg-map[data-map="india"] .mg-lbl { font-size: 34px; }
+.mg-map[data-map="india"] .mg-lbl.sm { font-size: 26px; }
+.mg-pin path { fill: #E5484D; stroke: #fff; stroke-width: 2.5; }
+.mg-pinring { fill: rgba(229, 72, 77, .14); stroke: #E5484D; stroke-width: 2; animation: mgPulse 1.4s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes mgPulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.mg-tapdot { fill: #1E2A5A; stroke: #fff; stroke-width: 3; }
+.mg-pinline { stroke: #1E2A5A; stroke-width: 2.5; stroke-dasharray: 7 6; }
+.mg-pl { fill: #E8731A; stroke: #fff; stroke-width: 3; cursor: pointer; }
+.mg-pl.on { fill: #E5484D; }
+.mg-fb { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; font-weight: 700; font-size: .95rem; animation: mgIn .25s ease-out; }
+.mg-fb small { display: block; font-weight: 500; font-size: .84rem; margin-top: 4px; color: #445; line-height: 1.45; }
+.mg-fb.ok { background: #E8F7EC; color: #17733A; border: 1px solid #BFE6CB; }
+.mg-fb.bad { background: #FFF0EE; color: #B4232A; border: 1px solid #F6C9C4; }
+@keyframes mgIn { from { transform: translateY(6px); opacity: 0; } }
+.mg-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.mg-opt { background: #fff; border: 1.5px solid #E6DCCB; border-radius: 14px; padding: 12px 8px; font-weight: 700; font-size: .95rem; color: #1E2A5A; min-height: 50px; }
+.mg-opt:active { background: #FFF3E5; }
+.mg-opt.ok { background: #4CBB6C; border-color: #4CBB6C; color: #fff; }
+.mg-opt.bad { background: #EF5B5F; border-color: #EF5B5F; color: #fff; }
+.mg-opt:disabled:not(.ok):not(.bad) { opacity: .55; }
+.mg-next { display: block; width: 100%; margin-top: 12px; }
+.mg-hint { text-align: center; color: #889; font-size: .78rem; margin: 8px 0 0; }
+.mg-res { text-align: center; background: linear-gradient(160deg, #1E2A5A, #2F5FB8); color: #fff; border-radius: 24px; padding: 20px 16px 16px; margin: 8px 0 12px; }
+.mg-stars span { font-size: 2.2rem; color: #ffffff33; margin: 0 2px; }
+.mg-stars span.on { color: #FFC83D; text-shadow: 0 2px 10px rgba(255, 200, 61, .5); }
+.mg-big { display: block; font-size: 3rem; line-height: 1.1; }
+.mg-res > small { color: #CFDBFA; }
+.mg-nb, .mg-pb { display: inline-block; font-style: normal; margin-top: 6px; background: #F5A623; color: #1E2A5A; border-radius: 12px; padding: 2px 10px; font-weight: 800; font-size: .85rem; }
+.mg-pb { background: #ffffff22; color: #fff; font-weight: 600; }
+.mg-stats { display: flex; justify-content: space-around; margin-top: 14px; background: #ffffff14; border-radius: 16px; padding: 10px 4px; }
+.mg-stats span { font-size: .78rem; color: #CFDBFA; }
+.mg-stats b { display: block; font-size: 1.15rem; color: #fff; }
+.mg-miss p { margin: 6px 0 0; color: #445; line-height: 1.6; font-size: .9rem; }
+.mg-resbtn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.mg-seg { display: flex; background: #F1ECE3; border-radius: 14px; padding: 4px; margin: 4px 0 10px; }
+.mg-seg button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 10px; font-weight: 700; color: #667; }
+.mg-seg button.on { background: #fff; color: #E8731A; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
+.mg-info { background: #fff; border: 1px solid #ece3d3; border-radius: 16px; padding: 12px 14px; margin-top: 10px; min-height: 64px; }
+.mg-info b { color: #1E2A5A; font-size: 1.05rem; }
+.mg-info small { color: #889; margin-left: 6px; }
+.mg-info p { margin: 6px 0 0; color: #445; font-size: .88rem; line-height: 1.5; }
