@@ -1729,3 +1729,5 @@ body.tabs.has-banner::after { bottom: calc(var(--tab-h) + var(--safe-b)); border
 .subject .ico { background: color-mix(in srgb, var(--c) 13%, white); }
 .hhero { padding-bottom: 62px; } .hh-cd { bottom: -52px; } .hh-main { padding-top: 64px; }
 .explain.no .ex-head .ic { color: var(--red); }
+/* टॅब-पट्टी असलेल्या प्रत्येक पानाखाली जागा — शेवटचा भाग जाहिरात/टॅबखाली लपू नये */
+body.tabs #app { padding-bottom: calc(var(--tab-h) + var(--ad-h) + var(--safe-b) + 20px); }
