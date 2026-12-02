@@ -9,6 +9,9 @@ let AdMob = null;
 let ready = false;
 let bannerShown = false;
 let bannerWanted = false;
+// टॅब-पट्टी असलेल्या पानांवर जाहिरात टॅब-पट्टीच्या वर (चुकून टॅप टाळण्यासाठी)
+const TAB_H = 64;
+let bannerMargin = 0;
 let lastInterstitial = 0;
 const log = {};
 const note = (k, v) => { log[k] = v; };
@@ -70,18 +73,32 @@ export async function showBanner() {
       await AdMob.resumeBanner();
     } else {
       const { BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
+      const usedMargin = bannerMargin;
       await AdMob.showBanner({
         adId: ADS.BANNER,
         adSize: BannerAdSize.ADAPTIVE_BANNER,
         position: BannerAdPosition.BOTTOM_CENTER,
-        margin: 0,
+        margin: usedMargin,
         isTesting: ADS.TESTING,
       });
       bannerShown = true;
+      // दाखवत असताना पान बदलले (टॅब-पट्टी आली/गेली) तर नवीन जागी पुन्हा
+      if (usedMargin !== bannerMargin) { try { await AdMob.removeBanner(); } catch (_) {} bannerShown = false; if (bannerWanted) showBanner(); }
     }
   } catch (err) {
     console.warn('banner failed', err);
     note('banner', 'नाही: ' + errText(err));
+  }
+}
+
+export async function setAdAboveTabs(on) {
+  const m = on ? TAB_H : 0;
+  if (m === bannerMargin) return;
+  bannerMargin = m;
+  if (native && ready && bannerShown) {
+    try { await AdMob.removeBanner(); } catch (_) { /* ignore */ }
+    bannerShown = false;
+    if (bannerWanted) showBanner();
   }
 }
 

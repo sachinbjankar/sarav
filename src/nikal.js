@@ -1,4 +1,5 @@
 // ---------- 🏆 निकालापूर्वी निकाल ----------
+import { ic } from './icons.js';
 // परीक्षेनंतर विद्यार्थी आपल्या प्रश्नपत्रिकेवर दिलेली उत्तरे (OMR सारखी) भरतात →
 // उत्तरतालिकेनुसार गुण (ऋण गुणांसह) → सर्व सराव वापरकर्त्यांमधील रँक व टक्केवारी.
 // नवीन परीक्षा जोडणे: content/nikal_build.py
@@ -84,7 +85,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     }
     setTimeout(tick, 0);
     return `<button class="nikal-card" data-act="tab" data-v="nikal">
-      <span class="nk-trophy">🏆</span>
+      <span class="nk-trophy">${ic('trophy')}</span>
       <span class="grow"><b>निकालापूर्वी निकाल</b><small>${sub}</small></span>${right}</button>`;
   }
 
@@ -115,7 +116,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const sample = index.find((x) => x.sample);
     setTimeout(tick, 0);
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🏆 निकालापूर्वी निकाल</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>निकालापूर्वी निकाल</h1></header>
     <main class="wrap">
       <section class="nk-hero">
         <b>परीक्षा दिली? निकालाची वाट कशाला पाहायची!</b>
@@ -218,7 +219,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
       </div>`;
     }).join('');
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>उत्तरे भरा</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>उत्तरे भरा</h1></header>
     <main class="wrap nk-wrap">
       <section class="nk-head">
         <b>${esc(meta.title)}</b>
@@ -339,7 +340,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const today = new Date();
     return `
     <header class="nr-head">
-      <div class="nr-head-row"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
+      <div class="nr-head-row"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
       <p class="nr-head-kick">निकालापूर्वी निकाल</p>
       <h2>${esc(meta.title)}</h2>
       <p class="nr-who">${info.name ? esc(info.name) + ' • ' : ''}${info.seat ? 'बैठक क्र. ' + esc(info.seat) + ' • ' : ''}संच ${esc(cur.series)}</p>

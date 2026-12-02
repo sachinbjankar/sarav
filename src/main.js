@@ -14,7 +14,8 @@ import { createPrep } from './prep.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
-import { initAds, showBanner, hideBanner, maybeInterstitial, showRewarded } from './ads.js';
+import { ic, sic } from './icons.js';
+import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, showRewarded } from './ads.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
 import { TRICKS, TRICK_COUNT } from './tricks.js';
@@ -77,7 +78,7 @@ const exam = () => examById[store.get().exam] || EXAMS[0];
 const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(), diagCard: () => {
   const d = diagLast(); const names = diagSubjects(exam()).map((x) => subj[x].name);
   const weak = d ? d.rows.filter(([, r, n]) => r / n < 0.7).slice(0, 2).map(([x]) => subj[x]?.name).filter(Boolean) : [];
-  return `<button class="diag-card" data-act="start" data-mode="diag"><span class="dc-ic">🎯</span><span class="grow"><b>कमकुवत विषय शोध चाचणी</b>
+  return `<button class="diag-card" data-act="start" data-mode="diag"><span class="dc-ic">${ic('target')}</span><span class="grow"><b>कमकुवत विषय शोध चाचणी</b>
     <small>३० प्रश्न • ${mr(names.length)} विषयांतून प्रत्येकी ${mr(Math.floor(30 / Math.max(1, names.length)))}${30 % Math.max(1, names.length) ? '–' + mr(Math.ceil(30 / names.length)) : ''} • ३० मिनिटे</small>
     <small class="dc-last">${d ? `मागील चाचणी: ${mr(d.score)}/३०${weak.length ? ` • कमकुवत: ${esc(weak.join(', '))}` : ' • सर्व विषय चांगले'}` : esc(names.join(' • '))}</small></span><span class="arrow">›</span></button>`;
 }, sylSection: () => {
@@ -277,9 +278,9 @@ function diagScores() {
 }
 function diagBox() {
   const rows = diagScores();
-  return `<section class="diag-res"><h3>📊 विषयनिहाय निकाल</h3>
+  return `<section class="diag-res"><h3>${ic('chart', 'il')} विषयनिहाय निकाल</h3>
     ${rows.map((x, i) => { const s = subj[x.sid]; const p = Math.round((x.r / x.n) * 100); const c = p < 50 ? '#C8322B' : p < 70 ? '#E9731B' : '#1F8A4C';
-      return `<button class="diag-row ${i < 2 && p < 70 ? 'weak' : ''}" data-act="path" data-sid="${x.sid}"><span class="dr-n">${s.icon} ${esc(s.name)}</span><i class="pw-bar"><i style="width:${p}%;background:${c}"></i></i><b>${mr(x.r)}/${mr(x.n)}</b></button>`; }).join('')}
+      return `<button class="diag-row ${i < 2 && p < 70 ? 'weak' : ''}" data-act="path" data-sid="${x.sid}"><span class="dr-n">${sic(s.id, 'il')} ${esc(s.name)}</span><i class="pw-bar"><i style="width:${p}%;background:${c}"></i></i><b>${mr(x.r)}/${mr(x.n)}</b></button>`; }).join('')}
     <p class="muted small">${rows.filter((x) => x.r / x.n < 0.7).length ? `सर्वात कमकुवत: <b>${rows.filter((x) => x.r / x.n < 0.7).slice(0, 2).map((x) => esc(subj[x.sid].name)).join(', ')}</b> — विषयावर टॅप करून थेट सराव सुरू करा.` : 'सर्व विषयांत ७०% पेक्षा जास्त — छान! कठीण स्तरांचा सराव करा.'}</p></section>`;
 }
 function saveDiag() {
@@ -588,7 +589,7 @@ async function back() {
 // ---------- 📝 परीक्षा मोड / 💡 स्पष्टीकरण मोड ----------
 let pyqLang = (() => { try { return localStorage.getItem('sarav.pyqlang') || 'mr'; } catch (_) { return 'mr'; } })();
 const chooseMode = (title, examLines, langs) => openModal(`
-  <h3 class="mode-title">${title}</h3>
+  <h3 class="mode-title">${mrT(title)}</h3>
   ${langs ? `<p class="muted small mode-sub">प्रश्नपत्रिकेची भाषा</p>
   <div class="seg mode-lang">
     <button class="${pyqLang === 'mr' ? 'on' : ''}" data-act="pyq-lang" data-v="mr">मराठी</button>
@@ -596,12 +597,12 @@ const chooseMode = (title, examLines, langs) => openModal(`
   </div>` : ''}
   <p class="muted small mode-sub">पेपर कसा सोडवायचा?</p>
   <button class="mode-card" data-act="modal-pick" data-v="exam">
-    <span class="mode-ico">📝</span><span class="grow"><b>परीक्षा मोड</b><small>${examLines}</small></span>
+    <span class="mode-ico">${ic('pen')}</span><span class="grow"><b>परीक्षा मोड</b><small>${examLines}</small></span>
   </button>
   <button class="mode-card learn" data-act="modal-pick" data-v="learn">
-    <span class="mode-ico">💡</span><span class="grow"><b>स्पष्टीकरण मोड</b><small>वेळेचे बंधन नाही • उत्तर दिल्यावर लगेच बरोबर/चूक • योग्य उत्तर का, पार्श्वभूमी व इतर पर्यायांची माहिती</small></span>
+    <span class="mode-ico lm">${ic('bulb')}</span><span class="grow"><b>स्पष्टीकरण मोड</b><small>वेळेचे बंधन नाही • उत्तर दिल्यावर लगेच बरोबर/चूक • योग्य उत्तर का, पार्श्वभूमी व इतर पर्यायांची माहिती</small></span>
   </button>
-  <div class="modal-btns"><button class="btn ghost" data-act="modal-no">नंतर</button></div>`);
+  <div class="modal-btns"><button class="btn link" data-act="modal-no">नंतर</button></div>`);
 
 // सविस्तर स्पष्टीकरण: q.x = { why, bg, o: [पर्याय १..४ बद्दल टीप] } (पर्यायांचा मूळ क्रम); नसल्यास q.e
 function explainHtml(q, opts, correct, choice) {
@@ -609,9 +610,9 @@ function explainHtml(q, opts, correct, choice) {
   if (!x) return `<p>${esc(q.e)}</p>`;
   const ord = q.oi || opts.map((_, k) => k); // दाखवलेल्या पर्यायांचा मूळ क्रमांक
   return `
-    ${x.why ? `<div class="xp-sec"><b>✅ योग्य उत्तर: (${LETTERS[correct]}) ${esc(opts[correct])}</b><p>${esc(x.why)}</p></div>` : `<p>${esc(q.e)}</p>`}
-    ${x.bg ? `<div class="xp-sec"><b>📚 पार्श्वभूमी</b><p>${esc(x.bg)}</p></div>` : ''}
-    ${x.o && opts.some((o, k) => k !== correct && x.o[ord[k]]) ? `<div class="xp-sec"><b>🔍 इतर पर्याय</b><ul class="xp-opts">${opts.map((o, k) => (k === correct || !x.o[ord[k]]) ? '' : `<li class="${k === choice ? 'mine' : ''}"><span>${LETTERS[k]}</span><div><i>${esc(o)}</i>${k === choice ? ' <em>(तुमचे उत्तर)</em>' : ''}<br>${esc(x.o[ord[k]])}</div></li>`).join('')}</ul></div>` : ''}`;
+    ${x.why ? `<div class="xp-sec"><b>${ic('ok', 'il ok')} योग्य उत्तर: (${LETTERS[correct]}) ${esc(opts[correct])}</b><p>${esc(x.why)}</p></div>` : `<p>${esc(q.e)}</p>`}
+    ${x.bg ? `<div class="xp-sec"><b>${ic('book', 'il')} पार्श्वभूमी</b><p>${esc(x.bg)}</p></div>` : ''}
+    ${x.o && opts.some((o, k) => k !== correct && x.o[ord[k]]) ? `<div class="xp-sec"><b>${ic('list', 'il')} इतर पर्याय</b><ul class="xp-opts">${opts.map((o, k) => (k === correct || !x.o[ord[k]]) ? '' : `<li class="${k === choice ? 'mine' : ''}"><span>${LETTERS[k]}</span><div><i>${esc(o)}</i>${k === choice ? ' <em>(तुमचे उत्तर)</em>' : ''}<br>${esc(x.o[ord[k]])}</div></li>`).join('')}</ul></div>` : ''}`;
 }
 
 // ---------- संवाद / सूचना ----------
@@ -642,10 +643,10 @@ function toast(msg) {
 function tabbar() {
   const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
-    `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}"><span>${icon}</span>${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
+    `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
-  return `<nav class="tabbar tabbar5">${tab('home', '🏠', 'आज')}${tab('prac', '📚', 'सराव')}${tab('pyq', '📜', 'पेपर')}${tab('exams', '📅', 'परीक्षा', dot)}${tab('me', '👤', 'मी')}</nav>`;
+  return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
 function subjectStats(sid) {
@@ -675,32 +676,34 @@ function pickView() {
     <p class="muted">प्रत्येक परीक्षेचे विषय, आजची प्रश्नमंजुषा व रँकिंग वेगळे आहे. नंतर कधीही बदलता येईल. (परीक्षेचे स्वरूप अधिकृत जाहिरातीनुसार बदलू शकते.)</p>
     ${EXAMS.map((e) => `
       <button class="exam-card ${store.get().exam === e.id ? 'on' : ''}" style="--c:${e.color}" data-act="pick-exam" data-id="${e.id}">
-        <span class="ico">${e.icon}</span>
+        <span class="ico">${sic(e.id)}</span>
         <span class="grow"><b>${e.name}</b><small>${e.full}</small>
           <em>${e.subjects.map((s) => subj[s].name).join(' • ')}</em>
-          <em class="pat">📝 ${e.pattern}</em></span>
+          <em class="pat">${ic('pen', 'il')} ${e.pattern}</em></span>
         <span class="arrow">›</span>
       </button>`).join('')}
   </main>`;
 }
 
+// टॅबचे एकसारखे शीर्षक — लोगो + नाव + परीक्षा
+const tabHead = (title, chip = true) => `<header class="top slim th"><div class="logo sm">स</div><h1>${title}</h1>${chip ? examChip() : ''}</header>`;
 function examChip() {
   const e = exam();
-  return `<button class="exam-chip" data-act="tab" data-v="pick">${e.icon} ${e.name} <span>▾</span></button>`;
+  return `<button class="exam-chip" data-act="tab" data-v="pick">${sic(e.id, 'sm')}<span class="ec-t">${e.short || e.name}</span><span>▾</span></button>`;
 }
 
 // स्वागत स्लाइडमधील प्रेरणादायी ओळ — रोज बदलते
 const GREET_LINES = [
-  'स्वप्न मोठं, <em>सराव रोजचा</em> 💪',
-  'आजचा प्रयत्न, <em>उद्याचं पद</em> 🎯',
-  'थोडं थोडं रोज — <em>यश नक्की</em> ✨',
-  'मेहनतीला <em>पर्याय नाही</em> 🔥',
-  '<em>एक प्रश्न अधिक</em>, एक पाऊल पुढे 🚀',
-  'हार मानू नका — <em>यश जवळ आहे</em> 🏅',
-  'आज जे शिकाल, <em>तेच परीक्षेत येईल</em> 📖',
-  'सातत्य हीच <em>खरी ताकद</em> 💯',
-  'तुमची जिद्द, <em>तुमचं यश</em> 🌟',
-  'आजची तयारी, <em>उद्याची निवड</em> 🏆',
+  'स्वप्न मोठं, <em>सराव रोजचा</em>',
+  'आजचा प्रयत्न, <em>उद्याचं पद</em>',
+  'थोडं थोडं रोज — <em>यश नक्की</em>',
+  'मेहनतीला <em>पर्याय नाही</em>',
+  '<em>एक प्रश्न अधिक</em>, एक पाऊल पुढे',
+  'हार मानू नका — <em>यश जवळ आहे</em>',
+  'आज जे शिकाल, <em>तेच परीक्षेत येईल</em>',
+  'सातत्य हीच <em>खरी ताकद</em>',
+  'तुमची जिद्द, <em>तुमचं यश</em>',
+  'आजची तयारी, <em>उद्याची निवड</em>',
 ];
 const greetLine = () => { const t = new Date(); return GREET_LINES[(t.getFullYear() * 400 + t.getMonth() * 31 + t.getDate()) % GREET_LINES.length]; };
 
@@ -719,12 +722,12 @@ function homeView() {
   <header class="hhero">
     <div class="hh-row">
       <div class="logo">स</div><b class="hh-name">${APP.name}</b>${examChip()}
-      <span class="grow"></span><div class="streak" title="सलग दिवस">🔥 ${mr(store.streak())}</div>
+      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
     </div>
     <div class="hh-slides" id="hh-slides">
       <div class="hh-slide hh-greet">
         <div class="grow">
-          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास! ✅' : greetLine()}</h1>
+          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास!' : greetLine()}</h1>
           <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
         </div>
         <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
@@ -734,7 +737,7 @@ function homeView() {
         const t = patData?.tracks?.find((x) => x.id === 'grb-pre');
         const top = t ? t.subj.slice(0, 3).map((x) => `${({ M: 'गणित', E: 'अर्थव्यवस्था', C: 'चालू घडामोडी', P: 'राज्यघटना', S: 'विज्ञान', H: 'इतिहास', G: 'भूगोल' })[x.c] || esc(x.t)} ~${mr(x.q)}`).join(' • ') : 'गणित • अर्थव्यवस्था • चालू घडामोडी';
         return `<div class="hh-slide hh-info hh-pat">
-          <span class="hs-tag prem">🔮 नवीन • पुढच्या परीक्षेचा अंदाज</span>
+          <span class="hs-tag prem">${ic('scope', 'il')} नवीन • पुढच्या परीक्षेचा अंदाज</span>
           <b>पुढच्या पेपरमध्ये कोणत्या विषयाचे किती प्रश्न?</b>
           <p>${top} … १,५००+ खऱ्या प्रश्नांच्या अभ्यासावरून</p>
           <button class="hs-btn" data-act="pat-open" data-k="pattern">अंदाज पाहा ›</button>
@@ -744,9 +747,9 @@ function homeView() {
         const all = noticesFor(e.id); const up = all.upcoming.filter((x) => x.id !== n?.id);
         const imp = up.find((x) => x.kind === 'deadline' && x.left >= 0) || up.find((x) => x.left !== null && x.left >= 0 && x.left <= 14) || up[0] || all.tba[0] || n;
         return `<div class="hh-slide hh-info">
-          <span class="hs-tag hot">📢 महत्त्वाची सूचना</span>
+          <span class="hs-tag hot">${ic('mega', 'il')} महत्त्वाची सूचना</span>
           <b>${imp ? esc(imp.title) : 'परीक्षा व सूचना'}</b>
-          <p>${imp ? `${imp.date ? `🗓️ ${isoMr(imp.date)}${imp.left !== null && imp.left >= 0 ? ` • <em>${leftMr(imp.left)}</em>` : ''}` : 'तारीख लवकरच जाहीर होईल'}` : 'आगामी परीक्षा, तारखा व बदल एकाच ठिकाणी'}</p>
+          <p>${imp ? `${imp.date ? `${ic('cal', 'il')} ${isoMr(imp.date)}${imp.left !== null && imp.left >= 0 ? ` • <em>${leftMr(imp.left)}</em>` : ''}` : 'तारीख लवकरच जाहीर होईल'}` : 'आगामी परीक्षा, तारखा व बदल एकाच ठिकाणी'}</p>
           <button class="hs-btn" data-act="ex-open" data-v="notice">सर्व सूचना पाहा ›</button>
         </div>`;
       })()}
@@ -754,17 +757,17 @@ function homeView() {
         const mine = pyqFor(e.id).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
         const p0 = mine[0];
         return `<div class="hh-slide hh-info">
-          <span class="hs-tag new">✨ अ‍ॅपमध्ये नवीन</span>
+          <span class="hs-tag new">${ic('sparkle', 'il')} अ‍ॅपमध्ये नवीन</span>
           <b>${p0 ? esc(p0.short || p0.title) : 'मागील प्रश्नपत्रिका'}</b>
-          <p>${mine.length ? `${esc(e.short || e.name)} साठी ${mr(mine.length)} खरे पेपर • परीक्षा मोड व 💡 स्पष्टीकरण मोड` : 'नवीन पेपर नियमितपणे जोडले जात आहेत'}</p>
+          <p>${mine.length ? `${esc(e.short || e.name)} साठी ${mr(mine.length)} खरे पेपर • परीक्षा मोड व स्पष्टीकरण मोड` : 'नवीन पेपर नियमितपणे जोडले जात आहेत'}</p>
           <button class="hs-btn" data-act="tab" data-v="pyq">पेपर सोडवा ›</button>
         </div>`;
       })()}
       <div class="hh-slide hh-info">
-        <span class="hs-tag">💡 आजचा विचार</span>
+        <span class="hs-tag">${ic('bulb', 'il')} आजचा विचार</span>
         <b>${esc(motto())}</b>
         <p>रोजच्या प्रश्नांसाठी व प्रेरणेसाठी Instagram वर फॉलो करा</p>
-        <a class="hs-btn" href="https://instagram.com/sarav.mpsc.police" target="_blank" rel="noopener">📲 @sarav.mpsc.police</a>
+        <a class="hs-btn" href="https://instagram.com/sarav.mpsc.police" target="_blank" rel="noopener">${ic('phone', 'il')} @sarav.mpsc.police</a>
       </div>
     </div>
     <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i>${e.id === 'mpscb' ? '<i></i>' : ''}</div>
@@ -788,16 +791,16 @@ function homeView() {
   <main class="wrap hh-main">
     <h3 class="sec hh-sec">सरावचे ४ स्तंभ <small>एका टॅपवर</small></h3>
     <section class="pillars">
-      <button class="pl p1" data-act="tab" data-v="nikal"><span class="pl-tag">${live ? '🔴 LIVE' : 'परीक्षेनंतर'}</span><span class="pl-ic">🏆</span><span class="pl-n">१</span><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></button>
-      <button class="pl p2" data-act="tab" data-v="pyq"><span class="pl-tag">खरे पेपर</span><span class="pl-ic">📜</span><span class="pl-n">२</span><b>मागील प्रश्नपत्रिका</b><small>खरे पेपर • स्पष्टीकरणासह</small></button>
-      <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">🎯</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार स्तर • चुकलेले पुन्हा</small></button>
-      <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">📋</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
+      <button class="pl p1" data-act="tab" data-v="nikal"><span class="pl-tag">${live ? '● LIVE' : 'परीक्षेनंतर'}</span><span class="pl-ic">${ic('trophy')}</span><span class="pl-n">१</span><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></button>
+      <button class="pl p2" data-act="tab" data-v="pyq"><span class="pl-tag">खरे पेपर</span><span class="pl-ic">${ic('scroll')}</span><span class="pl-n">२</span><b>मागील प्रश्नपत्रिका</b><small>खरे पेपर • स्पष्टीकरणासह</small></button>
+      <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">${ic('target')}</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार स्तर • चुकलेले पुन्हा</small></button>
+      <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">${ic('clip')}</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
     </section>
     ${prep.homeCard(st, store.testsFor(e.id))}
     ${premiumBlock()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
-      <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
+      <span class="js-ic">${ic('trophy')}</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
     </button>`}
     <p class="foot">नवीन प्रश्न नियमितपणे जोडले जातील.</p>
   </main>
@@ -827,23 +830,21 @@ function pracView() {
   const wrongN = wrongQuestions(e).length;
   const savedN = (store.get().saved || []).length;
   return `
-  <header class="top slim prac-top"><h1>📚 सराव</h1>${examChip()}</header>
+  ${tabHead('सराव')}
   <main class="wrap">
     <button class="prac-cta" data-act="start" data-mode="mixed">
-      <span class="big">🎯</span><span class="grow"><b>मिश्र सराव</b><small>${esc(e.name)} चे सर्व विषय • ${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद</small></span><span class="pc-go">सुरू</span>
+      <span class="big">${ic('target')}</span><span class="grow"><b>मिश्र सराव</b><small>${esc(e.name)} चे सर्व विषय • ${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद</small></span><span class="pc-go">सुरू</span>
     </button>
     <div class="row2">
       <button class="card action ${wrongN ? '' : 'disabled'}" data-act="start" data-mode="wrong">
-        <span class="big">🔁</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'अजून एकही नाही'}</small>
+        <span class="big">${ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'अजून एकही नाही'}</small>
       </button>
       <button class="card action" data-act="tab" data-v="saved">
-        <span class="big">⭐</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : 'प्रश्न जतन करा'}</small>
+        <span class="big">${ic('star')}</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : 'प्रश्न जतन करा'}</small>
       </button>
     </div>
-    <h3 class="sec">⌨️ टायपिंग (कौशल्य चाचणी)</h3>
+    <h3 class="sec">टायपिंग (कौशल्य चाचणी)</h3>
     ${typing.homeCard()}
-    ${caCard()}
-    ${exam()?.id === 'mpscb' ? patCard() : ''}
     <h3 class="sec">${e.name} • विषयानुसार सराव</h3>
     <section class="subjects">
       ${e.subjects.map((sid) => {
@@ -851,10 +852,10 @@ function pracView() {
         const ss = subjectStats(sid);
         return `
         <button class="subject" style="--c:${s.color}" data-act="path" data-sid="${s.id}">
-          <span class="ico">${s.icon}</span>
-          <b>${s.name}</b>
-          <small>स्तर ${mr(store.pathOf(s.id).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}% बरोबर` : ''}</small>
-          <i class="bar"><i style="width:${((store.pathOf(s.id).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i>
+          <span class="ico">${sic(s.id)}</span>
+          <span class="sj-t"><b>${s.name}</b>
+          <small>स्तर ${mr(store.pathOf(s.id).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
+          <i class="bar"><i style="width:${((store.pathOf(s.id).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i></span>
         </button>`;
       }).join('')}
     </section>
@@ -873,13 +874,13 @@ function mockView(animate) {
   const shown = learn && a;
   return `
   <header class="qtop">
-    <button class="icon-btn" data-act="exit" aria-label="बाहेर">✕</button>
+    <button class="icon-btn" data-act="exit" aria-label="बाहेर">${ic('x')}</button>
     <div class="qprog"><i style="width:${(done / quiz.items.length) * 100}%"></i></div>
-    ${learn ? `<div class="mock-clock learn">💡 ${mr(quiz.answers.filter((x) => x && x.ok).length)}/${mr(done)}</div>` : `<div class="mock-clock">⏱ <span id="timer">${clock(quiz.deadline - Date.now())}</span></div>`}
+    ${learn ? `<div class="mock-clock learn">${ic('bulb', 'il')} ${mr(quiz.answers.filter((x) => x && x.ok).length)}/${mr(done)}</div>` : `<div class="mock-clock">${ic('timer', 'il')} <span id="timer">${clock(quiz.deadline - Date.now())}</span></div>`}
   </header>
   <main class="wrap quiz ${animate ? 'enter' : ''}">
     <div class="qmeta">
-      <span class="tag" style="--c:${s.color}">${s.icon} ${s.name}</span>
+      <span class="tag" style="--c:${s.color}">${sic(s.id, 'il')} ${s.name}</span>
       <span>प्रश्न ${mr(quiz.i + 1)}/${mr(quiz.items.length)} • सोडवले ${mr(done)}</span>
     </div>
     <h2 class="qtext">${esc(it.q.q)}</h2>
@@ -892,16 +893,16 @@ function mockView(animate) {
       }).join('')}
     </div>
     ${shown ? `<div class="explain ${a.ok ? 'ok' : 'no'}">
-        <div class="ex-head">${owl(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? '✅ बरोबर!' : '❌ चूक'}</b></div>
+        <div class="ex-head">${owl(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? `${ic('ok', 'il')} बरोबर!` : `${ic('x', 'il')} चूक`}</b></div>
         ${explainHtml(it.q, it.opts, it.correct, a.choice)}
       </div>` : ''}
     <div class="qactions three">
       <button class="btn ghost" data-act="prev" ${quiz.i ? '' : 'disabled'}>← मागील</button>
-      ${quiz.pyq || quiz.pool ? '<span></span>' : `<button class="btn ghost" data-act="save" aria-label="जतन करा">${store.isSaved(it.q.id) ? '⭐' : '☆'}</button>`}
+      ${quiz.pyq || quiz.pool ? '<span></span>' : `<button class="btn ghost" data-act="save" aria-label="जतन करा">${store.isSaved(it.q.id) ? `${ic('star', 'il st-on', true)}` : `${ic('star', 'il')}`}</button>`}
       <button class="btn primary" data-act="next">${last ? (learn ? 'निकाल पहा' : 'पेपर जमा करा') : a ? 'पुढील →' : 'सोडा →'}</button>
     </div>
     ${!learn && !last ? '<button class="btn ghost submit-early" data-act="submit">✔ पेपर आत्ताच जमा करा</button>' : ''}
-    ${learn ? '<p class="muted small center">💡 स्पष्टीकरण मोड • वेळेचे बंधन नाही</p>' : quiz.mock.neg ? `<p class="muted small center">चुकीच्या उत्तराला ${mr(quiz.mock.neg)} गुण वजा • उत्तर बदलता येते</p>` : '<p class="muted small center">उत्तर बदलता येते • निकाल शेवटी</p>'}
+    ${learn ? `<p class="muted small center">${ic('bulb', 'il')} स्पष्टीकरण मोड • वेळेचे बंधन नाही</p>` : quiz.mock.neg ? `<p class="muted small center">चुकीच्या उत्तराला ${mr(quiz.mock.neg)} गुण वजा • उत्तर बदलता येते</p>` : '<p class="muted small center">उत्तर बदलता येते • निकाल शेवटी</p>'}
   </main>`;
 }
 
@@ -915,13 +916,13 @@ function quizView(animate = true) {
   const p = (quiz.i + (a ? 1 : 0)) / quiz.items.length;
   return `
   <header class="qtop">
-    <button class="icon-btn" data-act="exit" aria-label="बाहेर">✕</button>
+    <button class="icon-btn" data-act="exit" aria-label="बाहेर">${ic('x')}</button>
     <div class="qprog"><i style="width:${p * 100}%"></i></div>
     <div class="ring ${a ? 'stop' : ''}" style="--p:${a ? 0 : quiz.left / QUIZ.SECONDS_PER_Q}"><span id="timer">${a ? '✓' : mr(quiz.left)}</span></div>
   </header>
   <main class="wrap quiz ${animate ? 'enter' : ''}">
     <div class="qmeta">
-      <span class="tag" style="--c:${s.color}">${s.icon} ${s.name}</span>
+      <span class="tag" style="--c:${s.color}">${sic(s.id, 'il')} ${s.name}</span>
       <span>प्रश्न ${mr(quiz.i + 1)}/${mr(quiz.items.length)}</span>
     </div>
     <h2 class="qtext">${esc(it.q.q)}</h2>
@@ -937,15 +938,15 @@ function quizView(animate = true) {
     </div>
     ${a ? `
       <div class="explain ${a.ok ? 'ok' : 'no'}">
-        <div class="ex-head">${owl(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? '✅ बरोबर!' : a.choice === -1 ? '⏰ वेळ संपली' : '❌ चूक'}</b></div>
+        <div class="ex-head">${owl(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? `${ic('ok', 'il')} बरोबर!` : a.choice === -1 ? `${ic('clock', 'il')} वेळ संपली` : `${ic('x', 'il')} चूक`}</b></div>
         ${explainHtml(it.q, it.opts, it.correct, a.choice)}
       </div>
       <div class="qactions">
-        <button class="btn ghost" data-act="save">${saved ? '⭐ जतन केले' : '☆ जतन करा'}</button>
+        <button class="btn ghost" data-act="save">${saved ? `${ic('star', 'il st-on', true)} जतन केले` : `${ic('star', 'il')} जतन करा`}</button>
         <button class="btn primary" data-act="next">${quiz.i < quiz.items.length - 1 ? 'पुढील प्रश्न →' : 'निकाल पहा'}</button>
       </div>` : `
       <div class="qactions">
-        <button class="btn ghost" data-act="save" aria-label="जतन करा">${saved ? '⭐' : '☆'}</button>
+        <button class="btn ghost" data-act="save" aria-label="जतन करा">${saved ? `${ic('star', 'il st-on', true)}` : `${ic('star', 'il')}`}</button>
         <button class="btn lifeline" data-act="fifty" ${removed.length ? 'disabled' : ''}>
           ५०:५० ${quiz.fifty > 0 ? `<small>(${mr(quiz.fifty)} मोफत)</small>` : '<small>▶ जाहिरात</small>'}
         </button>
@@ -958,14 +959,14 @@ function resultView() {
   const wrong = quiz.answers.filter((a) => a && !a.ok && a.choice !== -1).length;
   const skipped = quiz.answers.filter((a) => !a || a.choice === -1).length;
   const pct = Math.round((quiz.score / total) * 100);
-  const msg = pct >= 80 ? 'उत्कृष्ट! असाच सराव सुरू ठेवा 💪' : pct >= 50 ? 'छान! थोडा अजून सराव करा.' : 'हरकत नाही, चुकलेले प्रश्न पुन्हा सोडवा.';
+  const msg = pct >= 80 ? 'उत्कृष्ट! असाच सराव सुरू ठेवा' : pct >= 50 ? 'छान! थोडा अजून सराव करा.' : 'हरकत नाही, चुकलेले प्रश्न पुन्हा सोडवा.';
   const min = Math.floor(quiz.secs / 60);
   const sec = quiz.secs % 60;
   let ptsLine = '';
   if (quiz.pts > 0) {
     ptsLine = user
-      ? `<div class="pts-note ok">🏆 <b>+${mr(quiz.pts)} गुण</b> ${examById[quiz.exam].name} रँकिंगमध्ये जोडले</div>`
-      : `<button class="pts-note" data-act="tab" data-v="auth">🏆 <b>+${mr(quiz.pts)} गुण</b> मिळाले! खाते तयार करा आणि रँकिंगमध्ये या ›</button>`;
+      ? `<div class="pts-note ok">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} गुण</b> ${examById[quiz.exam].name} रँकिंगमध्ये जोडले</div>`
+      : `<button class="pts-note" data-act="tab" data-v="auth">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} गुण</b> मिळाले! खाते तयार करा आणि रँकिंगमध्ये या ›</button>`;
   } else if (quiz.ranked === false && quiz.mode !== 'level') {
     ptsLine = '<div class="pts-note muted">ही सराव चाचणी होती; रँकिंगचे गुण आजची प्रश्नमंजुषा, स्तर व मिश्र चाचणीला मिळतात.</div>';
   }
@@ -974,10 +975,10 @@ function resultView() {
   const hasNext = isLvl && quiz.stars > 0 && nextIdx < levelCount(quiz.sid);
   const lvlBox = isLvl ? `
       <div class="lvl-stars">${[1, 2, 3].map((k) => `<span class="${k <= quiz.stars ? 'on' : ''}">★</span>`).join('')}</div>
-      <p class="lvl-msg">${quiz.stars ? `स्तर ${mr(quiz.lvl + 1)} पूर्ण!${quiz.chest ? ' 🎁 खजिना उघडला: +३० XP' : ''}` : 'स्तर पार करण्यासाठी किमान ६ प्रश्न बरोबर हवेत. पुन्हा प्रयत्न करा!'}</p>` : '';
+      <p class="lvl-msg">${quiz.stars ? `स्तर ${mr(quiz.lvl + 1)} पूर्ण!${quiz.chest ? ` ${ic('gift', 'il')} खजिना उघडला: +३० XP` : ''}` : 'स्तर पार करण्यासाठी किमान ६ प्रश्न बरोबर हवेत. पुन्हा प्रयत्न करा!'}</p>` : '';
   const say = owlLine(pct, isLvl ? quiz.stars > 0 : undefined);
   const owlBox = `<div class="owl-say">${owl(say.mood)}<div class="bubble">${say.line}</div></div>`;
-  const xpLine = `<div class="xp-note">⚡ +${mr(quiz.xp)} XP${quiz.levelUp ? ` • 🎉 तुम्ही स्तर ${mr(quiz.levelUp)} गाठला!` : ''}</div>`;
+  const xpLine = `<div class="xp-note">${ic('zap', 'il')} +${mr(quiz.xp)} XP${quiz.levelUp ? ` • ${ic('party', 'il')} तुम्ही स्तर ${mr(quiz.levelUp)} गाठला!` : ''}</div>`;
   return `
   <header class="top slim"><h1>${isLvl ? 'स्तर निकाल' : 'निकाल'}</h1></header>
   <main class="wrap">
@@ -997,7 +998,7 @@ function resultView() {
       </div>
       ${quiz.mode === 'diag' ? diagBox() : ''}
       ${quiz.mock && !quiz.learn ? timeBox() : ''}
-      ${quiz.mock ? `<div class="xp-note">📝 ${quiz.mock.neg ? `ऋण गुणांसह निव्वळ गुण: <b>${mr(quiz.net)}</b>/${mr(total)}` : `गुण: <b>${mr(quiz.score)}</b>/${mr(total)}`}</div>` : ''}
+      ${quiz.mock ? `<div class="xp-note">${ic('pen', 'il')} ${quiz.mock.neg ? `ऋण गुणांसह निव्वळ गुण: <b>${mr(quiz.net)}</b>/${mr(total)}` : `गुण: <b>${mr(quiz.score)}</b>/${mr(total)}`}</div>` : ''}
       ${xpLine}
       ${ptsLine}
     </section>
@@ -1006,7 +1007,7 @@ function resultView() {
       ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
       <button class="btn primary" data-act="review">उत्तरे व स्पष्टीकरण पहा</button>
       ${isLvl ? `<button class="btn ghost" data-act="path" data-sid="${quiz.sid}">मार्गावर परत जा</button>` : '<button class="btn ghost" data-act="again">पुन्हा नवीन चाचणी</button>'}
-      <button class="btn ghost" data-act="share">📤 मित्रांना पाठवा</button>
+      <button class="btn ghost" data-act="share">${ic('share', 'il')} मित्रांना पाठवा</button>
       <button class="btn link" data-act="tab" data-v="home">मुख्य पानावर जा</button>
     </div>
   </main>`;
@@ -1018,28 +1019,28 @@ function reviewCard(q, opts, correct, choice, idx) {
   <article class="rcard">
     <div class="qmeta"><span class="tag" style="--c:${subj[q.s].color}">${subj[q.s].name}</span>
       ${idx != null ? `<span>प्रश्न ${mr(idx + 1)}</span>` : ''}
-      <button class="star" data-act="save-id" data-id="${q.id}" aria-label="जतन">${saved ? '⭐' : '☆'}</button>
+      <button class="star" data-act="save-id" data-id="${q.id}" aria-label="जतन">${saved ? `${ic('star', 'il st-on', true)}` : `${ic('star', 'il')}`}</button>
     </div>
     <h4>${esc(q.q)}</h4>
     ${q.img ? `<img class="qimg" src="${esc(q.img)}" alt="आकृती">` : ''}
     <ul>
       ${opts.map((o, k) => `<li class="${k === correct ? 'right' : k === choice ? 'wrong' : ''}"><span>${LETTERS[k]}</span>${esc(o)}</li>`).join('')}
     </ul>
-    ${q.x ? `<div class="ex rich">${explainHtml(q, opts, correct, choice)}</div>` : `<p class="ex">💡 ${esc(q.e)}</p>`}
+    ${q.x ? `<div class="ex rich">${explainHtml(q, opts, correct, choice)}</div>` : `<p class="ex">${ic('bulb', 'il')} ${esc(q.e)}</p>`}
   </article>`;
 }
 
 function reviewView() {
   const list = quiz.items.map((it, i) => ({ it, a: quiz.answers[i], i })).filter((x) => !reviewOnlyWrong || !x.a || !x.a.ok);
   return `
-  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">←</button><h1>उत्तरे</h1></header>
+  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>उत्तरे</h1></header>
   <main class="wrap">
     <div class="seg">
       <button class="${!reviewOnlyWrong ? 'on' : ''}" data-act="filter" data-v="all">सर्व</button>
       <button class="${reviewOnlyWrong ? 'on' : ''}" data-act="filter" data-v="wrong">फक्त चुकलेले</button>
     </div>
     ${list.length ? list.map(({ it, a, i }) => reviewCard(it.q, it.opts, it.correct, a ? a.choice : -1, i)).join('')
-      : '<p class="empty">एकही चूक नाही! 🎉</p>'}
+      : '<p class="empty">एकही चूक नाही!</p>'}
   </main>`;
 }
 
@@ -1051,7 +1052,7 @@ function savedView() {
     ${ids.length ? `
       <button class="btn primary full" data-act="start" data-mode="saved">या प्रश्नांची चाचणी द्या</button>
       ${ids.slice(0, 100).map((id) => { const it = buildItems([byId[id]], rng(id))[0]; return reviewCard(it.q, it.opts, it.correct, -2); }).join('')}`
-      : '<div class="empty"><span>☆</span><p>चाचणी देताना ☆ दाबून महत्त्वाचे प्रश्न येथे जतन करा.</p></div>'}
+      : `<div class="empty"><span>${ic('star')}</span><p>चाचणी देताना ${ic('star', 'il')} दाबून महत्त्वाचे प्रश्न येथे जतन करा.</p></div>`}
   </main>
   ${tabbar()}`;
 }
@@ -1095,7 +1096,7 @@ function rankView() {
     </li>`;
   let mineCard;
   if (!user) {
-    mineCard = `<button class="my-rank cta" data-act="tab" data-v="auth"><span>🏆</span><span class="grow"><b>तुमचे नाव या यादीत पाहायचे आहे?</b><small>मोफत खाते तयार करा</small></span><span class="arrow">›</span></button>`;
+    mineCard = `<button class="my-rank cta" data-act="tab" data-v="auth"><span>${ic('trophy')}</span><span class="grow"><b>तुमचे नाव या यादीत पाहायचे आहे?</b><small>मोफत खाते तयार करा</small></span><span class="arrow">›</span></button>`;
   } else if (c.mine) {
     mineCard = `<div class="my-rank"><span class="av" style="--h:${((player?.name || '?').charCodeAt(0) * 37) % 360}">${esc((player?.name || '?').slice(0, 1))}</span>
       <span class="grow"><b>तुमचा क्रमांक: ${c.mine.rank ? '#' + mr(c.mine.rank) : '–'}</b><small>${c.mine.pts ? `${mr(c.mine.pts)} गुण` : 'या कालावधीत अजून गुण नाहीत. चाचणी द्या!'}</small></span></div>`;
@@ -1103,12 +1104,12 @@ function rankView() {
 
   return `
   <header class="top slim rank-top">
-    <h1>🏆 रँकिंग</h1>
+    <h1>रँकिंग</h1>
     <button class="icon-btn" data-act="rank-refresh" aria-label="पुन्हा लोड करा">⟳</button>
   </header>
   <main class="wrap">
     <div class="exam-tabs">
-      ${EXAMS.map((x) => `<button class="${x.id === e.id ? 'on' : ''}" data-act="rank-exam" data-id="${x.id}">${x.icon} ${x.short}</button>`).join('')}
+      ${EXAMS.map((x) => `<button class="${x.id === e.id ? 'on' : ''}" data-act="rank-exam" data-id="${x.id}">${sic(x.id, 'il')} ${x.short}</button>`).join('')}
     </div>
     <div class="seg">
       <button class="${rankPeriod === 'week' ? 'on' : ''}" data-act="rank-period" data-v="week">या आठवड्यात</button>
@@ -1117,12 +1118,12 @@ function rankView() {
     ${backend.kind === 'mock' ? (globalThis.Capacitor?.isNativePlatform?.() ? '<p class="demo-note">सर्व विद्यार्थ्यांची एकत्र रँकिंग लवकरच सुरू होईल. सध्या तुमचे गुण या फोनवर जतन होतात.</p>' : '<p class="demo-note">डेमो: इतर नावे नमुना आहेत.</p>') : ''}
     ${mineCard}
     ${c.error ? `<p class="empty">${esc(c.error)}</p>` : c.loading && !list.length ? '<p class="empty">लोड होत आहे…</p>' : !list.length
-      ? '<div class="empty"><span>🏁</span><p>अजून कोणीही गुण मिळवलेले नाहीत. पहिले तुम्ही व्हा!</p></div>'
+      ? `<div class="empty"><span>${ic('flag')}</span><p>अजून कोणीही गुण मिळवलेले नाहीत. पहिले तुम्ही व्हा!</p></div>`
       : `
       <section class="podium">
         ${podium.map((p, k) => (p ? `
           <div class="pod p${[2, 1, 3][k]}">
-            <span class="crown">${['🥈', '🥇', '🥉'][k]}</span>
+            <span class="crown m${k}">${ic('medal')}</span>
             <span class="av" style="--h:${(p.name.charCodeAt(0) * 37) % 360}">${esc(p.name.slice(0, 1))}</span>
             <b>${esc(p.name)}</b><small>${esc(p.dist || '')}</small>
             <div class="step"><span>${mr(p.pts)}</span></div>
@@ -1164,7 +1165,7 @@ function meView() {
     <section class="profile">
       <span class="av big" style="--h:${((player?.name || user.name || '?').charCodeAt(0) * 37) % 360}">${esc((player?.name || user.name || '?').slice(0, 1))}</span>
       <div class="grow"><h2>${esc(player?.name || user.name)}</h2><p>${esc(player?.dist || '')}${player?.dist ? ' • ' : ''}${esc(user.email)}</p></div>
-      <button class="icon-btn soft" data-act="edit-profile" aria-label="प्रोफाइल बदला">✎</button>
+      <button class="icon-btn soft" data-act="edit-profile" aria-label="प्रोफाइल बदला">${ic('pencil')}</button>
     </section>
     <section class="mini-stats">
       <div><b>${mr(player?.[scoreField(e.id, 'all')] || 0)}</b><span>${e.short} गुण</span></div>
@@ -1173,30 +1174,31 @@ function meView() {
     </section>` : `
     <section class="auth-card">
       ${backend.kind === 'mock' ? `<h2>तुमचे नाव जोडा</h2>
-      <ul><li>📈 तुमची प्रगती या फोनवर जतन होते</li><li>🏆 रोजची व साप्ताहिक रँकिंग पाहा</li></ul>` : `<h2>तुमची प्रगती सुरक्षित ठेवा</h2>
-      <ul><li>🏆 रँकिंगमध्ये नाव व क्रमांक</li><li>📈 सर्व चाचण्यांचे निकाल कायमचे जतन</li><li>📱 फोन बदलला तरी प्रगती तशीच</li></ul>`}
+      <ul><li>${ic('trend', 'il')} तुमची प्रगती या फोनवर जतन होते</li><li>${ic('trophy', 'il')} रोजची व साप्ताहिक रँकिंग पाहा</li></ul>` : `<h2>तुमची प्रगती सुरक्षित ठेवा</h2>
+      <ul><li>${ic('trophy', 'il')} रँकिंगमध्ये नाव व क्रमांक</li><li>${ic('trend', 'il')} सर्व चाचण्यांचे निकाल कायमचे जतन</li><li>${ic('phone', 'il')} फोन बदलला तरी प्रगती तशीच</li></ul>`}
       <div class="row2"><button class="btn primary" data-act="auth-mode" data-v="signup">खाते तयार करा</button><button class="btn ghost" data-act="auth-mode" data-v="login">लॉगिन</button></div>
     </section>`;
 
   return `
-  <header class="top slim"><h1>${user ? 'माझे प्रोफाइल' : 'माझी प्रगती'}</h1></header>
+  ${tabHead(user ? 'माझे प्रोफाइल' : 'माझी प्रगती')}
   <main class="wrap">
     <div class="me-links">
-      <button data-act="tab" data-v="rank"><span>🏆</span><b>रँकिंग</b><small>आजची • साप्ताहिक</small></button>
-      <button data-act="tab" data-v="saved"><span>⭐</span><b>जतन प्रश्न</b><small>${mr((store.get().saved || []).length)} प्रश्न</small></button>
-      <button data-act="prep-open"><span>📈</span><b>तयारी</b><small>अंदाज व कमकुवत विषय</small></button>
+      <button data-act="tab" data-v="rank"><span>${ic('trophy')}</span><b>रँकिंग</b><small>आजची • साप्ताहिक</small></button>
+      <button data-act="tab" data-v="saved"><span>${ic('star')}</span><b>जतन प्रश्न</b><small>${mr((store.get().saved || []).length)} प्रश्न</small></button>
+      <button data-act="prep-open"><span>${ic('trend')}</span><b>तयारी</b><small>अंदाज व कमकुवत विषय</small></button>
     </div>
     ${head}
     ${(() => { const u = userLevel(); return `<section class="lvl-card"><span class="lv-ring big" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><div class="grow"><b>स्तर ${mr(u.L)}</b><small>पुढील स्तरासाठी ${mr(u.need - u.cur)} XP बाकी • एकूण ${mr(store.get().xp || 0)} XP</small><i class="bar" style="--c:var(--saffron)"><i style="width:${(u.cur / u.need) * 100}%"></i></i></div></section>`; })()}
     <section class="ref-card">
-      <div class="ref-h"><span>🎁</span><div><b>मित्रांना ‘सराव’ बद्दल सांगा</b><small>एकत्र अभ्यास करा, एकमेकांशी रँकिंगमध्ये स्पर्धा करा — अ‍ॅप पूर्णपणे मोफत आहे</small></div></div>
-      <button class="btn primary wide" data-act="refer-share">📲 WhatsApp वर मित्रांना पाठवा</button>
-      <button class="btn link wide" data-act="refer-copy">🔗 लिंक कॉपी करा</button>
+      <div class="ref-h"><span>${ic('gift')}</span><div><b>मित्रांना ‘सराव’ बद्दल सांगा</b><small>एकत्र अभ्यास करा, एकमेकांशी रँकिंगमध्ये स्पर्धा करा — अ‍ॅप पूर्णपणे मोफत आहे</small></div></div>
+      <button class="btn primary wide" data-act="refer-share">${ic('chat', 'il')} WhatsApp वर मित्रांना पाठवा</button>
+      <button class="btn link wide" data-act="refer-copy">${ic('link', 'il')} लिंक कॉपी करा</button>
     </section>
     ${notifyCard(notifyPerm)}
-    <h3 class="sec">${e.icon} ${e.name} • प्रगती</h3>
+    <h3 class="sec">${e.name} • प्रगती</h3>
+    ${!hist.length && !st.seen ? `<section class="me-empty">${owl('happy')}<div><b>पहिली चाचणी द्या</b><p>इथे तुमची सलग दिवस, अचूकता, विषयानुसार प्रगती व चाचण्यांचा इतिहास दिसेल.</p><button class="btn primary" data-act="start" data-mode="mixed">${ic('target', 'il')} मिश्र सराव सुरू करा</button></div></section>` : `
     <section class="mini-stats">
-      <div><b>🔥 ${mr(store.streak())}</b><span>सलग दिवस</span></div>
+      <div><b>${ic('flame', 'il fl')} ${mr(store.streak())}</b><span>सलग दिवस</span></div>
       <div><b>${mr(hist.length)}</b><span>चाचण्या</span></div>
       <div><b>${mr(st.acc)}%</b><span>अचूकता</span></div>
     </section>
@@ -1212,7 +1214,7 @@ function meView() {
         const s = subj[sid];
         const ss = subjectStats(sid);
         return `<div class="srow">
-          <span class="ico">${s.icon}</span>
+          <span class="ico" style="--c:${s.color}">${sic(s.id)}</span>
           <div class="grow"><b>${s.name}</b>
             <i class="bar" style="--c:${s.color}"><i style="width:${ss.acc ?? 0}%"></i></i>
             <small>${mr(ss.seen)} प्रश्न सोडवले</small></div>
@@ -1226,9 +1228,9 @@ function meView() {
       <div class="srow">
         <span class="hscore ${h.score / h.total >= 0.7 ? 'good' : h.score / h.total >= 0.4 ? 'mid' : 'low'}">${mr(h.score)}/${mr(h.total)}</span>
         <div class="grow"><b>${esc(h.title || '')}</b><small>${dateMr(h.at)}${h.pts ? ` • +${mr(h.pts)} गुण` : ''}</small></div>
-      </div>`).join('')}</section>` : '<p class="muted small">अजून एकही चाचणी दिली नाही.</p>'}
+      </div>`).join('')}</section>` : '<p class="muted small">अजून एकही चाचणी दिली नाही.</p>'}`}
 
-    <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? '<b style="color:#C86A10">★ प्रीमियम सक्रिय</b><br>' : ''}‘सराव’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
+    <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? `<b style="color:#C86A10">${ic('crown', 'il')} प्रीमियम सक्रिय</b><br>` : ''}‘सराव’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
     <div class="stack" style="padding-bottom:120px">
       <a class="btn link" href="${APP.privacyUrl}" target="_blank" rel="noopener">गोपनीयता धोरण</a>
       ${user ? '<button class="btn link" data-act="logout">लॉगआउट</button><button class="btn link danger" data-act="delete-account">खाते कायमचे हटवा</button>'
@@ -1246,7 +1248,7 @@ function authView() {
   const m = authMode;
   const title = m === 'signup' ? 'नवीन खाते' : m === 'login' ? 'लॉगिन' : 'पासवर्ड विसरलात?';
   return `
-  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">←</button><h1>${title}</h1></header>
+  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>${title}</h1></header>
   <main class="wrap">
     ${m !== 'reset' ? `<div class="seg">
       <button class="${m === 'signup' ? 'on' : ''}" data-act="auth-mode" data-v="signup">नवीन खाते</button>
@@ -1353,7 +1355,7 @@ function pathView() {
       if (idx >= total) break;
       const st = p.st[idx] || 0;
       const state = idx < p.n || st ? 'done' : idx === cur ? 'current' : 'locked';
-      const icon = state === 'locked' ? (isChest(idx) ? '🎁' : '🔒') : isChest(idx) ? (st ? '🏆' : '🎁') : st ? '✓' : '★';
+      const icon = state === 'locked' ? ic(isChest(idx) ? 'gift' : 'lock') : isChest(idx) ? ic(st ? 'trophy' : 'gift') : st ? ic('check') : ic('star', '', true);
       html += `
         <div class="node-wrap" style="--x:${offs[k % offs.length]}px">
           ${state === 'current' ? `<div class="bubble">${st ? 'पुन्हा' : 'सुरू करा'}</div>` : ''}
@@ -1368,7 +1370,7 @@ function pathView() {
   return `
   <header class="top slim path-top" style="background:${s.color}">
     <button class="icon-btn" data-act="tab" data-v="home" aria-label="मागे">←</button>
-    <div class="grow"><h1>${s.icon} ${s.name}</h1><p>स्तर ${mr(cur + 1)} • ${mr(Object.values(p.st).reduce((a, b) => a + b, 0))} ★ मिळवले</p></div>
+    <div class="grow"><h1>${s.name}</h1><p>स्तर ${mr(cur + 1)} • ${mr(Object.values(p.st).reduce((a, b) => a + b, 0))} ★ मिळवले</p></div>
   </header>
   <main class="wrap path">
     ${html}
@@ -1423,11 +1425,11 @@ const pyqGrpShown = (g) => pyqGatNow === 'all' || !['grb', 'grc'].includes(g.id)
 function pyqCard(p, st) {
   const s2 = st[p.id];
   return `<button class="pyq-card" data-act="pyq-start" data-id="${p.id}">
-        <span class="pyq-yr">${p.model ? '🎯' : yearOf(p.date)}</span>
-        <span class="grow"><b>${esc(p.title)}</b>
-          <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीला ${mr(p.neg)} वजा` : ''}${(p.langs || []).includes('en') ? ' • मराठी / English' : ''}</small>
-          ${p.model ? `<small class="pyq-draft pyq-model">${premiumOk() ? '' : '🔒 प्रीमियम • '}अंदाजावर आधारित सराव पेपर • आयोगाचा पेपर नाही</small>` : p.draft ? '<small class="pyq-draft">प्राथमिक आवृत्ती • तपासणी सुरू</small>' : ''}
-          ${s2 ? `<small class="pyq-best">सर्वोत्तम: ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा सोडवला</small>` : ''}
+        <span class="pyq-st ${s2 ? 'done' : p.model ? 'model' : ''}">${ic(s2 ? 'ok' : p.model ? 'target' : 'scroll')}</span>
+        <span class="grow"><b>${mrT(esc(p.model ? p.title : p.title.replace(/\s*[-–—,]?\s*(19|20)\d\d\s*$/, '')))}</b>
+          <small>${mr(p.count)} प्रश्न • ${mr(p.mins)} मि.${p.neg ? ` • −${mr(p.neg)}` : ''}${(p.langs || []).includes('en') ? ' • मराठी/English' : ''}</small>
+          ${p.model ? `<small class="pyq-draft pyq-model">${premiumOk() ? '' : `${ic('lock', 'il')} प्रीमियम • `}अंदाजावर आधारित सराव पेपर • आयोगाचा पेपर नाही</small>` : ''}
+          ${s2 ? `<small class="pyq-best">सर्वोत्तम ${mr(s2.best)}/${mr(p.count)} • ${mr(s2.n)} वेळा</small>` : ''}
         </span><span class="arrow">›</span>
       </button>`;
 }
@@ -1477,12 +1479,12 @@ function pyqView() {
     return h + pyqCard(p, st);
   }).join('') : `<p class="muted center" style="padding:20px 0">${list.length ? 'या निवडीत पेपर नाहीत.' : 'पेपर लवकरच जोडले जातील.'}</p>`;
   return `
-  <header class="top slim"><h1>📜 मागील प्रश्नपत्रिका</h1></header>
+  ${tabHead('मागील प्रश्नपत्रिका')}
   <main class="wrap">
-    <button class="qs-bar" data-act="go-search"><span>🔍</span>मागील प्रश्नांत शोधा — उदा. जायकवाडी, कलम ३२</button>
+    <button class="qs-bar" data-act="go-search">${ic('search')}मागील प्रश्नांत शोधा — उदा. जायकवाडी, कलम ३२</button>
     <div class="py-feat">
       ${mockCard()}
-      <button class="py-topic" data-act="go-topic"><span class="wm-ic t">📚</span><span class="grow"><b>विषयानुसार मागील प्रश्न</b><small>इतिहास, भूगोल, राज्यघटना… सर्व पेपरमधील खरे प्रश्न एकत्र</small></span><span class="arrow">›</span></button>
+      <button class="py-topic" data-act="go-topic"><span class="wm-ic t">${ic('book')}</span><span class="grow"><b>विषयानुसार मागील प्रश्न</b><small>इतिहास, भूगोल, राज्यघटना… सर्व पेपरमधील खरे प्रश्न एकत्र</small></span><span class="arrow">›</span></button>
     </div>
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
     ${/^gr[bc]:/.test(pyqChip || '') ? patCard() : ''}
@@ -1499,12 +1501,12 @@ function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json
 const pct = (v) => `${mr(Math.round(v))}%`;
 function patCard() {
   if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && exam()?.id !== 'mpscb') return '';
-  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">🔮</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
+  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">${ic('scope')}</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
 }
 let patTab = 'pattern';
 function patView() {
-  const seg = `<div class="pt-seg" role="tablist">${[['pattern', '📊 विषयवार अंदाज'], ['model', '📝 अंदाज-पेपर सोडवा']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🔮 पुढच्या परीक्षेचा अंदाज</h1></header>`;
+  const seg = `<div class="pt-seg" role="tablist">${[['pattern', 'विषयवार अंदाज'], ['model', 'अंदाज-पेपर सोडवा']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>पुढच्या परीक्षेचा अंदाज</h1></header>`;
   if (patTab === 'model') {
     const st = pyqStats();
     const groups = [['grb:pre', 'गट-ब संयुक्त पूर्व परीक्षा'], ['grc:pre', 'गट-क संयुक्त पूर्व परीक्षा'], ['grb:main', 'गट-ब मुख्य परीक्षा'], ['grc:main', 'गट-क मुख्य परीक्षा']];
@@ -1521,7 +1523,7 @@ function patView() {
       <ul class="pt-pts"><li>विषयांचा वाटा 2024–26 च्या पेपरप्रमाणे (गणित-बुद्धिमत्ता व चालू घडामोडींवर जास्त भर).</li>
       <li>काही प्रश्न मागील MPSC पेपरमधील — जे आधीही पुन्हा विचारले गेले आहेत (उत्तरे आयोगाच्या उत्तरतालिकेनुसार).</li>
       <li>बाकी नवीन प्रश्न; प्रत्येक प्रश्नाला स्पष्टीकरण.</li></ul>
-      <button class="btn light pt-back" data-act="pat-tab" data-k="pattern">📊 विषयवार अंदाज पाहा ›</button></section>
+      <button class="btn light pt-back" data-act="pat-tab" data-k="pattern">विषयवार अंदाज पाहा ›</button></section>
     <p class="muted small n-disc">हे आयोगाचे पेपर नाहीत; हे फक्त सरावासाठी आहेत. यातील प्रश्न परीक्षेत येतीलच अशी हमी नाही.</p>
   </main>
   ${tabbar()}`;
@@ -1548,27 +1550,27 @@ function patView() {
     </section>`;
   const locked = !premiumOk();
   const cards = tr.subj.filter((x) => x.q >= 2);
-  const lockCard = `<section class="pp-lock"><b>🔒 संपूर्ण अंदाज प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विषयाचे घटकनिहाय अंदाज, दरवर्षी येणारे टॉप घटक, प्रश्नप्रकारानुसार युक्त्या व संभाव्य प्रश्नपत्रिका.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>`;
+  const lockCard = `<section class="pp-lock"><b>${ic('lock', 'il')} संपूर्ण अंदाज प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विषयाचे घटकनिहाय अंदाज, दरवर्षी येणारे टॉप घटक, प्रश्नप्रकारानुसार युक्त्या व संभाव्य प्रश्नपत्रिका.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>`;
   const rest = `
-    <section class="pp-block"><h3>🔁 जवळजवळ प्रत्येक पेपरमध्ये येणारे घटक</h3>
+    <section class="pp-block"><h3>${ic('repeat', 'il')} जवळजवळ प्रत्येक पेपरमध्ये येणारे घटक</h3>
       ${tr.ents.map((e) => `<div class="pp-srow"><span class="pp-sl">${esc(e.t)}</span><span class="pp-sb"><i style="width:${e.pct}%;background:${PAT_COL[e.c] || '#999'}"></i></span><span class="pp-sp2"><b>${mr(e.p)}/${mr(e.n)}</b><small>पेपर</small></span></div>`).join('')}
       <p class="pp-note">उदा. "${esc(tr.ents[0]?.t || '')}" हा घटक ${mr(tr.ents[0]?.n || 0)} पैकी ${mr(tr.ents[0]?.p || 0)} पेपरमध्ये आला आहे — असे घटक आधी पक्के करा.</p></section>
 
-    <section class="pp-block"><h3>❓ प्रश्न कसे विचारले जातात — आणि कसे सोडवायचे</h3>
+    <section class="pp-block"><h3>${ic('help', 'il')} प्रश्न कसे विचारले जातात — आणि कसे सोडवायचे</h3>
       ${tr.fmt.map((f) => `<div class="pp-fmt"><div><b>${esc(f.t)}</b><span>${mr(Math.round(f.pct))}%</span></div><p>${esc(f.tip)}</p></div>`).join('')}
       <p class="pp-note">म्हणजे साधारण दर ${mr(Math.max(1, Math.round(100 / Math.max(tr.fmt[0]?.pct || 1, 1))))} प्रश्नांमागे एक प्रश्न "विधाने" प्रकारचा असतो.</p></section>
 
-    <section class="pp-block"><h3>🧮 निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
+    <section class="pp-block"><h3>${ic('calc', 'il')} निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
       <p class="pp-why">चुकीच्या उत्तराला ¼ गुण वजा होतो. चार पर्यायांपैकी:</p>
       <div class="pp-ev"><div><b>एकही पर्याय बाद नाही</b><span>सरासरी +०.०६ गुण</span><small>फायदा अगदी कमी — धोका जास्त</small></div>
       <div><b>एक पर्याय नक्की चूक</b><span>सरासरी +०.१७ गुण</span><small>उत्तर द्या</small></div>
       <div class="ok"><b>दोन पर्याय नक्की चूक</b><span>सरासरी +०.३८ गुण</span><small>नक्की उत्तर द्या</small></div></div>
       <p class="pp-note">१०० प्रश्न / ६० मिनिटे = प्रत्येक प्रश्नाला सरासरी ३६ सेकंद. गणिताच्या प्रश्नांसाठी वेळ वाचवण्यासाठी चालू घडामोडी व सरळ प्रश्न आधी सोडवा.</p></section>
 
-    <section class="pp-block"><h3>♻️ जुने प्रश्न पुन्हा येतात</h3>
+    <section class="pp-block"><h3>${ic('recycle', 'il')} जुने प्रश्न पुन्हा येतात</h3>
       <p class="pp-why">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
       ${d.dups.slice(0, 3).map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
-      <button class="btn" data-act="pat-tab" data-k="model">📝 या अंदाजावर आधारित सराव पेपर सोडवा</button></section>
+      <button class="btn" data-act="pat-tab" data-k="model">या अंदाजावर आधारित सराव पेपर सोडवा</button></section>
 
     <section class="pp-block pp-method"><h3>हा अंदाज कसा काढला?</h3>
       <ul><li>${esc(tr.note)} — एकूण ${mr(n)} पेपर, ${mr(tr.qs)} प्रश्न.</li>
@@ -1580,13 +1582,13 @@ function patView() {
   <main class="wrap pat prem">${seg}
     <div class="pp-chips" role="tablist">${d.tracks.map((t) => `<button role="tab" class="${t.id === tr.id ? 'on' : ''}" data-act="pat-track" data-k="${t.id}">${esc(PAT_SHORT[t.id] || t.title)}</button>`).join('')}</div>
     <section class="pp-hero">
-      <span class="pp-badge">★ PREMIUM</span>
+      ${PRO()}
       <h2>${esc(tr.title)}</h2>
       <p>पुढील पेपरचा अंदाजित नकाशा — १०० प्रश्नांपैकी कोणत्या विषयाचे किती</p>
       ${bar}
       <small class="pp-src">${mr(n)} पेपर (${mr(tr.list[0]?.y || '')}–${mr(tr.list[tr.list.length - 1]?.y || '')}) • ${mr(tr.qs)} प्रश्नांचे विश्लेषण${tr.low ? ' • ⚠️ नवा पॅटर्न, फक्त ' + mr(n) + ' पेपर — अंदाज मर्यादित' : ''}</small>
     </section>
-    <h3 class="pp-sec">📌 विषयवार अंदाज व प्राधान्य</h3>
+    <h3 class="pp-sec">${ic('pin', 'il')} विषयवार अंदाज व प्राधान्य</h3>
     ${locked ? card(cards[0]) + lockCard : cards.map(card).join('') + rest}
   </main>
   ${tabbar()}`;
@@ -1597,7 +1599,10 @@ const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-
 let patTrack = 'grb-pre';
 // सदस्यता नंतर जोडली जाईल: PREMIUM_LOCK = true केल्यावर फक्त प्रीमियम सदस्यांना पूर्ण विभाग दिसेल.
 const PREMIUM_LOCK = true;
-const proTag = () => (PREMIUM_LOCK ? '<em class="pro-tag">👑 PRO</em>' : '');
+const PRO = () => `<em class="pro-tag">${ic('crown', 'il')}PRO</em>`;
+// इंग्रजी अंक → मराठी अंक (शीर्षकांतील 2026 इ.)
+const mrT = (t) => String(t).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[d]);
+const proTag = () => (PREMIUM_LOCK ? PRO() : '');
 function premiumOk() { if (!PREMIUM_LOCK) return true; try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } }
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
 let caData = null;
@@ -1612,21 +1617,21 @@ function caCard() {
   if (!m) return '';
   const nq = m.items.reduce((a, x) => a + x.q.length, 0);
   return `<button class="mock-strip ca-strip" data-act="ca-open">
-      <span class="ex-ico">📰</span><span class="grow"><b>चालू घडामोडी — ${esc(m.name)} ${proTag()}</b><small>${mr(m.items.length)} महत्त्वाचे विषय • ${mr(nq)} प्रश्नांची चाचणी • मागील ${mr(caData.months.length)} महिने</small></span><span class="arrow">›</span>
+      <span class="ex-ico">${ic('news')}</span><span class="grow"><b>चालू घडामोडी — ${mrT(esc(m.name))} ${proTag()}</b><small>${mr(m.items.length)} महत्त्वाचे विषय • ${mr(nq)} प्रश्नांची चाचणी • मागील ${mr(caData.months.length)} महिने</small></span><span class="arrow">›</span>
     </button>`;
 }
 function caView() {
-  if (!caData) return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>📰 चालू घडामोडी</h1></header><main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
+  if (!caData) return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>चालू घडामोडी</h1></header><main class="wrap"><p class="muted">लोड होत आहे…</p></main>${tabbar()}`;
   const m = caCur();
   const cats = [...new Set(m.items.map((x) => x.cat))];
   if (caCat !== 'all' && !cats.includes(caCat)) caCat = 'all';
   const items = m.items.filter((x) => caCat === 'all' || x.cat === caCat);
   const nq = m.items.reduce((a, x) => a + x.q.length, 0);
   return `
-  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>📰 चालू घडामोडी</h1></header>
+  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>चालू घडामोडी</h1></header>
   <main class="wrap ca">
     <div class="seg ca-months">${caData.months.map((x) => `<button class="${x.id === m.id ? 'on' : ''}" data-act="ca-month" data-v="${x.id}">${esc(x.name.replace(' 2026', ''))}</button>`).join('')}</div>
-    <button class="ca-test" data-act="ca-test"><span>📝</span><span class="grow"><b>${esc(m.name)} — चाचणी</b><small>${mr(nq)} प्रश्न • परीक्षा मोड किंवा 💡 स्पष्टीकरण मोड</small></span><span class="arrow">›</span></button>
+    <button class="ca-test" data-act="ca-test"><span>${ic('pen')}</span><span class="grow"><b>${esc(m.name)} — चाचणी</b><small>${mr(nq)} प्रश्न • परीक्षा मोड किंवा स्पष्टीकरण मोड</small></span><span class="arrow">›</span></button>
     <div class="ty-chips ca-cats"><button class="${caCat === 'all' ? 'on' : ''}" data-act="ca-cat" data-v="all">सर्व <small>(${mr(m.items.length)})</small></button>${cats.map((c) => `<button class="${caCat === c ? 'on' : ''}" data-act="ca-cat" data-v="${esc(c)}">${esc(c)} <small>(${mr(m.items.filter((x) => x.cat === c).length)})</small></button>`).join('')}</div>
     ${items.map((x) => `<article class="ca-item">
       <div class="ca-meta"><span class="ca-tag">${esc(x.cat)}</span><span>${isoMr(x.date)}</span></div>
@@ -1740,12 +1745,12 @@ function timeBox() {
     <div class="tb-row"><span><b>${mmss(avg)}</b>सरासरी / प्रश्न</span>${wr.length ? `<span><b>${mmss(avgW)}</b>चुकलेल्यांवर सरासरी</span>` : ''}<span><b>${mmss(quiz.secs * 1000)}</b>एकूण</span></div>
     <small>सर्वाधिक वेळ घेतलेले प्रश्न:</small>
     <div class="tb-slow">${slow.map(([t, k]) => `<span>प्र. ${mr(k + 1)} • ${mmss(t)} ${mark(k)}</span>`).join('')}</div>
-    ${avg > 45000 ? '<p>💡 परीक्षेत प्रति प्रश्न सुमारे ३६ सेकंद मिळतात — अवघड प्रश्न सोडून पुढे जा, शेवटी परत या.</p>' : ''}</div>`;
+    ${avg > 45000 ? `<p>${ic('bulb', 'il')} परीक्षेत प्रति प्रश्न सुमारे ३६ सेकंद मिळतात — अवघड प्रश्न सोडून पुढे जा, शेवटी परत या.</p>` : ''}</div>`;
 }
 
 // विषयानुसार मागील प्रश्न
 function pyqTopicView() {
-  const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>📚 विषयानुसार मागील प्रश्न</h1></header>`;
+  const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>विषयानुसार मागील प्रश्न</h1></header>`;
   if (!allPyq) { loadAllPyq().then(() => { if (view === 'pyq-topic') render(); }); return `${hd}<main class="wrap"><p class="muted center" style="padding:40px 0">सर्व पेपर एकत्र करत आहे…</p></main>${tabbar()}`; }
   const rows = allPyq.filter((r) => inScope(r.p));
   const cnt = {}; for (const r of rows) cnt[r.x.s] = (cnt[r.x.s] || 0) + 1;
@@ -1754,9 +1759,9 @@ function pyqTopicView() {
   return `${hd}<main class="wrap">
     <p class="muted small" style="margin:4px 2px 12px">${mr(papers)} पेपरमधील ${mr(rows.length)} खरे प्रश्न विषयानुसार. प्रत्येक प्रश्नावर पेपरचे नाव व वर्ष दिसेल.</p>
     ${subs.map((x) => `<section class="pt-row" style="--c:${x.color}">
-      <span class="pt-ic">${x.icon}</span><span class="grow"><b>${x.id === 'samanya' ? 'सामान्य अध्ययन (मिश्र)' : x.name}</b><small>${mr(cnt[x.id])} प्रश्न</small></span>
-      <button class="pt-b" data-act="pt-go" data-s="${x.id}" data-l="1">📖 सराव</button><button class="pt-b t" data-act="pt-go" data-s="${x.id}">⏱ चाचणी</button></section>`).join('')}
-    <p class="muted small n-disc">📖 सराव — प्रत्येक उत्तरानंतर लगेच योग्य उत्तर. ⏱ चाचणी — २० प्रश्न, २० मिनिटे, चुकीला ०.२५ वजा.</p>
+      <span class="pt-ic" style="color:${x.color}">${sic(x.id)}</span><span class="grow"><b>${x.id === 'samanya' ? 'सामान्य अध्ययन (मिश्र)' : x.name}</b><small>${mr(cnt[x.id])} प्रश्न</small></span>
+      <button class="pt-b" data-act="pt-go" data-s="${x.id}" data-l="1">${ic('bulb', 'il')} सराव</button><button class="pt-b t" data-act="pt-go" data-s="${x.id}">${ic('timer', 'il')} चाचणी</button></section>`).join('')}
+    <p class="muted small n-disc">सराव — प्रत्येक उत्तरानंतर लगेच योग्य उत्तर. चाचणी — २० प्रश्न, २० मिनिटे, चुकीला ०.२५ वजा.</p>
   </main>${tabbar()}`;
 }
 async function startTopic(sid, learn) {
@@ -1771,9 +1776,9 @@ async function startTopic(sid, learn) {
 let pqQ = ''; let pqHits = [];
 const normQ = (t) => String(t || '').toLowerCase().replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d)).replace(/\s+/g, ' ');
 function pyqSearchView() {
-  return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🔍 मागील प्रश्न शोधा</h1></header>
+  return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>मागील प्रश्न शोधा</h1></header>
   <main class="wrap">
-    <div class="qs-box"><span>🔍</span><input id="pyq-q" type="search" inputmode="search" autocomplete="off" placeholder="उदा. जायकवाडी, कलम 32, फुले" value="${esc(pqQ)}" aria-label="शोधा"></div>
+    <div class="qs-box">${ic('search')}<input id="pyq-q" type="search" inputmode="search" autocomplete="off" placeholder="उदा. जायकवाडी, कलम 32, फुले" value="${esc(pqQ)}" aria-label="शोधा"></div>
     <div id="pyq-res">${searchResults()}</div>
   </main>${tabbar()}`;
 }
@@ -1828,7 +1833,7 @@ function mockCard() {
   const tpl = mockTemplate(); if (!tpl) return '';
   const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const ms = mockStats()[key];
   return `<button class="wm-card" data-act="wm-start">
-    <span class="wm-ic">📝<i>${mr(wk.w)}</i></span>
+    <span class="wm-ic">${ic('pen')}<i>${mr(wk.w)}</i></span>
     <span class="grow"><b>साप्ताहिक मॉक टेस्ट <em class="wm-new">आठवडा ${mr(wk.w)}</em></b>
     <small>${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मिनिटे${tpl.neg ? ` • चुकीला ${mr(tpl.neg)} वजा` : ''} • दर सोमवारी नवीन</small>
     ${ms ? `<small class="wm-done">✓ सोडवली • सर्वोत्तम निव्वळ गुण ${mr(ms.best)}/${mr(ms.total)}</small>` : '<small class="wm-done no">या आठवड्याची मॉक अजून सोडवली नाही</small>'}</span><span class="arrow">›</span></button>`;
@@ -1862,14 +1867,14 @@ function examStrip(e) {
   const sub = n ? `${esc(n.title)}` : 'आगामी परीक्षा, बदललेल्या तारखा व सूचना';
   const right = n ? `<span class="ex-left ${n.left <= 7 ? 'soon' : ''}">${leftMr(n.left)}</span>` : '<span class="arrow">›</span>';
   return `<button class="exam-strip" data-act="tab" data-v="exams">
-    <span class="ex-ico">📅</span><span class="grow"><b>परीक्षा व सूचना</b><small>${sub}</small></span>${right}
+    <span class="ex-ico">${ic('cal')}</span><span class="grow"><b>परीक्षा व सूचना</b><small>${sub}</small></span>${right}
   </button>`;
 }
 function noticeCard(x) {
   const badge = x.status === 'postponed' ? '<span class="nb warn">पुढे ढकलली</span>'
     : x.status === 'tba' ? '<span class="nb">तारीख जाहीर नाही</span>'
     : x.kind === 'deadline' ? '<span class="nb hot">शेवटची तारीख</span>' : '<span class="nb ok">तारीख निश्चित</span>';
-  const when = x.date ? `<div class="n-date">🗓️ ${isoMr(x.date)}${x.left !== null && x.left >= 0 ? ` • <b>${leftMr(x.left)}</b>` : x.left < 0 ? ' • झाली' : ''}</div>` : '';
+  const when = x.date ? `<div class="n-date">${ic('cal', 'il')} ${isoMr(x.date)}${x.left !== null && x.left >= 0 ? ` • <b>${leftMr(x.left)}</b>` : x.left < 0 ? ' • झाली' : ''}</div>` : '';
   return `<article class="notice ${x.left !== null && x.left >= 0 && x.left <= 7 ? 'urgent' : ''}">
     <div class="n-top">${badge}</div>
     <h3>${esc(x.title)}</h3>${when}
@@ -1883,7 +1888,7 @@ function examsView() {
   const { upcoming, tba, past } = noticesFor(examsAll ? null : e.id);
   const upd = noticesUpdated();
   return `
-  <header class="top slim"><h1>📅 परीक्षा व सूचना</h1></header>
+  ${tabHead('परीक्षा व सूचना')}
   <main class="wrap">
     <div class="seg">
       <button class="${examsAll ? '' : 'on'}" data-act="exams-scope" data-all="0">${esc(e.name)}</button>
@@ -1893,7 +1898,7 @@ function examsView() {
     ${tba.length ? `<h2 class="sec">पुढे ढकललेल्या / जाहीर होणाऱ्या</h2>${tba.map(noticeCard).join('')}` : ''}
     ${past.length ? `<h2 class="sec">झालेल्या</h2>${past.map(noticeCard).join('')}` : ''}
     ${!upcoming.length && !tba.length && !past.length ? '<p class="muted">या परीक्षेसाठी सध्या कोणतीही सूचना नाही.</p>' : ''}
-    <p class="muted small n-disc">⚠️ तारखा आयोगाच्या सूचनांनुसार बदलू शकतात. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळावर (mpsc.gov.in, mahapolice.gov.in) खात्री करा. सराव हे स्वतंत्र अ‍ॅप आहे; कोणत्याही शासकीय संस्थेशी संबंधित नाही.${upd ? `<br>शेवटचे अद्ययावत: ${isoMr(upd)}` : ''}</p>
+    <p class="muted small n-disc">${ic('warn', 'il')} तारखा आयोगाच्या सूचनांनुसार बदलू शकतात. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळावर (mpsc.gov.in, mahapolice.gov.in) खात्री करा. सराव हे स्वतंत्र अ‍ॅप आहे; कोणत्याही शासकीय संस्थेशी संबंधित नाही.${upd ? `<br>शेवटचे अद्ययावत: ${isoMr(upd)}` : ''}</p>
   </main>
   ${tabbar()}`;
 }
@@ -1903,13 +1908,13 @@ function examsView() {
 function premiumBlock() {
   const rows = [];
   const m = caCur();
-  if (m) rows.push(['ca-open', 'g1', '📰', 'चालू घडामोडी', `${esc(m.name)} • ${mr(m.items.length)} विषय`, 'नवीन']);
-  if (exam()?.id === 'mpscb' && patCard()) rows.push(['pat-open', 'g2', '🔮', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
-  rows.push(['tr-open', 'g3', '🧠', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
-  rows.push(['ar-open', 'g4', '🎮', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
+  if (m) rows.push(['ca-open', 'g1', 'news', 'चालू घडामोडी', `${mrT(esc(m.name))} • ${mr(m.items.length)} विषय`, 'नवीन']);
+  if (exam()?.id === 'mpscb' && patCard()) rows.push(['pat-open', 'g2', 'scope', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
+  rows.push(['tr-open', 'g3', 'brain', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
+  rows.push(['ar-open', 'g4', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
   return `<section class="pz-box">
-    <div class="pz-h"><span class="pz-cr">👑</span><span class="grow"><b>सराव प्रीमियम</b><small>टॉपर्ससाठी खास विभाग</small></span><span class="pz-pro">★ PRO</span></div>
-    <div class="pz-list">${rows.map(([act, g, ic, t, sub, tag]) => `<button class="pz-row" data-act="${act}"><span class="pz-ic ${g}">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${tag ? `<em>${tag}</em>` : ''}<span class="pz-ar">›</span></button>`).join('')}</div>
+    <div class="pz-h"><span class="pz-cr">${ic('crown')}</span><span class="grow"><b>सराव प्रीमियम</b><small>टॉपर्ससाठी खास विभाग</small></span>${PRO()}</div>
+    <div class="pz-list">${rows.map(([act, g, icn, t, sub, tag]) => `<button class="pz-row" data-act="${act}"><span class="pz-ic ${g}">${ic(icn)}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${tag ? `<em>${tag}</em>` : ''}<span class="pz-ar">›</span></button>`).join('')}</div>
   </section>`;
 }
 
@@ -1918,9 +1923,9 @@ let trCat = 'paper';
 let verTaps = 0, verLast = 0;
 function trDone() { try { return new Set(JSON.parse(localStorage.getItem('sarav-tricks-done') || '[]')); } catch { return new Set(); } }
 function trCard() {
-  return `<button class="mock-strip tr-strip" data-act="tr-open"><span class="ex-ico">🧠</span><span class="grow"><b>युक्त्या व स्मरणतंत्रे <em class="tr-pill">प्रीमियम</em></b><small>${mr(TRICK_COUNT)} युक्त्या • लक्षात ठेवण्याच्या ट्रिक्स, गणित शॉर्टकट, पेपरचे सापळे</small></span><span class="arrow">›</span></button>`;
+  return `<button class="mock-strip tr-strip" data-act="tr-open"><span class="ex-ico">${ic('brain')}</span><span class="grow"><b>युक्त्या व स्मरणतंत्रे ${PRO()}</b><small>${mr(TRICK_COUNT)} युक्त्या • लक्षात ठेवण्याच्या ट्रिक्स, गणित शॉर्टकट, पेपरचे सापळे</small></span><span class="arrow">›</span></button>`;
 }
-const TR_KIND = { 'स्मरण': ['🧠', 'k-mem'], 'शॉर्टकट': ['⚡', 'k-sc'], 'पेपर': ['🎯', 'k-pp'], 'सापळा': ['⚠️', 'k-trap'], 'आकडे': ['📊', 'k-data'], 'पुस्तक': ['📚', 'k-book'] };
+const TR_KIND = { 'स्मरण': ['brain', 'k-mem'], 'शॉर्टकट': ['zap', 'k-sc'], 'पेपर': ['target', 'k-pp'], 'सापळा': ['warn', 'k-trap'], 'आकडे': ['chart', 'k-data'], 'पुस्तक': ['book', 'k-book'] };
 function trView() {
   const done = trDone();
   const cat = TRICKS.find((c) => c.id === trCat) || TRICKS[0];
@@ -1928,20 +1933,20 @@ function trView() {
   const FREE = 2;
   const nDone = TRICKS.reduce((a, c) => a + c.items.filter((_, i) => done.has(`${c.id}:${i}`)).length, 0);
   const item = (x, i) => {
-    const key = `${cat.id}:${i}`; const [ic, cls] = TR_KIND[x.k] || ['💡', ''];
-    if (locked && i >= FREE) return `<section class="tr-card tr-locked"><div class="tr-h"><span class="tr-k ${cls}">${ic} ${esc(x.k === 'आकडे' ? 'विश्लेषणातून' : x.k)}</span>${x.hot ? '<span class="tr-hot">🔥 वारंवार येते</span>' : ''}</div><b class="tr-t">${esc(x.t)}</b><div class="tr-m tr-blur">${esc(x.m)}</div><small class="tr-lk">🔒 प्रीमियम</small></section>`;
+    const key = `${cat.id}:${i}`; const [icn, cls] = TR_KIND[x.k] || ['bulb', ''];
+    if (locked && i >= FREE) return `<section class="tr-card tr-locked"><div class="tr-h"><span class="tr-k ${cls}">${ic(icn, 'il')} ${esc(x.k === 'आकडे' ? 'विश्लेषणातून' : x.k)}</span>${x.hot ? `<span class="tr-hot">${ic('flame', 'il')} वारंवार येते</span>` : ''}</div><b class="tr-t">${esc(x.t)}</b><div class="tr-m tr-blur">${esc(x.m)}</div><small class="tr-lk">🔒 प्रीमियम</small></section>`;
     return `<section class="tr-card ${done.has(key) ? 'is-done' : ''}">
-      <div class="tr-h"><span class="tr-k ${cls}">${ic} ${esc(x.k === 'आकडे' ? 'विश्लेषणातून' : x.k)}</span>${x.hot ? '<span class="tr-hot">🔥 वारंवार येते</span>' : ''}</div>
+      <div class="tr-h"><span class="tr-k ${cls}">${ic(icn, 'il')} ${esc(x.k === 'आकडे' ? 'विश्लेषणातून' : x.k)}</span>${x.hot ? `<span class="tr-hot">${ic('flame', 'il')} वारंवार येते</span>` : ''}</div>
       <b class="tr-t">${esc(x.t)}</b>
       <div class="tr-m">${esc(x.m)}</div>
       ${x.d?.length ? `<ul class="tr-d">${x.d.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-      <button class="tr-done" data-act="tr-done" data-k="${key}">${done.has(key) ? '✅ लक्षात ठेवले' : '○ लक्षात ठेवले म्हणून खूण करा'}</button>
+      <button class="tr-done" data-act="tr-done" data-k="${key}">${done.has(key) ? `${ic('ok', 'il')} लक्षात ठेवले` : '○ लक्षात ठेवले म्हणून खूण करा'}</button>
     </section>`;
   };
-  return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🧠 युक्त्या व स्मरणतंत्रे</h1></header>
+  return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>युक्त्या व स्मरणतंत्रे</h1></header>
   <main class="wrap tr-wrap">
     <section class="tr-hero">
-      <span class="tr-pill">★ प्रीमियम</span>
+      ${PRO()}
       <b>MPSC चा अभ्यास कमी वेळात पक्का</b>
       <p>${mr(TRICK_COUNT)} युक्त्या — ६,२००+ मागील प्रश्नांच्या विश्लेषणातून व वारंवार येणाऱ्या घटकांवरून तयार केलेल्या.</p>
       <div class="tr-prog"><i style="width:${Math.round((nDone / TRICK_COUNT) * 100)}%"></i></div>
@@ -1949,9 +1954,9 @@ function trView() {
     </section>
     <div class="tr-chips" role="tablist">${TRICKS.map((c) => `<button role="tab" class="${c.id === cat.id ? 'on' : ''}" data-act="tr-cat" data-c="${c.id}">${c.ic} ${esc(c.t)}</button>`).join('')}</div>
     <h3 class="tr-sec">${cat.ic} ${esc(cat.t)} <small>${esc(cat.sub)} • ${mr(cat.items.length)} युक्त्या</small></h3>
-    <div class="tr-legend"><span class="tr-k k-mem">🧠 स्मरण</span><span class="tr-k k-sc">⚡ शॉर्टकट</span><span class="tr-k k-pp">🎯 पेपर</span><span class="tr-k k-trap">⚠️ सापळा</span><span class="tr-k k-data">📊 विश्लेषणातून</span></div>
+    <div class="tr-legend"><span class="tr-k k-mem">${ic('brain', 'il')} स्मरण</span><span class="tr-k k-sc">${ic('zap', 'il')} शॉर्टकट</span><span class="tr-k k-pp">${ic('target', 'il')} पेपर</span><span class="tr-k k-trap">${ic('warn', 'il')} सापळा</span><span class="tr-k k-data">📊 विश्लेषणातून</span></div>
     ${cat.items.map(item).join('')}
-    ${locked ? `<section class="pp-lock"><b>🔒 सर्व ${mr(TRICK_COUNT)} युक्त्या प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विभागातील पहिल्या ${mr(FREE)} युक्त्या मोफत. उरलेल्या सर्व युक्त्या, शॉर्टकट व पेपरचे सापळे प्रीमियममध्ये.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>` : ''}
+    ${locked ? `<section class="pp-lock"><b>${ic('lock', 'il')} सर्व ${mr(TRICK_COUNT)} युक्त्या प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विभागातील पहिल्या ${mr(FREE)} युक्त्या मोफत. उरलेल्या सर्व युक्त्या, शॉर्टकट व पेपरचे सापळे प्रीमियममध्ये.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>` : ''}
     <p class="pp-note tr-foot">"विश्लेषणातून" युक्त्या मागील पेपरच्या आकडेवारीवर आधारित आहेत — त्या फक्त शंका असताना वापरा; खात्रीचे ज्ञान नेहमी पहिले.</p>
   </main>`;
 }
@@ -1969,6 +1974,7 @@ function render(keepAnim = false) {
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
   app.innerHTML = (views[view] || homeView)();
+  { const tb = !!app.querySelector('.tabbar'); document.body.classList.toggle('tabs', tb); setAdAboveTabs(tb); }
   if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
 }

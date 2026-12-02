@@ -1588,3 +1588,144 @@ html.noads body.has-banner::after { display: none; }
 .tb-slow i { font-style: normal; font-weight: 800; }
 .tb-ok { color: #1F8A4C; } .tb-no { color: #C8322B; } .tb-s { color: #8A7B66; font-weight: 600 !important; }
 .time-box p { margin: 8px 0 0; font-size: 13px; color: #8A4A0C; line-height: 1.5; }
+
+/* ===================== UI polish v2 (डिसेंबर २०२६) =====================
+   एकच आयकॉन संच, एकसारखी शीर्षके, एकच PRO बॅज, सुटसुटीत यादी.
+   जुनी रचना: git शाखा ui-old-design */
+.ic { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: middle; }
+.ic.il { width: 1.05em; height: 1.05em; vertical-align: -0.17em; }
+.ic.ok { color: var(--green); } .ic.fl { color: #F28C28; } .ic.st-on { color: #F2A900; }
+
+/* खालची पट्टी — आयकॉन, जाहिरात पट्टीच्या खाली */
+body.tabs .tabbar { bottom: var(--safe-b); }
+body.tabs.has-banner::after { bottom: calc(var(--tab-h) + var(--safe-b)); border-top: 1px solid var(--line); }
+.tab .tab-ic { width: 23px; height: 23px; margin-bottom: 3px; color: #8C90A8; stroke-width: 1.9; }
+.tab.on .tab-ic { color: var(--navy); stroke-width: 2.3; }
+.tab.on { position: relative; }
+.tab.on::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 4px 4px; background: var(--saffron); }
+
+/* एकसारखे टॅब शीर्षक */
+.logo.sm { width: 36px; height: 36px; font-size: 21px; border-radius: 11px; box-shadow: 0 3px 0 rgba(0,0,0,.18); flex: none; }
+.top.th { align-items: center; gap: 10px; padding-top: calc(14px + var(--safe-t)); padding-bottom: 16px; }
+.top.th h1 { font-size: 20px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top.th .exam-chip { margin-top: 0; flex: none; max-width: 130px; }
+.exam-chip { display: inline-flex; align-items: center; gap: 6px; }
+.exam-chip .ic { width: 16px; height: 16px; }
+.exam-chip .ec-t { overflow: hidden; text-overflow: ellipsis; }
+.top .icon-btn .ic { width: 22px; height: 22px; }
+.icon-btn .ic { width: 20px; height: 20px; }
+.streak { display: inline-flex; align-items: center; gap: 4px; }
+.streak .ic { color: #FFB35C; }
+
+/* एकच PRO बॅज */
+.pro-tag, .pz-pro { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: .72rem; font-weight: 800; letter-spacing: .04em; color: #fff;
+  background: linear-gradient(90deg, #F5A623, #E8731A); border-radius: 999px; padding: 2px 8px 2px 6px; vertical-align: middle; white-space: nowrap; box-shadow: none; }
+.pro-tag .ic { width: 12px; height: 12px; vertical-align: 0; }
+.pz-h .pro-tag { font-size: .8rem; padding: 4px 10px 4px 8px; }
+
+/* आयकॉन टाइल्स */
+.pl .pl-ic { right: 8px; top: 8px; transform: none; filter: none; width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 0; }
+.pl .pl-ic .ic { width: 26px; height: 26px; color: #fff; }
+.pl { min-height: 100px; }
+.pz-ic .ic, .pz-cr .ic { width: 24px; height: 24px; color: #fff; }
+.pz-cr .ic { color: #8A4E00; }
+.ex-ico, .wm-ic, .mode-ico, .dc-ic, .prac-cta .big, .card.action .big, .me-links span, .ref-h > span, .js-ic, .nt-ic, .nk-trophy, .prep-syl > span:first-child, .ca-test > span:first-child, .my-rank.cta > span:first-child {
+  display: grid; place-items: center; flex: none; font-size: 0; }
+.mock-strip .ex-ico, .exam-strip .ex-ico, .mode-ico, .dc-ic, .prep-syl > span:first-child, .ca-test > span:first-child, .js-ic, .my-rank.cta > span:first-child {
+  width: 44px; height: 44px; border-radius: 14px; background: #EEF1FB; color: var(--navy); }
+.mock-strip .ex-ico .ic, .exam-strip .ex-ico .ic, .mode-ico .ic, .dc-ic .ic, .prep-syl > span:first-child .ic, .ca-test > span:first-child .ic, .js-ic .ic, .my-rank.cta > span:first-child .ic { width: 23px; height: 23px; }
+.pat-strip .ex-ico { background: #EFE8FF; color: #5A33C9; }
+.tr-strip .ex-ico { background: #FFEBDD; color: #D2561A; }
+.mode-ico.lm { background: #FFF1C9; color: #A86A00; }
+.dc-ic { background: #FFE6CC; color: #D2561A; }
+.js-ic, .my-rank.cta > span:first-child { background: #FFE9C7; color: #B86200; }
+.wm-ic .ic { width: 24px; height: 24px; color: #fff; }
+.wm-ic i { font-size: .72rem; }
+.prac-cta .big { width: 48px; height: 48px; border-radius: 15px; background: rgba(255,255,255,.14); }
+.prac-cta .big .ic { width: 26px; height: 26px; color: #FFC170; }
+.card.action .big { width: 40px; height: 40px; border-radius: 12px; background: #EEF1FB; color: var(--navy); margin-bottom: 4px; }
+.card.action:nth-child(2) .big { background: #FFF4CC; color: #B88400; }
+.card.action .big .ic { width: 21px; height: 21px; }
+.me-links span { width: 38px; height: 38px; border-radius: 12px; background: #EEF1FB; color: var(--navy); margin-bottom: 2px; }
+.me-links button:nth-child(1) span { background: #FFE9C7; color: #B86200; }
+.me-links button:nth-child(2) span { background: #FFF4CC; color: #B88400; }
+.me-links span .ic { width: 20px; height: 20px; }
+.ref-h > span { width: 44px; height: 44px; border-radius: 14px; background: #FFE6CC; color: #D2561A; }
+.ref-h > span .ic { width: 24px; height: 24px; }
+.nt-ic { width: 30px; height: 30px; border-radius: 9px; background: #EEF1FB; color: var(--navy); }
+.nt-ic .ic { width: 17px; height: 17px; }
+.nk-trophy { width: 48px; height: 48px; border-radius: 15px; background: rgba(255,255,255,.16); }
+.nikal-card .nk-trophy .ic { width: 28px; height: 28px; color: #FFC170; }
+.qs-bar > .ic, .qs-box > .ic { width: 19px; height: 19px; color: var(--muted); }
+.hs-tag { display: inline-flex; align-items: center; gap: 4px; }
+.hs-tag .ic { width: 12px; height: 12px; }
+.pod .crown { font-size: 0; display: grid; place-items: center; }
+.pod .crown .ic { width: 24px; height: 24px; }
+.crown.m0 { color: #9AA3B5; } .crown.m1 { color: #E0A100; } .crown.m2 { color: #C0773A; }
+.empty > span { font-size: 0 !important; color: #C9C3B4; display: grid; place-items: center; }
+.empty > span .ic { width: 46px; height: 46px; }
+.node span { display: grid; place-items: center; }
+.node span .ic { width: 26px; height: 26px; }
+.tr-k { display: inline-flex; align-items: center; gap: 4px; }
+
+/* विषय टाइल्स — सुटसुटीत */
+.subjects { gap: 10px; }
+.subject { flex-direction: row; align-items: center; gap: 10px; padding: 11px 12px 11px 14px; border-radius: 16px; }
+.subject::before { width: 4px; }
+.subject .ico { width: 38px; height: 38px; margin: 0; color: var(--c); flex: none; }
+.subject .ico .ic { width: 21px; height: 21px; }
+.subject .sj-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.subject b { font-size: 15px; line-height: 1.25; }
+.subject small { font-size: 12px; }
+.subject .bar { height: 4px; margin-top: 5px; }
+.srow .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 13%, white); }
+.srow .ico .ic { width: 19px; height: 19px; }
+.exam-card .ico { color: var(--c); }
+.exam-card .ico .ic { width: 26px; height: 26px; }
+
+/* मी — नवीन वापरकर्त्यासाठी */
+.me-empty { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; }
+.me-empty .mascot { width: 84px; height: 84px; flex: none; }
+.me-empty .mascot svg { width: 100%; height: 100%; }
+.me-empty b { font-size: 17px; color: var(--navy); display: block; }
+.me-empty p { font-size: 13.5px; color: var(--muted); margin: 2px 0 10px; line-height: 1.45; }
+.me-empty .btn { padding: 9px 14px; font-size: 15px; }
+
+/* मागील पेपर यादी — सुटसुटीत */
+.pyq-card { gap: 12px; padding: 11px 12px; border-radius: 14px; margin-bottom: 8px; }
+.pyq-card b { font-size: 15.5px; line-height: 1.3; }
+.pyq-card small { font-size: 12.5px; }
+.pyq-st { width: 38px; height: 38px; flex: none; border-radius: 11px; display: grid; place-items: center; background: #EEF1FB; color: var(--navy); }
+.pyq-st .ic { width: 20px; height: 20px; }
+.pyq-st.done { background: var(--green-bg); color: var(--green); }
+.pyq-st.model { background: #FFE6CC; color: #D2561A; }
+.pyq-best { color: var(--green); font-weight: 700; }
+.pyq-yh { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 2px 6px; margin: 6px 0 2px; }
+
+/* मुख्य पान — वरचा भाग लहान, चारही स्तंभ पहिल्या स्क्रीनवर */
+.hhero { padding-bottom: 70px; }
+.hh-slides { margin-top: 6px; }
+.hh-slide, .hh-slide.hh-info { min-height: 0; }
+.hh-slide.hh-info { position: relative; padding-right: 16px; justify-content: center; gap: 3px; }
+.hh-slide.hh-info b { font-size: 16px; padding-right: 96px; }
+.hh-slide.hh-info p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hh-slide.hh-info .hs-btn { position: absolute; right: 16px; top: 2px; margin: 0; padding: 5px 10px; font-size: 12.5px; }
+.hh-slides .hh-owl, .hh-slides .hh-owl .mascot { width: 62px; height: 62px; }
+.hh-dots { margin-top: 2px; }
+.hhero .daily.hh-dq { margin-top: 8px; padding: 14px 16px; }
+.hhero .daily.hh-dq h2 { font-size: 20px; }
+.hh-cd { padding: 10px 14px; bottom: -58px; }
+.hh-dial { width: 64px; height: 64px; } .hh-dial > span { width: 52px; height: 52px; }
+.hh-dial b { font-size: 19px; }
+.hh-main { padding-top: 70px; }
+.hh-sec { margin-bottom: 8px; }
+
+/* दुय्यम बटण */
+.modal-btns .btn.link { flex: 0 1 auto; margin: 0 auto; padding: 8px 18px; color: var(--muted); }
+.pt-ic { font-size: 0; display: grid; place-items: center; } .pt-ic .ic { width: 24px; height: 24px; }
+.explain .ex-head b { display: inline-flex; align-items: center; gap: 4px; }
+.explain.ok .ex-head .ic, .ex-head .ic.ok { color: var(--green); }
+.subject::before { display: none; }
+.subject .ico { background: color-mix(in srgb, var(--c) 13%, white); }
+.hhero { padding-bottom: 62px; } .hh-cd { bottom: -52px; } .hh-main { padding-top: 64px; }
+.explain.no .ex-head .ic { color: var(--red); }

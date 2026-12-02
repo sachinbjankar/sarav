@@ -78,10 +78,10 @@ export function syllabusBody(id) {
   const topics = (t) => t.map((x, i) => `<li><b>${i + 1}. ${esc(x[0])}</b>${x[1] ? `<p>${esc(x[1]).replace(/\n/g, '<br>')}</p>` : ''}</li>`).join('');
   return `
     <section class="syl-head"><b>${esc(s.title)}</b>${s.sub ? `<small>${esc(s.sub)}</small>` : ''}</section>
-    ${s.scheme ? `<h3 class="sec">📝 परीक्षा योजना</h3>
+    ${s.scheme ? `<h3 class="sec">परीक्षा योजना</h3>
     <div class="syl-scheme">${s.scheme.map((r) => `<div><b>${esc(r[0])}</b><p>${esc(r[1]).replace(/\n/g, '<br>')}</p><small>⏱ ${esc(r[2])}</small></div>`).join('')}
       <p class="syl-total">${esc(s.total)}</p></div>` : ''}
-    ${s.neg ? `<h3 class="sec">➖ नकारात्मक गुणदान</h3><ul class="syl-neg">${s.neg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${s.papers.map((p) => `<h3 class="sec">📚 ${esc(p.name)}</h3><ol class="syl-list">${topics(p.topics)}</ol>`).join('')}
+    ${s.neg ? `<h3 class="sec">नकारात्मक गुणदान</h3><ul class="syl-neg">${s.neg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${s.papers.map((p) => `<h3 class="sec">${esc(p.name)}</h3><ol class="syl-list">${topics(p.topics)}</ol>`).join('')}
     <p class="muted small n-disc">स्रोत: महाराष्ट्र लोकसेवा आयोग, दिनांक ${esc(s.date)}. नवीन जाहिरातीत बदल असू शकतात — अंतिम माहितीसाठी mpsc.gov.in पाहा.</p>`;
 }

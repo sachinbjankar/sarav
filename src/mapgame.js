@@ -1,4 +1,5 @@
 // नकाशा खेळ — भारत व महाराष्ट्राचे नकाशे, नद्या, ठिकाणे (प्रीमियम विभाग)
+import { ic } from './icons.js';
 // नकाशा माहिती: public/naksha.json (राज्य/जिल्हा सीमा — भारतीय स्रोत, अधिकृत भारत सीमा; नद्या — Natural Earth)
 const MR = '०१२३४५६७८९';
 const mr = (n) => String(n).replace(/\d/g, (d) => MR[d]);
@@ -124,7 +125,7 @@ export function createMapGame(ctx) {
         ${bs ? `<i class="mg-best">🏆 सर्वोत्तम ${mr(bs.b)} • ${mr(bs.n)} वेळा खेळले</i>` : ''}</span>
         <span class="mg-go">${lk ? '🔒' : '▶'}</span></button>`;
     };
-    return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>🗺️ नकाशा खेळ</h1></header>
+    return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>नकाशा खेळ</h1></header>
     <main class="wrap mg-wrap">
       <section class="mg-hero">
         <div><span class="tr-pill">★ प्रीमियम</span><b>नकाशा पक्का, भूगोल पक्का</b>
@@ -229,7 +230,7 @@ export function createMapGame(ctx) {
     }
     const map = svgMap(s.map, { cls, labels: labels.filter(Boolean), rivers: s.layer === 'riv' || s.sel?.startsWith('v:'), riverHl: s.sel?.startsWith('v:') ? s.sel.slice(2) : null, rivHit: true, pins, tap: true, dots: true });
     const L = s.map === 'mh' ? [['riv', '🌊 नद्या'], ['place', '📍 ठिकाणे'], ['name', '🏷️ नावे'], ['none', 'साधा']] : [['riv', '🌊 नद्या'], ['none', 'साधा']];
-    return `<header class="top slim"><button class="icon-btn" data-act="mg-hub" aria-label="मागे">‹</button><h1>📖 अभ्यास नकाशा</h1></header>
+    return `<header class="top slim"><button class="icon-btn" data-act="mg-hub" aria-label="मागे">‹</button><h1>अभ्यास नकाशा</h1></header>
     <main class="wrap mg-wrap">
       <div class="mg-seg"><button class="${s.map === 'mh' ? 'on' : ''}" data-act="mg-smap" data-v="mh">महाराष्ट्र</button><button class="${s.map === 'india' ? 'on' : ''}" data-act="mg-smap" data-v="india">भारत</button></div>
       <div class="tr-chips">${L.map(([k, t]) => `<button class="${s.layer === k ? 'on' : ''}" data-act="mg-layer" data-v="${k}">${t}</button>`).join('')}</div>

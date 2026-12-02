@@ -1,6 +1,7 @@
 // ---------- 📈 तयारीचा अंदाज (डॅशबोर्ड) ----------
 // अंदाजित गुण = प्रत्येक विषयातील सध्याची अचूकता (प्रश्नाचे शेवटचे उत्तर) → परीक्षेच्या पद्धतीने १०० पैकी, ऋण गुणांसह.
 import { store, today } from './store.js';
+import { ic, sic } from './icons.js';
 
 const D = '०१२३४५६७८९';
 const mr = (n) => String(n).replace(/\d/g, (d) => D[d]);
@@ -75,8 +76,8 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagCard })
     return `
     <button class="prep-mini" data-act="prep-open">
       <div class="pm-score">${e.ready ? `<b>${mr(e.score)}</b><span>/१००</span>` : '<b class="q">?</b>'}</div>
-      <div class="grow"><b>📈 तयारीचा अंदाज</b>
-        <small>${e.ready ? (t ? `<span class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))} गुण या आठवड्यात</span> • ` : `${mr(st.seen)} प्रश्न • `) + `🔥 ${mr(store.streak())}` : `अंदाजासाठी आणखी ${mr(Math.max(0, MIN_Q - e.n))} प्रश्न सोडवा • ${mr(tests)} चाचण्या`}</small></div>
+      <div class="grow"><b>तयारीचा अंदाज</b>
+        <small>${e.ready ? (t ? `<span class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))} गुण या आठवड्यात</span> • ` : `${mr(st.seen)} प्रश्न • `) + `${ic('flame', 'il')} ${mr(store.streak())}` : `अंदाजासाठी आणखी ${mr(Math.max(0, MIN_Q - e.n))} प्रश्न सोडवा • ${mr(tests)} चाचण्या`}</small></div>
       <span class="arrow">›</span>
     </button>`;
   }
@@ -85,16 +86,16 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagCard })
     const e = estimate(); const t = e.ready ? trend() : null; const w = weak(); const h = heat();
     const st = subjectAcc().reduce((a, x) => a + x.n, 0);
     const head = `
-    <header class="top slim prep-top"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><div><h1>अभ्यासक्रम व तयारी 📋</h1><p>${esc(exam().short || exam().name)} • अभ्यासक्रम, अंदाजित गुण व कमकुवत विषय</p></div></header>`;
+    <header class="top slim prep-top"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><div><h1>अभ्यासक्रम व तयारी</h1><p>${esc(exam().short || exam().name)} • अभ्यासक्रम, अंदाजित गुण व कमकुवत विषय</p></div></header>`;
     if (mode === 'syl') return `
-    <header class="top slim prep-top"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><div><h1>परीक्षा योजना व अभ्यासक्रम 📋</h1><p>${esc(exam().short || exam().name)} • विषय, गुण व ऋण गुणदान</p></div></header>
+    <header class="top slim prep-top"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><div><h1>परीक्षा योजना व अभ्यासक्रम</h1><p>${esc(exam().short || exam().name)} • विषय, गुण व ऋण गुणदान</p></div></header>
     <main class="wrap syl">${sylSection()}</main>
     ${tabbar()}`;
     return `${head}
     <main class="wrap prep">
-      <button class="prep-syl" data-act="ex-open" data-v="syl"><span>📋</span><span class="grow"><b>परीक्षा योजना व अभ्यासक्रम</b><small>${esc(exam().short || exam().name)} — विषय, गुण व ऋण गुणदान</small></span><span class="arrow">›</span></button>
+      <button class="prep-syl" data-act="ex-open" data-v="syl"><span>${ic('clip')}</span><span class="grow"><b>परीक्षा योजना व अभ्यासक्रम</b><small>${esc(exam().short || exam().name)} — विषय, गुण व ऋण गुणदान</small></span><span class="arrow">›</span></button>
       ${diagCard()}
-      <h3 class="sec">📈 तयारीचा अंदाज <small class="muted" style="font-weight:600;font-size:12px">परीक्षेच्या पद्धतीने १०० पैकी</small></h3>
+      <h3 class="sec">तयारीचा अंदाज <small class="muted" style="font-weight:600;font-size:12px">परीक्षेच्या पद्धतीने १०० पैकी</small></h3>
       <section class="prep-score">
         <div class="ps-l">${e.ready ? `<b>${mr(e.score)}</b><span>/१००</span>` : '<b class="q">?</b>'}
           ${t !== null ? `<small class="${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))} गुण या आठवड्यात</small>` : ''}</div>
@@ -102,12 +103,12 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagCard })
           ? `<p>${advice(e.score)}</p><p class="muted small">मागील वर्षीच्या कट-ऑफशी तुलना — लवकरच (आयोगाच्या निकालानुसार)</p>`
           : `<p>अंदाज दाखवण्यासाठी किमान <b>${mr(MIN_Q)}</b> प्रश्न सोडवा.</p><p class="muted small">आतापर्यंत ${mr(e.n)} • आणखी ${mr(MIN_Q - e.n)}</p>`}</div>
       </section>
-      <div class="prep-kpi"><div><b>🔥 ${mr(store.streak())}</b><span>सलग दिवस</span></div><div><b>${mr(st)}</b><span>प्रश्न सोडवले</span></div></div>
+      <div class="prep-kpi"><div><b>${ic('flame', 'il fl')} ${mr(store.streak())}</b><span>सलग दिवस</span></div><div><b>${mr(st)}</b><span>प्रश्न सोडवले</span></div></div>
       <h3 class="sec">कमकुवत विषय — आधी हे करा</h3>
       ${w.length ? `<section class="prep-weak">${w.map((x) => {
         const s = subj[x.sid]; const p = Math.round(x.acc * 100);
         const c = p < 50 ? '#C8322B' : p < 65 ? '#E9731B' : '#E9A21B';
-        return `<button data-act="path" data-sid="${x.sid}"><span class="pw-n">${s.icon} ${esc(s.name)}</span><i class="pw-bar"><i style="width:${p}%;background:${c}"></i></i><b>${mr(p)}%</b></button>`;
+        return `<button data-act="path" data-sid="${x.sid}"><span class="pw-n">${sic(x.sid, 'il')} ${esc(s.name)}</span><i class="pw-bar"><i style="width:${p}%;background:${c}"></i></i><b>${mr(p)}%</b></button>`;
       }).join('')}</section><p class="muted small">विषयावर टॅप करा → थेट त्या विषयाचा सराव</p>`
         : '<p class="muted">प्रत्येक विषयात किमान ५ प्रश्न सोडवल्यावर कमकुवत विषय येथे दिसतील.</p>'}
       <h3 class="sec prep-hh">गेले ६ आठवडे <small>रोजचा सराव • ${mr(h.active)} दिवस</small></h3>

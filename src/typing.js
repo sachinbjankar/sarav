@@ -1,4 +1,5 @@
 // ---------- ⌨️ टायपिंग सराव (GCC-TBC गती उतारे) ----------
+import { ic } from './icons.js';
 // डेटा: public/typing/<lang>-<speed>.json  (content/typing/ मधील स्क्रिप्टने तयार)
 // परीक्षेसारखे: ७ मिनिटे, उतारा पाहून टाइप करा → निव्वळ गती (WPM), अचूकता, चुकीचे शब्द.
 
@@ -66,7 +67,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
     const n = total();
     return `
     <button class="mock-strip ty-strip" data-act="ty-home">
-      <span class="ex-ico">⌨️</span><span class="grow"><b>टायपिंग सराव — GCC गती उतारे</b><small>${n ? `${mr(n)} खरे उतारे • मराठी ३०/४० • इंग्रजी ३०/४०/५०` : 'मराठी व इंग्रजी • परीक्षेसारखी ७ मिनिटे'}</small></span><span class="arrow">›</span>
+      <span class="ex-ico">${ic('keys')}</span><span class="grow"><b>टायपिंग सराव — GCC गती उतारे</b><small>${n ? `${mr(n)} खरे उतारे • मराठी ३०/४० • इंग्रजी ३०/४०/५०` : 'मराठी व इंग्रजी • परीक्षेसारखी ७ मिनिटे'}</small></span><span class="arrow">›</span>
     </button>`;
   }
 
@@ -92,7 +93,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
         }).join('')}</div>`).join('');
     }
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>⌨️ टायपिंग सराव</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>टायपिंग सराव</h1></header>
     <main class="wrap">
       <section class="ty-hero">
         <b>शासकीय वाणिज्य प्रमाणपत्र (GCC-TBC) परीक्षेचे खरे गती उतारे</b>
@@ -140,7 +141,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
     const g = groups[run.key];
     setTimeout(bindRun, 0);
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>${g.lang === 'mr' ? 'मराठी' : 'English'} ${mr(g.speed)} WPM • ${mr(run.p.code)}</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>${g.lang === 'mr' ? 'मराठी' : 'English'} ${mr(g.speed)} WPM • ${mr(run.p.code)}</h1></header>
     <main class="wrap ty-run">
       <div class="ty-bar">
         <span class="ty-time" id="ty-time">${mr(run.dur)}:००</span>
@@ -228,7 +229,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
     const pass = res.net >= g.speed && res.acc >= 90;
     const rest = res.p.text.split(/\s+/).slice(res.reached);
     return `
-    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">‹</button><h1>⌨️ निकाल • ${mr(res.p.code)}</h1></header>
+    <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>निकाल • ${mr(res.p.code)}</h1></header>
     <main class="wrap">
       <section class="ty-res ${pass ? 'pass' : ''}">
         <div class="ty-big"><b>${mr(res.net)}</b><span>निव्वळ गती (WPM)</span></div>

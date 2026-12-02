@@ -1,5 +1,6 @@
 // 🎮 सराव खेळ — खरे की खोटे, जोड्या जुळवा, पद ओळखा (+ नकाशा खेळ)
 import { TF, PAIRS, POSTS, POST_Q } from './arcade-data.js';
+import { ic } from './icons.js';
 
 const MR = '०१२३४५६७८९';
 const mr = (n) => String(n).replace(/\d/g, (d) => MR[d]);

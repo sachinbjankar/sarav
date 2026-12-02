@@ -6,6 +6,7 @@
 //  • ३ दिवस अ‍ॅप उघडले नाही तर एक आठवण
 // नवीन पेपर/प्रश्न आल्याची तात्काळ सूचना (push) — Firebase Cloud Messaging सुरू झाल्यावर.
 import { Capacitor } from '@capacitor/core';
+import { ic } from './icons.js';
 
 const KEY = 'sarav.notify';
 const DEF = { on: true, daily: true, time: '19:00', exam: true, sunday: true, comeback: true, asked: false };
@@ -109,24 +110,24 @@ export function markAsked() { updateSetting('asked', true); }
 // ‘मी’ विभागातील सेटिंग्ज कार्ड
 export function notifyCard(perm) {
   const s = notifySettings();
-  const row = (k, icon, t, sub) => `<label class="nt-row"><span class="nt-ic">${icon}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>
+  const row = (k, icon, t, sub) => `<label class="nt-row"><span class="nt-ic">${ic(icon)}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>
     <input type="checkbox" class="nt-sw" data-nt="${k}" ${s[k] ? 'checked' : ''} ${s.on ? '' : 'disabled'}><i class="nt-tg"></i></label>`;
   const times = [['07:00', 'सकाळी ७'], ['13:00', 'दुपारी १'], ['19:00', 'संध्या. ७'], ['21:00', 'रात्री ९']];
-  const warn = perm === 'web' ? '<p class="nt-note">📱 सूचना फक्त Android अ‍ॅपमध्ये येतात (या पूर्वावलोकनात नाही).</p>'
-    : perm !== 'granted' ? '<button class="btn primary wide" data-act="nt-allow">🔔 सूचनांना परवानगी द्या</button><p class="nt-note">परवानगी दिल्याशिवाय फोनवर सूचना येणार नाहीत.</p>' : '';
+  const warn = perm === 'web' ? '<p class="nt-note">सूचना फक्त Android अ‍ॅपमध्ये येतात (या पूर्वावलोकनात नाही).</p>'
+    : perm !== 'granted' ? '<button class="btn primary wide" data-act="nt-allow">सूचनांना परवानगी द्या</button><p class="nt-note">परवानगी दिल्याशिवाय फोनवर सूचना येणार नाहीत.</p>' : '';
   const status = !s.on ? 'बंद' : perm === 'granted' || perm === 'web' ? 'चालू' : 'परवानगी बाकी';
   return `
   <details class="nt-wrap" ${ntOpen ? 'open' : ''}>
-  <summary class="nt-sum"><span>🔔 सूचना</span><small class="nt-st ${s.on ? 'on' : ''}">${status}</small><i class="nt-chev">›</i></summary>
+  <summary class="nt-sum"><span>${ic('bell', 'il')} सूचना</span><small class="nt-st ${s.on ? 'on' : ''}">${status}</small><i class="nt-chev">›</i></summary>
   <section class="nt-card">
-    <label class="nt-row nt-main"><span class="nt-ic">🔔</span><span class="grow"><b>सर्व सूचना</b><small>अ‍ॅप बंद असतानाही आठवण</small></span>
+    <label class="nt-row nt-main"><span class="nt-ic">${ic('bell')}</span><span class="grow"><b>सर्व सूचना</b><small>अ‍ॅप बंद असतानाही आठवण</small></span>
       <input type="checkbox" class="nt-sw" data-nt="on" ${s.on ? 'checked' : ''}><i class="nt-tg"></i></label>
     ${warn}
-    ${row('daily', '⚡', 'आजची प्रश्नमंजुषा आठवण', 'चाचणी बाकी असेल तरच')}
+    ${row('daily', 'zap', 'आजची प्रश्नमंजुषा आठवण', 'चाचणी बाकी असेल तरच')}
     <div class="nt-times ${s.on && s.daily ? '' : 'off'}">${times.map(([v, l]) => `<button class="${s.time === v ? 'on' : ''}" data-act="nt-time" data-v="${v}">${l}</button>`).join('')}</div>
-    ${row('exam', '📅', 'परीक्षा आठवण', '३० दिवस, ७ दिवस, उद्या, आज + निकाल सुरू')}
-    ${row('sunday', '📜', 'रविवार पेपर', 'मागील प्रश्नपत्रिका सोडवण्याची आठवण')}
-    ${row('comeback', '🦉', 'सराव चुकला तर', '३ दिवस अ‍ॅप उघडले नाही तर एक आठवण')}
+    ${row('exam', 'cal', 'परीक्षा आठवण', '३० दिवस, ७ दिवस, उद्या, आज + निकाल सुरू')}
+    ${row('sunday', 'scroll', 'रविवार पेपर', 'मागील प्रश्नपत्रिका सोडवण्याची आठवण')}
+    ${row('comeback', 'redo', 'सराव चुकला तर', '३ दिवस अ‍ॅप उघडले नाही तर एक आठवण')}
     ${perm === 'granted' ? '<button class="btn link wide" data-act="nt-test">चाचणी सूचना पाठवा (५ सेकंदांत)</button>' : ''}
   </section>
   </details>`;
