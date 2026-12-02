@@ -1704,7 +1704,7 @@ function trDone() { try { return new Set(JSON.parse(localStorage.getItem('sarav-
 function trCard() {
   return `<button class="mock-strip tr-strip" data-act="tr-open"><span class="ex-ico">🧠</span><span class="grow"><b>युक्त्या व स्मरणतंत्रे <em class="tr-pill">प्रीमियम</em></b><small>${mr(TRICK_COUNT)} युक्त्या • लक्षात ठेवण्याच्या ट्रिक्स, गणित शॉर्टकट, पेपरचे सापळे</small></span><span class="arrow">›</span></button>`;
 }
-const TR_KIND = { 'स्मरण': ['🧠', 'k-mem'], 'शॉर्टकट': ['⚡', 'k-sc'], 'पेपर': ['🎯', 'k-pp'], 'सापळा': ['⚠️', 'k-trap'], 'आकडे': ['📊', 'k-data'] };
+const TR_KIND = { 'स्मरण': ['🧠', 'k-mem'], 'शॉर्टकट': ['⚡', 'k-sc'], 'पेपर': ['🎯', 'k-pp'], 'सापळा': ['⚠️', 'k-trap'], 'आकडे': ['📊', 'k-data'], 'पुस्तक': ['📚', 'k-book'] };
 function trView() {
   const done = trDone();
   const cat = TRICKS.find((c) => c.id === trCat) || TRICKS[0];

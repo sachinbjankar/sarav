@@ -3,6 +3,8 @@
 //    'सापळा' = नेहमी चुकवणारे प्रश्न, 'आकडे' = मागील पेपरच्या विश्लेषणातून मिळालेली युक्ती
 // m: मुख्य युक्ती (ठळक), d: स्पष्टीकरण / तपशील, hot: मागील पेपरमध्ये वारंवार येणारा घटक
 
+import { EXTRA, BOOKS } from './tricks2.js';
+
 export const TRICKS = [
   {
     id: 'paper', ic: '🎯', t: 'पेपर सोडवण्याच्या युक्त्या', sub: 'वेळ, निगेटिव्ह मार्किंग व पर्याय बाद करणे',
@@ -424,5 +426,8 @@ export const TRICKS = [
     ],
   },
 ];
+
+for (const c of TRICKS) if (EXTRA[c.id]) c.items.push(...EXTRA[c.id]);
+TRICKS.splice(TRICKS.length - 1, 0, BOOKS);
 
 export const TRICK_COUNT = TRICKS.reduce((a, c) => a + c.items.length, 0);
