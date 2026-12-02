@@ -19,6 +19,7 @@ import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
 import { TRICKS, TRICK_COUNT } from './tricks.js';
 import { createMapGame } from './mapgame.js';
+import { createArcade } from './arcade.js';
 import { DISTRICTS, errText, scoreField } from './backend-common.js';
 
 // ---------- मदतनीस ----------
@@ -85,6 +86,7 @@ const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid)
 } });
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(0, 180) });
 const mapgame = createMapGame({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk(), view: () => view });
+const arcade = createArcade({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk() });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
@@ -540,7 +542,7 @@ backend.onAuth(async (u) => {
 // ---------- नेव्हिगेशन ----------
 function go(v) {
   view = v;
-  if (v === 'quiz' || v === 'pick' || v === 'auth' || v === 'typing-run') hideBanner(); else showBanner();
+  if (v === 'quiz' || v === 'pick' || v === 'auth' || v === 'typing-run' || arcade.inGame(v)) hideBanner(); else showBanner();
   render();
   window.scrollTo(0, 0);
   if (v === 'quiz') startTimer();
@@ -560,6 +562,8 @@ async function back() {
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
+  else if (arcade.inGame(view)) arcade.click('ar-quit');
+  else if (arcade.backTarget(view)) go(arcade.backTarget(view));
   else if (mapgame.backTarget(view)) go(mapgame.backTarget(view));
   else if (nikal.backTarget(view)) go(nikal.backTarget(view));
   else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t === 'prac' && !store.get().exam ? 'pick' : t); }
@@ -785,7 +789,7 @@ function homeView() {
     ${caCard()}
     ${exam()?.id === 'mpscb' ? patCard() : ''}
     ${trCard()}
-    ${mapgame.homeCard()}
+    ${arcade.homeCard()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
       <span>🏆</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
@@ -1752,6 +1756,7 @@ function render(keepAnim = false) {
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView, tricks: trView,
+    'ar-hub': arcade.hubView, 'ar-tf': arcade.tfView, 'ar-pairs': arcade.pairsView, 'ar-posts': arcade.postsView, 'ar-pairs-pick': arcade.pairsPickView,
     'mg-hub': mapgame.hubView, 'mg-play': mapgame.playView, 'mg-study': mapgame.studyView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
@@ -1781,6 +1786,7 @@ document.addEventListener('click', async (e) => {
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
   if (act.startsWith('ty-') && await typing.click(act, el)) return;
   if (act.startsWith('mg-') && await mapgame.click(act, el)) return;
+  if (/^(ar|tf|pr|ps)-/.test(act) && await arcade.click(act, el)) return;
 
   switch (act) {
     case 'mock-info': {

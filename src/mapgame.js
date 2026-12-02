@@ -290,6 +290,6 @@ export function createMapGame(ctx) {
     }
     return false;
   }
-  function backTarget(v) { if (v === 'mg-play' || v === 'mg-study') return 'mg-hub'; if (v === 'mg-hub') return 'home'; return null; }
+  function backTarget(v) { if (v === 'mg-play' || v === 'mg-study') return 'mg-hub'; if (v === 'mg-hub') return 'ar-hub'; return null; }
   return { homeCard, hubView, playView, studyView, click, backTarget, load, playing: () => !!g && ctx.view() === 'mg-play' };
 }
