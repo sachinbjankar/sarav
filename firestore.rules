@@ -66,5 +66,18 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow delete: if isMe(uid);
     }
+
+    // आमंत्रण कोड → uid. स्वतःचा कोड फक्त स्वतः तयार/हटवू शकतो; बदल नाही.
+    // premUntil, refs (players मध्ये) व referrals/* फक्त सर्व्हर (Cloud Function) लिहितो — वरील players नियमांत त्यांना परवानगी नाही.
+    match /refcodes/{code} {
+      allow get: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+    match /referrals/{uid} {
+      allow read: if isMe(uid);
+    }
   }
 }

@@ -12,12 +12,15 @@ import {
   getFirestore, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit, getDocs,
   getCountFromServer, increment, serverTimestamp,
 } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { firebaseConfig } from './config.js';
+import { codeFor } from './referral.js';
 import { scoreField, weekIndex } from './backend-common.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const fns = getFunctions(app, 'asia-south1');
 
 const toUser = (u) => (u ? { uid: u.uid, email: u.email, name: u.displayName || '' } : null);
 
@@ -46,12 +49,28 @@ export const backend = {
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
     await deleteDoc(doc(db, 'players', u.uid));
     await deleteDoc(doc(db, 'users', u.uid));
+    try { await deleteDoc(doc(db, 'refcodes', codeFor(u.uid))); } catch (_) { /* नसेल */ }
     await deleteUser(u);
   },
 
   async getPlayer(uid) {
     const s = await getDoc(doc(db, 'players', uid));
-    return s.exists() ? { uid, ...s.data() } : null;
+    if (!s.exists()) return null;
+    const d = s.data();
+    return { uid, ...d, premUntil: d.premUntil?.toMillis ? d.premUntil.toMillis() : d.premUntil || 0 };
+  },
+
+  // आमंत्रण कोड → uid नोंद (एकदाच तयार; नियम: firestore.rules → refcodes)
+  async ensureRefCode(uid) {
+    const code = codeFor(uid);
+    const r = doc(db, 'refcodes', code);
+    if (!(await getDoc(r)).exists()) await setDoc(r, { uid });
+    return code;
+  },
+  // मित्राने खाते तयार केल्यावर दावा — सर्व तपासणी व +५ दिवस सर्व्हरवर (functions/index.js → claimReferral)
+  async claimReferral(code, dev) {
+    try { return (await httpsCallable(fns, 'claimReferral')({ code, dev })).data; }
+    catch (e) { return { ok: false, reason: e.code || 'error' }; }
   },
 
   async updatePlayer(uid, { name, dist }) {

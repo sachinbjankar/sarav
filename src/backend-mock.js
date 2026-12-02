@@ -1,6 +1,7 @@
 // डेमो backend: Firebase जोडले नसताना (वेब पूर्वावलोकन) सर्व काही याच ब्राउझरमध्ये चालते.
 // रँकिंगमधील इतर नावे काल्पनिक नमुना आहेत; खऱ्या अ‍ॅपमध्ये ती दिसत नाहीत.
 import { scoreField, weekIndex } from './backend-common.js';
+import { codeFor, REF_DAYS, REF_MAX } from './referral.js';
 
 const K = 'sarav.mock';
 const load = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (_) { return {}; } };
@@ -9,7 +10,8 @@ db.users ||= {};      // email → { uid, name, password }
 db.players ||= {};    // uid → player
 db.progress ||= {};
 db.session ||= null;
-db.nikal ||= {};      // examId → { id → score } (फक्त या फोनवर)
+db.nikal ||= {};
+db.refs ||= {};       // refereeUid → { by, at, dev }  (आमंत्रण दावे)      // examId → { id → score } (फक्त या फोनवर)
 const save = () => { try { localStorage.setItem(K, JSON.stringify(db)); } catch (_) { /* ignore */ } };
 
 const SAMPLE = [
@@ -65,6 +67,24 @@ export const backend = {
   async createPlayer(uid, name, dist) { db.players[uid] = { name, dist, tot: 0, tests: 0, lastExam: '' }; save(); },
   async getPlayer(uid) { return db.players[uid] ? { uid, ...db.players[uid] } : null; },
   async updatePlayer(uid, { name, dist }) { Object.assign(db.players[uid], { name, dist }); save(); fire(); },
+  async ensureRefCode(uid) { return codeFor(uid); },
+  // मित्राने खाते तयार केल्यावर: आमंत्रण देणाऱ्याला +५ दिवस (खऱ्या अ‍ॅपमध्ये हे सर्व्हरवर — functions/index.js)
+  async claimReferral(code, dev) {
+    await wait();
+    const me = db.session; if (!me) return { ok: false, reason: 'login' };
+    const by = Object.keys(db.players).find((u) => codeFor(u) === code);
+    if (!by) return { ok: false, reason: 'code' };
+    if (by === me) return { ok: false, reason: 'self' };
+    if (db.refs[me]) return { ok: false, reason: 'used' };
+    if (Object.values(db.refs).some((r) => r.dev === dev)) return { ok: false, reason: 'device' };
+    if (Object.values(db.refs).filter((r) => r.by === by).length >= REF_MAX) return { ok: false, reason: 'max' };
+    db.refs[me] = { by, at: Date.now(), dev };
+    const p = db.players[by];
+    p.premUntil = Math.max(Date.now(), p.premUntil || 0) + REF_DAYS * 86400000;
+    p.refs = (p.refs || 0) + 1;
+    save();
+    return { ok: true };
+  },
   async loadProgress(uid) { return db.progress[uid] || null; },
   async saveProgress(uid, p) { db.progress[uid] = p; save(); },
 

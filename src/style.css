@@ -1731,3 +1731,12 @@ body.tabs.has-banner::after { bottom: calc(var(--tab-h) + var(--safe-b)); border
 .explain.no .ex-head .ic { color: var(--red); }
 /* टॅब-पट्टी असलेल्या प्रत्येक पानाखाली जागा — शेवटचा भाग जाहिरात/टॅबखाली लपू नये */
 body.tabs #app { padding-bottom: calc(var(--tab-h) + var(--ad-h) + var(--safe-b) + 20px); }
+
+/* मित्र आमंत्रण → ५ दिवस प्रीमियम */
+.ref-st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; }
+.ref-st > div { background: #fff; border: 1px solid #F3D9B5; border-radius: 12px; padding: 7px 6px; text-align: center; display: flex; flex-direction: column; }
+.ref-st small { font-size: 11.5px; color: var(--muted); }
+.ref-st b { font-size: 15.5px; color: var(--navy); letter-spacing: .02em; }
+.ref-st b.on { color: var(--green); }
+.ref-login { display: block; width: 100%; text-align: left; margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: #fff; border: 1px dashed #E8B979; color: #9A5B00; font-weight: 700; font-size: 14px; }
+.ref-note { background: #FFF4E3; border: 1.5px solid #F6C98A; color: #7A4A00; border-radius: 14px; padding: 10px 12px; font-size: 14.5px; font-weight: 600; margin-bottom: 12px; line-height: 1.45; }

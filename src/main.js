@@ -15,6 +15,7 @@ import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, p
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
+import { captureReferrer, referredBy, claimDone, markClaimDone, deviceId, codeFor, inviteUrl, premUntil, setPremUntil, refDaysLeft, REF_DAYS, REF_MAX } from './referral.js';
 import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, showRewarded } from './ads.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
@@ -252,7 +253,7 @@ let sylId = null;
 // ---------- 🎁 मित्रांना आमंत्रण ----------
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=in.sachivapps.sarav';
 async function shareInvite() {
-  const text = `मी MPSC, तलाठी व पोलीस भरतीची तयारी ‘सराव’ अ‍ॅपवर करतोय 📚\n✅ रोज नवीन प्रश्नमंजुषा\n✅ मागील वर्षांच्या प्रश्नपत्रिका — स्पष्टीकरणासह\n✅ निकालापूर्वी निकाल — परीक्षेनंतर लगेच अंदाजित गुण व रँक\n✅ टायपिंग सराव\nसगळे मोफत! तूही डाउनलोड कर 👇\n${PLAY_URL}&referrer=utm_source%3Dinvite`;
+  const text = `मी MPSC, तलाठी व पोलीस भरतीची तयारी ‘सराव’ अ‍ॅपवर करतोय 📚\n✅ रोज नवीन प्रश्नमंजुषा\n✅ मागील वर्षांच्या प्रश्नपत्रिका — स्पष्टीकरणासह\n✅ निकालापूर्वी निकाल — परीक्षेनंतर लगेच अंदाजित गुण व रँक\n✅ टायपिंग सराव\nसगळे मोफत! तूही या लिंकवरून डाउनलोड कर 👇\n${inviteUrl(user ? codeFor(user.uid) : '')}`;
   try {
     if (Capacitor.isNativePlatform()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); }
     else if (navigator.share) await navigator.share({ text });
@@ -523,9 +524,22 @@ function syncProgress() {
   syncTimer = setTimeout(() => backend.saveProgress(user.uid, store.cloudCopy()).catch(() => {}), 1500);
 }
 
+// प्रोफाइल वाचताना आमंत्रणातून मिळालेली प्रीमियम मुदत या फोनवर जतन
+{ const gp = backend.getPlayer.bind(backend); backend.getPlayer = async (uid) => { const p = await gp(uid); if (p && user && uid === user.uid) setPremUntil(p.premUntil || 0); return p; }; }
+
+// मित्राच्या लिंकवरून आलेल्या नवीन खात्याचा दावा → आमंत्रण देणाऱ्याला +५ दिवस
+async function claimPendingReferral() {
+  const r = referredBy();
+  if (!user || !r || claimDone()) return;
+  const res = await backend.claimReferral(r.code, deviceId());
+  if (res?.ok) { markClaimDone(); toast(`मित्राच्या आमंत्रणाची नोंद झाली — त्यांना ${mr(REF_DAYS)} दिवस प्रीमियम मिळाले`); }
+  else if (['used', 'self', 'device', 'old', 'max', 'code'].includes(res?.reason)) markClaimDone(); // पुन्हा प्रयत्न नको
+}
+
 backend.onAuth(async (u) => {
   user = u;
   player = null;
+  if (!u) setPremUntil(0);
   if (u) {
     try {
       store.merge(await backend.loadProgress(u.uid));
@@ -539,6 +553,8 @@ backend.onAuth(async (u) => {
         await backend.createPlayer(u.uid, (u.name || 'विद्यार्थी').slice(0, 30).padEnd(2, '.'), '');
         player = await backend.getPlayer(u.uid);
       }
+      try { await backend.ensureRefCode(u.uid); } catch (_) { /* पुढच्या वेळी */ }
+      await claimPendingReferral();
       syncProgress();
       flushScores();
     } catch (_) { /* ऑफलाइन */ }
@@ -1189,11 +1205,7 @@ function meView() {
     </div>
     ${head}
     ${(() => { const u = userLevel(); return `<section class="lvl-card"><span class="lv-ring big" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><div class="grow"><b>स्तर ${mr(u.L)}</b><small>पुढील स्तरासाठी ${mr(u.need - u.cur)} XP बाकी • एकूण ${mr(store.get().xp || 0)} XP</small><i class="bar" style="--c:var(--saffron)"><i style="width:${(u.cur / u.need) * 100}%"></i></i></div></section>`; })()}
-    <section class="ref-card">
-      <div class="ref-h"><span>${ic('gift')}</span><div><b>मित्रांना ‘सराव’ बद्दल सांगा</b><small>एकत्र अभ्यास करा, एकमेकांशी रँकिंगमध्ये स्पर्धा करा — अ‍ॅप पूर्णपणे मोफत आहे</small></div></div>
-      <button class="btn primary wide" data-act="refer-share">${ic('chat', 'il')} WhatsApp वर मित्रांना पाठवा</button>
-      <button class="btn link wide" data-act="refer-copy">${ic('link', 'il')} लिंक कॉपी करा</button>
-    </section>
+    ${refCard()}
     ${notifyCard(notifyPerm)}
     <h3 class="sec">${e.name} • प्रगती</h3>
     ${!hist.length && !st.seen ? `<section class="me-empty">${owl('happy')}<div><b>पहिली चाचणी द्या</b><p>इथे तुमची सलग दिवस, अचूकता, विषयानुसार प्रगती व चाचण्यांचा इतिहास दिसेल.</p><button class="btn primary" data-act="start" data-mode="mixed">${ic('target', 'il')} मिश्र सराव सुरू करा</button></div></section>` : `
@@ -1250,6 +1262,7 @@ function authView() {
   return `
   <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>${title}</h1></header>
   <main class="wrap">
+    ${m === 'signup' && referredBy() && !claimDone() ? `<div class="ref-note">${ic('gift', 'il')} मित्राच्या आमंत्रणावरून आलात! खाते तयार केल्यावर तुमच्या मित्राला ${mr(REF_DAYS)} दिवस प्रीमियम मोफत मिळेल.</div>` : ''}
     ${m !== 'reset' ? `<div class="seg">
       <button class="${m === 'signup' ? 'on' : ''}" data-act="auth-mode" data-v="signup">नवीन खाते</button>
       <button class="${m === 'login' ? 'on' : ''}" data-act="auth-mode" data-v="login">लॉगिन</button>
@@ -1603,7 +1616,12 @@ const PRO = () => `<em class="pro-tag">${ic('crown', 'il')}PRO</em>`;
 // इंग्रजी अंक → मराठी अंक (शीर्षकांतील 2026 इ.)
 const mrT = (t) => String(t).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[d]);
 const proTag = () => (PREMIUM_LOCK ? PRO() : '');
-function premiumOk() { if (!PREMIUM_LOCK) return true; try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } }
+const permPremium = () => { try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } };
+function premiumOk() {
+  if (!PREMIUM_LOCK) return true;
+  try { if (localStorage.getItem('sarav-premium') === '1') return true; } catch { /* ignore */ }
+  return premUntil() > Date.now(); // मित्र आमंत्रणातून मिळालेले दिवस
+}
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
 let caData = null;
 let caMonth = null;
@@ -1904,6 +1922,22 @@ function examsView() {
 }
 
 
+// ---------- मित्र आमंत्रण कार्ड (मी) ----------
+function refCard() {
+  const n = player?.refs || 0; const left = refDaysLeft();
+  const stats = user ? `<div class="ref-st">
+      <div><small>तुमचा कोड</small><b>${codeFor(user.uid)}</b></div>
+      <div><small>यशस्वी आमंत्रणे</small><b>${mr(n)}</b></div>
+      <div><small>प्रीमियम</small><b class="${left ? 'on' : ''}">${left ? `${mr(left)} दिवस` : '—'}</b></div>
+    </div>` : `<button class="ref-login" data-act="tab" data-v="auth">${ic('lock', 'il')} बक्षीस मिळवण्यासाठी आधी खाते तयार करा ›</button>`;
+  return `<section class="ref-card">
+      <div class="ref-h"><span>${ic('gift')}</span><div><b>मित्राला आमंत्रण द्या — ${mr(REF_DAYS)} दिवस प्रीमियम मोफत</b><small>तुमच्या लिंकवरून मित्राने अ‍ॅप इन्स्टॉल करून खाते तयार केले की तुम्हाला ${mr(REF_DAYS)} दिवस प्रीमियम मिळेल. प्रत्येक मित्रासाठी पुन्हा ${mr(REF_DAYS)} दिवस (कमाल ${mr(REF_MAX)} मित्र).</small></div></div>
+      ${stats}
+      <button class="btn primary wide" data-act="refer-share">${ic('chat', 'il')} WhatsApp वर आमंत्रण पाठवा</button>
+      <button class="btn link wide" data-act="refer-copy">${ic('link', 'il')} माझी आमंत्रण लिंक कॉपी करा</button>
+    </section>`;
+}
+
 // ---------- मुख्य पानावरील प्रीमियम विभाग (पर्याय D) ----------
 function premiumBlock() {
   const rows = [];
@@ -1913,7 +1947,7 @@ function premiumBlock() {
   rows.push(['tr-open', 'g3', 'brain', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
   rows.push(['ar-open', 'g4', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
   return `<section class="pz-box">
-    <div class="pz-h"><span class="pz-cr">${ic('crown')}</span><span class="grow"><b>सराव प्रीमियम</b><small>टॉपर्ससाठी खास विभाग</small></span>${PRO()}</div>
+    <div class="pz-h"><span class="pz-cr">${ic('crown')}</span><span class="grow"><b>सराव प्रीमियम</b><small>${refDaysLeft() && !permPremium() ? `आमंत्रणातून सक्रिय • ${mr(refDaysLeft())} दिवस बाकी` : 'टॉपर्ससाठी खास विभाग'}</small></span>${PRO()}</div>
     <div class="pz-list">${rows.map(([act, g, icn, t, sub, tag]) => `<button class="pz-row" data-act="${act}"><span class="pz-ic ${g}">${ic(icn)}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${tag ? `<em>${tag}</em>` : ''}<span class="pz-ar">›</span></button>`).join('')}</div>
   </section>`;
 }
@@ -2027,7 +2061,7 @@ document.addEventListener('click', async (e) => {
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
     case 'refer-copy':
-      try { await navigator.clipboard.writeText(PLAY_URL); toast('लिंक कॉपी झाली'); } catch (_) { toast(PLAY_URL); }
+      { const u = inviteUrl(user ? codeFor(user.uid) : ''); try { await navigator.clipboard.writeText(u); toast('लिंक कॉपी झाली'); } catch (_) { toast(u); } }
       return;
     case 'pyq-scope':
       pyqAll = el.dataset.all === '1';
@@ -2211,6 +2245,7 @@ if (Capacitor.isNativePlatform()) {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
 app.innerHTML = `<div class="splash">${OWL_SVG}<h1 class="splash-hi">${greeting()}</h1><p class="splash-motto">${motto()}</p><div class="splash-dots"><i></i><i></i><i></i></div></div>`;
 const minSplash = new Promise((r) => setTimeout(r, 1800));
+captureReferrer().then(() => claimPendingReferral()).catch(() => {});
 Promise.all([loadBank(), minSplash]).then(() => {
   booted = true;
   loadNotices(() => { if (view === 'home' || view === 'exams' || view === 'nikal') render(); refreshNotify(); });
