@@ -83,7 +83,7 @@ const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => xPool(sid),
   dailyDone: () => store.dailyFor(exam().id).date === today(),
   diagShort: () => { const d = diagLast(); return d ? `मागील: ${mr(d.score)}/३०` : '३० प्रश्न • ३० मिनिटे'; }, sylSection: () => {
   if (!sylId) sylId = defaultSyllabus(exam().id);
-  return `<div class="syl-tabs">${syllabusTabs().map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
+  return `<div class="syl-tabs">${syllabusTabs(exam().id).map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
     ${syllabusBody(sylId)}`;
 } });
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(0, 180) });
