@@ -1803,3 +1803,7 @@ body.tabs #app { padding-bottom: calc(var(--tab-h) + var(--ad-h) + var(--safe-b)
 /* घुबड उडी मारताना डोके कापले जाऊ नये: स्लाइड्सना वर जागा (लेआउट तसाच) */
 .hh-slides { padding-top: 34px; margin-top: -28px; }
 .hh-slides .hh-owl { position: relative; z-index: 1; }
+
+/* ===== Old design + cream background (old-cream branch only) ===== */
+:root { --bg: #FAF6EE; }
+html, body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed; }
