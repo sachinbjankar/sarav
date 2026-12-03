@@ -708,14 +708,15 @@ function pickView() {
   <main class="wrap pick">
     <h2>${first ? 'तुम्ही कोणत्या परीक्षेची तयारी करत आहात?' : 'परीक्षा बदला'}</h2>
     <p class="muted">प्रत्येक परीक्षेचे विषय, आजची प्रश्नमंजुषा व रँकिंग वेगळे आहे. नंतर कधीही बदलता येईल. (परीक्षेचे स्वरूप अधिकृत जाहिरातीनुसार बदलू शकते.)</p>
-    ${EXAMS.map((e) => `
-      <button class="exam-card ${store.get().exam === e.id ? 'on' : ''}" style="--c:${e.color}" data-act="pick-exam" data-id="${e.id}">
+    ${EXAMS.map((e) => { const w = LV_MIX[e.id] || [1, 1, 1]; const lvl = w[2] >= 0.45 ? 3 : w[2] >= 0.15 || w[1] >= 0.45 ? 2 : 1; const LBL = ['', 'सोपे', 'मध्यम', 'कठीण'];
+      return `
+      <button class="exam-card x2 ${store.get().exam === e.id ? 'on' : ''}" style="--c:${e.color}" data-act="pick-exam" data-id="${e.id}">
         <span class="ico">${sic(e.id)}</span>
-        <span class="grow"><b>${e.name}</b><small>${e.full}</small>
-          <em>${e.subjects.map((s) => subj[s].name).join(' • ')}</em>
-          <em class="pat">${ic('pen', 'il')} ${e.pattern}</em></span>
-        <span class="arrow">›</span>
-      </button>`).join('')}
+        <span class="grow"><b>${e.name}</b><small>${e.posts || e.full}</small>
+          <span class="xc-row"><span class="xc-lv l${lvl}">${[1, 2, 3].map((k) => `<i class="${k <= lvl ? 'on' : ''}"></i>`).join('')} ${LBL[lvl]}</span><span class="xc-pat">${esc(e.pattern.split('•').slice(0, 2).join('•'))}</span></span></span>
+        <span class="xc-ck">${store.get().exam === e.id ? ic('check') : ''}</span>
+      </button>`; }).join('')}
+    <p class="muted small xc-note">काठिण्य म्हणजे त्या परीक्षेसाठी ॲपमधील प्रश्नांची पातळी. विषय व अभ्यासक्रम निवडल्यानंतर “माझी तयारी” मध्ये दिसतील.</p>
   </main>`;
 }
 
@@ -740,6 +741,26 @@ const GREET_LINES = [
   'आजची तयारी, <em>उद्याची निवड</em>',
 ];
 const greetLine = () => { const t = new Date(); return GREET_LINES[(t.getFullYear() * 400 + t.getMonth() * 31 + t.getDate()) % GREET_LINES.length]; };
+
+// 📍 जिथे सोडले तिथून — शेवटचा विषय व पुढचा धडा
+function continueCard(e) {
+  const hist = store.get().hist.filter((h) => h.exam === e.id && h.mode === 'level' && h.sid && e.subjects.includes(h.sid));
+  const started = e.subjects.filter((sid) => store.pathOf(pk(sid)).n > 0);
+  const sid = hist[0]?.sid || started[0] || e.subjects[0];
+  const s = subj[sid]; if (!s) return '';
+  const p = store.pathOf(pk(sid));
+  const total = levelCount(sid);
+  const cur = Math.min(p.n, Math.max(0, total - 1));
+  const inUnit = cur % PER_UNIT;
+  const fresh = !hist.length && !started.length;
+  return `<section class="cont-card" style="--c:${s.color}">
+    <span class="pt-ic">${sic(s.id)}</span>
+    <span class="grow"><small>${fresh ? 'येथून सुरुवात करा' : 'जिथे सोडले तिथून'}</small><b>${esc(s.name)} • धडा ${mr(cur + 1)}</b>
+      <span class="cc-bar"><i style="width:${(inUnit / PER_UNIT) * 100}%"></i></span><em>टप्पा ${mr(Math.floor(cur / PER_UNIT) + 1)} • ${unitName(Math.floor(cur / PER_UNIT))} • ${mr(inUnit)}/${mr(PER_UNIT)}</em></span>
+    <button class="btn go cc-go" data-act="start" data-mode="level" data-sid="${sid}" data-lvl="${cur}">${fresh ? 'सुरू करा' : 'सुरू ठेवा'}</button>
+    <button class="cc-all" data-act="tab" data-v="prac">सर्व विषय ›</button>
+  </section>`;
+}
 
 function homeView() {
   const e = exam();
@@ -815,21 +836,17 @@ function homeView() {
       </div>
       <button class="btn light" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा सोडवा' : 'सुरू करा'}</button>
     </section>
+    ${!(n && n.left !== null && n.left >= 0) ? `<button class="hh-cd slim" data-act="ex-open" data-v="notice"><span class="hh-ci">${ic('cal')}</span><span class="grow"><b>${esc(e.short || e.name)} • पुढची तारीख अजून जाहीर नाही</b><small>सूचना व बदल पाहा</small></span><span class="arrow">›</span></button>` : `
     <button class="hh-cd" data-act="ex-open" data-v="notice">
       <span class="hh-dial" style="--p:${fill}"><span><b>${n && n.left !== null && n.left >= 0 ? mr(n.left) : '—'}</b><small>दिवस</small></span></span>
       <span class="grow"><small class="hh-k">पुढची परीक्षा • अपडेट्स</small><b>${n ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारीख जाहीर होताच येथे'}</b>
         <span class="hh-s">${n?.date ? `${isoMr(n.date)} • नंतर निकाल` : 'परीक्षा व सूचना पाहा'}</span></span>
       <span class="hh-go">अपडेट्स ›</span>
-    </button>
+    </button>`}
   </header>
   <main class="wrap hh-main">
-    <h3 class="sec hh-sec">सरावचे ४ स्तंभ <small>एका टॅपवर</small></h3>
-    <section class="pillars">
-      <button class="pl p1" data-act="tab" data-v="nikal"><span class="pl-tag">${live ? '● LIVE' : 'परीक्षेनंतर'}</span><span class="pl-ic">${ic('trophy')}</span><span class="pl-n">१</span><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></button>
-      <button class="pl p2" data-act="tab" data-v="pyq"><span class="pl-tag">खरे पेपर</span><span class="pl-ic">${ic('scroll')}</span><span class="pl-n">२</span><b>मागील प्रश्नपत्रिका</b><small>खरे पेपर • स्पष्टीकरणासह</small></button>
-      <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">${ic('target')}</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार धडे • चुकलेले पुन्हा</small></button>
-      <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">${ic('clip')}</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
-    </section>
+    ${continueCard(e)}
+    ${live ? `<button class="mock-strip nk-live" data-act="tab" data-v="nikal"><span class="ex-ico">${ic('trophy')}</span><span class="grow"><b>● LIVE • निकालापूर्वी निकाल</b><small>उत्तरे भरा → अंदाजित गुण, रँक व गुणपत्रक</small></span><span class="arrow">›</span></button>` : ''}
     ${prep.homeCard(st, store.testsFor(e.id))}
     ${premiumBlock()}
     ${user ? '' : `
@@ -1185,6 +1202,7 @@ function chartSvg(hist) {
   </svg>`;
 }
 
+let meTab = 'prog';
 function meView() {
   const e = exam();
   const d = store.get();
@@ -1213,18 +1231,18 @@ function meView() {
       <div class="row2"><button class="btn primary" data-act="auth-mode" data-v="signup">खाते तयार करा</button><button class="btn ghost" data-act="auth-mode" data-v="login">लॉगिन</button></div>
     </section>`;
 
+  const T = [['prog', 'प्रगती', 'chart'], ['acct', user ? 'खाते' : 'खाते व प्रीमियम', 'user'], ['set', 'सेटिंग', 'list']];
   return `
-  ${tabHead(user ? 'माझे प्रोफाइल' : 'माझी प्रगती')}
-  <main class="wrap">
+  ${tabHead(user ? 'माझे प्रोफाइल' : 'मी')}
+  <main class="wrap me-wrap">
+    <div class="me-seg">${T.map(([k, l, i]) => `<button class="${meTab === k ? 'on' : ''}" data-act="me-tab" data-v="${k}">${ic(i, 'il')} ${l}</button>`).join('')}</div>
+    ${meTab === 'prog' ? `
     <div class="me-links">
       <button data-act="tab" data-v="rank"><span>${ic('trophy')}</span><b>रँकिंग</b><small>आजची • साप्ताहिक</small></button>
       <button data-act="tab" data-v="saved"><span>${ic('star')}</span><b>जतन प्रश्न</b><small>${mr((store.get().saved || []).length)} प्रश्न</small></button>
       <button data-act="prep-open"><span>${ic('trend')}</span><b>तयारी</b><small>अंदाज व कमकुवत विषय</small></button>
     </div>
-    ${head}
     ${(() => { const u = userLevel(); return `<section class="lvl-card"><span class="lv-ring big" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><div class="grow"><b>पद ${mr(u.L)}</b><small>पुढील पदासाठी ${mr(u.need - u.cur)} XP बाकी • एकूण ${mr(store.get().xp || 0)} XP</small><i class="bar" style="--c:var(--saffron)"><i style="width:${(u.cur / u.need) * 100}%"></i></i></div></section>`; })()}
-    ${refCard()}
-    ${notifyCard(notifyPerm)}
     <h3 class="sec">${e.name} • प्रगती</h3>
     ${!hist.length && !st.seen ? `<section class="me-empty">${owl('happy')}<div><b>पहिली चाचणी द्या</b><p>इथे तुमची सलग दिवस, अचूकता, विषयानुसार प्रगती व चाचण्यांचा इतिहास दिसेल.</p><button class="btn primary" data-act="start" data-mode="mixed">${ic('target', 'il')} मिश्र सराव सुरू करा</button></div></section>` : `
     <section class="mini-stats">
@@ -1259,13 +1277,27 @@ function meView() {
         <span class="hscore ${h.score / h.total >= 0.7 ? 'good' : h.score / h.total >= 0.4 ? 'mid' : 'low'}">${mr(h.score)}/${mr(h.total)}</span>
         <div class="grow"><b>${esc(h.title || '')}</b><small>${dateMr(h.at)}${h.pts ? ` • +${mr(h.pts)} गुण` : ''}</small></div>
       </div>`).join('')}</section>` : '<p class="muted small">अजून एकही चाचणी दिली नाही.</p>'}`}
-
+` : meTab === 'acct' ? `
+    ${head}
+    ${refCard()}
+    ${premiumOk() ? `<section class="me-card"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${refDaysLeft() && !permPremium() ? `आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : 'सर्व प्रीमियम विभाग उघडे'}</small></section>` : ''}` : `
+    ${notifyCard(notifyPerm)}
+    <section class="me-card set-list">
+      <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
+      <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
+      ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
+    </section>
+    <section class="me-card danger-zone">
+      <b>${ic('warn', 'il')} धोकादायक</b>
+      <small>ही क्रिया परत घेता येणार नाही. आधी खात्री विचारली जाईल.</small>
+      ${user ? '<button class="btn link danger" data-act="delete-account">खाते कायमचे हटवा</button>' : '<button class="btn link danger" data-act="reset">या फोनवरील प्रगती पुसून टाका</button>'}
+    </section>
     <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? `<b style="color:#C86A10">${ic('crown', 'il')} प्रीमियम सक्रिय</b><br>` : ''}‘सराव’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
-    <div class="stack" style="padding-bottom:120px">
+    <div class="stack">
       <a class="btn link" href="${APP.privacyUrl}" target="_blank" rel="noopener">गोपनीयता धोरण</a>
-      ${user ? '<button class="btn link" data-act="logout">लॉगआउट</button><button class="btn link danger" data-act="delete-account">खाते कायमचे हटवा</button>'
-        : '<button class="btn link danger" data-act="reset">या फोनवरील प्रगती पुसून टाका</button>'}
     </div>
+`}
+    <div style="height:110px"></div>
   </main>
   ${tabbar()}`;
 }
@@ -2093,6 +2125,7 @@ document.addEventListener('click', async (e) => {
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
     case 'pat-open': if (isMpscGat(exam().id)) patTrack = `${exam().id}-pre`; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'me-tab': meTab = el.dataset.v; render(); window.scrollTo(0, 0); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
     case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
     case 'ver-tap': {
