@@ -23,22 +23,22 @@ export const SUBJECTS = [
 // परीक्षा विभाग: प्रत्येक परीक्षेचे स्वतःचे विषय, आजची प्रश्नमंजुषा व रँकिंग
 // (स्वरूप: अधिकृत जाहिरातीनुसार बदलू शकते)
 export const EXAMS = [
-  { id: 'mpsc', name: 'MPSC राज्यसेवा', short: 'राज्यसेवा', icon: '🏛️', full: 'राज्यसेवा पूर्व परीक्षा', color: '#1E2A5A',
+  { id: 'mpsc', posts: 'उपजिल्हाधिकारी • DySP • तहसीलदार', name: 'MPSC राज्यसेवा', short: 'राज्यसेवा', icon: '🏛️', full: 'राज्यसेवा पूर्व परीक्षा', color: '#1E2A5A',
     pattern: 'पेपर १: सामान्य अध्ययन • पेपर २: CSAT • वस्तुनिष्ठ प्रश्न',
     subjects: ['itihas', 'bhugol', 'rajyaghatana', 'arthashastra', 'vidnyan', 'paryavaran', 'samanya', 'csat'] },
-  { id: 'grb', name: 'MPSC गट-ब', short: 'गट-ब', icon: '📘', full: 'संयुक्त पूर्व परीक्षा — PSI, STI, ASO (अराजपत्रित गट-ब)', color: '#0E5E8C',
+  { id: 'grb', posts: 'PSI • STI • ASO • दुय्यम निबंधक', name: 'MPSC गट-ब', short: 'गट-ब', icon: '📘', full: 'संयुक्त पूर्व परीक्षा — PSI, STI, ASO (अराजपत्रित गट-ब)', color: '#0E5E8C',
     pattern: '१०० प्रश्न • १ तास • चुकीच्या उत्तराला ¼ गुण वजा • काठिण्य: मध्यम ते कठीण',
     subjects: ['itihas', 'bhugol', 'rajyaghatana', 'arthashastra', 'vidnyan', 'samanya', 'ganit', 'buddhimatta', 'marathi', 'english'] },
-  { id: 'grc', name: 'MPSC गट-क', short: 'गट-क', icon: '📗', full: 'संयुक्त पूर्व परीक्षा — लिपिक-टंकलेखक, कर सहायक, दुय्यम निरीक्षक इ.', color: '#0F766E',
+  { id: 'grc', posts: 'लिपिक-टंकलेखक • कर सहायक • तलाठी • दु. निरीक्षक', name: 'MPSC गट-क', short: 'गट-क', icon: '📗', full: 'संयुक्त पूर्व परीक्षा — लिपिक-टंकलेखक, कर सहायक, दुय्यम निरीक्षक इ.', color: '#0F766E',
     pattern: '१०० प्रश्न • १ तास • चुकीच्या उत्तराला ¼ गुण वजा • काठिण्य: सोपे ते मध्यम',
     subjects: ['itihas', 'bhugol', 'rajyaghatana', 'arthashastra', 'vidnyan', 'samanya', 'ganit', 'buddhimatta', 'marathi', 'english'] },
-  { id: 'police', name: 'पोलीस भरती', short: 'पोलीस', icon: '👮', full: 'पोलीस शिपाई • चालक • SRPF लेखी परीक्षा', color: '#1D4E89',
+  { id: 'police', posts: 'पोलीस शिपाई • चालक • SRPF • कारागृह शिपाई', name: 'पोलीस भरती', short: 'पोलीस', icon: '👮', full: 'पोलीस शिपाई • चालक • SRPF लेखी परीक्षा', color: '#1D4E89',
     pattern: '१०० प्रश्न • १०० गुण • ९० मिनिटे • प्रत्येक विषय २५ गुण',
     subjects: ['marathi', 'ganit', 'buddhimatta', 'gk'] },
-  { id: 'talathi', name: 'तलाठी भरती', short: 'तलाठी', icon: '📜', full: 'तलाठी व महसूल विभाग गट-क', color: '#7A3E12',
+  { id: 'talathi', posts: 'ग्राम महसूल अधिकारी (तलाठी)', name: 'तलाठी भरती', short: 'तलाठी', icon: '📜', full: 'तलाठी व महसूल विभाग गट-क', color: '#7A3E12',
     pattern: '१०० प्रश्न • २०० गुण • २ तास • ऋण गुण नाहीत',
     subjects: ['marathi', 'english', 'gk', 'ganit', 'buddhimatta', 'mahsul'] },
-  { id: 'zp', name: 'जिल्हा परिषद / ग्रामसेवक', short: 'ZP', icon: '🏘️', full: 'ग्रामसेवक • आरोग्य सेवक • जि.प. गट-क', color: '#2F6B2F',
+  { id: 'zp', posts: 'ग्रामसेवक • आरोग्य सेवक • जि.प. गट-क', name: 'जिल्हा परिषद / ग्रामसेवक', short: 'ZP', icon: '🏘️', full: 'ग्रामसेवक • आरोग्य सेवक • जि.प. गट-क', color: '#2F6B2F',
     pattern: '१०० प्रश्न • २०० गुण • तांत्रिक प्रश्न पदानुसार',
     subjects: ['marathi', 'english', 'gk', 'ganit', 'buddhimatta', 'panchayat'] },
 ];
