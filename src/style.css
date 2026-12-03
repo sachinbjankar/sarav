@@ -1807,3 +1807,31 @@ body.tabs #app { padding-bottom: calc(var(--tab-h) + var(--ad-h) + var(--safe-b)
 /* ===== Old design + cream background (old-cream branch only) ===== */
 :root { --bg: #FAF6EE; }
 html, body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed; }
+
+/* Light header + light home hero, same as new theme; old layout kept (old-cream branch) */
+:root { --t2-sh: 0 4px 16px rgba(30, 42, 90, .08); --t2-sh2: 0 12px 28px rgba(30, 42, 90, .16); }
+.top { background: transparent; color: var(--navy); box-shadow: none; }
+.top h1 { color: var(--navy); } .top p, .prep-top p { color: var(--muted); }
+.top .icon-btn { color: var(--navy); background: #fff; box-shadow: var(--t2-sh); border-radius: 50%; }
+.top .exam-chip, .hh-row .exam-chip { background: #fff; color: var(--navy); border: 0; box-shadow: var(--t2-sh); }
+.top.th { padding-bottom: 6px; }
+
+/* ---- मुख्य पान: हलका वरचा भाग ---- */
+.hhero { background: transparent; color: var(--navy); padding-bottom: 66px; }
+.hh-name { color: var(--navy); }
+.hh-row .streak { background: #fff; color: var(--navy); box-shadow: var(--t2-sh); }
+.hh-greet h1 { color: var(--navy); } .hh-greet h1 em { color: #E8731B; }
+.hh-greet p, .hh-info p { color: var(--muted); } .hh-info p em { color: #E8731B; }
+.hh-info b { color: var(--navy); }
+.hs-tag { background: #FFF1DC; color: #B86200; }
+.hs-tag.hot { background: #FDE7E4; color: #C8322B; } .hs-tag.new { background: #E6F5EC; color: var(--green); } .hs-tag.prem { background: #EFE8FF; color: #5A33C9; }
+.hs-btn { background: var(--navy); color: #fff; border-radius: 999px; box-shadow: 0 5px 12px rgba(30,42,90,.25); }
+.hh-dots i { background: rgba(30, 42, 90, .18); } .hh-dots i.on { background: #F28C28; }
+/* आजचे काम — केशरी कार्ड */
+.hhero .daily.hh-dq { background: linear-gradient(120deg, #F7A23E, #E2641A); border-radius: 22px; box-shadow: 0 12px 24px rgba(226,100,26,.3); display: flex; align-items: center; gap: 12px; }
+.hhero .daily.hh-dq.done { background: linear-gradient(120deg, #33C08A, #127A55); box-shadow: 0 12px 24px rgba(18,122,85,.28); }
+.daily .chip { background: rgba(255,255,255,.22); }
+.daily .btn.light { border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+.hh-cd { box-shadow: var(--t2-sh2); border: 0; }
+.hh-go { border-radius: 999px; }
+
