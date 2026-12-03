@@ -854,7 +854,7 @@ function bindHeroSlides() {
   const box = document.getElementById('hh-slides'); const dots = document.getElementById('hh-dots');
   if (!box || !dots) return;
   const idx = () => Math.round(box.scrollLeft / box.clientWidth);
-  box.addEventListener('scroll', () => { const k = idx(); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); }, { passive: true });
+  box.addEventListener('scroll', () => { if (box.scrollTop) box.scrollTop = 0; const k = idx(); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); }, { passive: true });
   ['touchstart', 'pointerdown'].forEach((ev) => box.addEventListener(ev, () => { hhHold = Date.now(); }, { passive: true }));
   [...dots.children].forEach((d, i) => d.addEventListener('click', () => box.scrollTo({ left: i * box.clientWidth, behavior: 'smooth' })));
   hhTimer = setInterval(() => {

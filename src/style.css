@@ -1935,3 +1935,7 @@ html, body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed
 /* कट-ऑफ रेषा */
 .pb-cutt { fill: #1E2A5A !important; font-weight: 800; }
 .pb-conote { font-size: 12.5px; color: var(--muted); margin: 4px 6px 6px; line-height: 1.45; text-align: center; }
+
+/* होम स्लाइड: वर-खाली स्वाइप केल्यावर स्लाइडमधील मजकूर सरकू नये */
+.hh-slides { overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; align-items: stretch; }
+.hh-slide { overflow: visible; }
