@@ -583,9 +583,12 @@ backend.onAuth(async (u) => {
 });
 
 // ---------- नेव्हिगेशन ----------
+// जाहिरात फक्त निवडक पानांवर — सराव, मी, विषय-मार्ग, तयारी व प्रश्न सोडवताना स्क्रीन मोकळी
+const AD_VIEWS = new Set(['home', 'pyq', 'exams', 'result', 'review', 'nikal', 'ca', 'arcade']);
+const syncBanner = (v) => { if (AD_VIEWS.has(v) && !arcade.inGame(v)) showBanner(); else hideBanner(); };
 function go(v) {
   view = v;
-  if (v === 'quiz' || v === 'pick' || v === 'auth' || v === 'typing-run' || arcade.inGame(v)) hideBanner(); else showBanner();
+  syncBanner(v);
   render();
   window.scrollTo(0, 0);
   if (v === 'quiz') startTimer();
@@ -816,12 +819,13 @@ function homeView() {
       </div>
       <button class="btn light" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा सोडवा' : 'सुरू करा'}</button>
     </section>
+    ${!(n && n.left !== null && n.left >= 0) ? `<button class="hh-cd slim" data-act="ex-open" data-v="notice"><span class="hh-ci">${ic('cal')}</span><span class="grow"><b>${esc(e.short || e.name)} • पुढची तारीख अजून जाहीर नाही</b><small>परीक्षा व सूचना पाहा</small></span><span class="arrow">›</span></button>` : `
     <button class="hh-cd" data-act="ex-open" data-v="notice">
       <span class="hh-dial" style="--p:${fill}"><span><b>${n && n.left !== null && n.left >= 0 ? mr(n.left) : '—'}</b><small>दिवस</small></span></span>
       <span class="grow"><small class="hh-k">पुढची परीक्षा • अपडेट्स</small><b>${n ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारीख जाहीर होताच येथे'}</b>
         <span class="hh-s">${n?.date ? `${isoMr(n.date)} • नंतर निकाल` : 'परीक्षा व सूचना पाहा'}</span></span>
-      <span class="hh-go">अपडेट्स ›</span>
-    </button>
+      <span class="hh-go">पाहा ›</span>
+    </button>`}
   </header>
   <main class="wrap hh-main">
     <h3 class="sec hh-sec">सरावचे ४ स्तंभ <small>एका टॅपवर</small></h3>
@@ -842,7 +846,7 @@ function homeView() {
   ${tabbar()}`;
 }
 
-// 📚 सराव टॅब — मिश्र सराव, चुकलेले, जतन, विषयानुसार स्तर, टायपिंग
+// 📚 सराव टॅब — मिश्र सराव, चुकलेले, जतन, विषयानुसार धडे, टायपिंग (शेवटी)
 // मुख्य पानावरील स्वाइप कार्डे — ठिपके व आपोआप पुढे
 let hhTimer = null, hhHold = 0;
 function bindHeroSlides() {
@@ -868,18 +872,16 @@ function pracView() {
   ${tabHead('सराव')}
   <main class="wrap">
     <button class="prac-cta" data-act="start" data-mode="mixed">
-      <span class="big">${ic('target')}</span><span class="grow"><b>मिश्र सराव</b><small>${esc(e.name)} चे सर्व विषय • ${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद</small></span><span class="pc-go">सुरू</span>
+      <span class="big">${ic('target')}</span><span class="grow"><b>मिश्र सराव</b><small>${esc(e.name)} चे सर्व विषय • ${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद</small></span><span class="pc-go">सुरू करा</span>
     </button>
     <div class="row2">
       <button class="card action ${wrongN ? '' : 'disabled'}" data-act="start" data-mode="wrong">
-        <span class="big">${ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'अजून एकही नाही'}</small>
+        <span class="big">${ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'चुकलेले प्रश्न येथे आपोआप जमा होतील'}</small>
       </button>
       <button class="card action" data-act="tab" data-v="saved">
-        <span class="big">${ic('star')}</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : 'प्रश्न जतन करा'}</small>
+        <span class="big">${ic('star')}</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : `प्रश्न सोडवताना ${ic('star', 'il')} दाबा`}</small>
       </button>
     </div>
-    <h3 class="sec">टायपिंग (कौशल्य चाचणी)</h3>
-    ${typing.homeCard()}
     <h3 class="sec">${e.name} • विषयानुसार सराव</h3>
     <section class="subjects">
       ${e.subjects.map((sid) => {
@@ -894,6 +896,8 @@ function pracView() {
         </button>`;
       }).join('')}
     </section>
+    <h3 class="sec">टायपिंग (कौशल्य चाचणी)</h3>
+    ${typing.homeCard()}
   </main>
   ${tabbar()}`;
 }
@@ -1391,11 +1395,22 @@ function pathView() {
   const total = levelCount(pathSid);
   const cur = Math.min(p.n, total - 1);
   const units = Math.min(Math.floor(cur / PER_UNIT) + 2, Math.ceil(total / PER_UNIT));
-  const offs = [0, 46, 78, 46, 0, -46, -78, -46];
+  const offs = [0, 40, 66, 40, 0, -40, -66, -40];
   let html = '';
   for (let u = 0; u < units; u++) {
     const locked = u * PER_UNIT > cur;
-    html += `<div class="unit ${locked ? 'locked' : ''}" style="--c:${s.color}"><small>टप्पा ${mr(u + 1)}</small><b>${unitName(u)}</b></div><div class="trail">`;
+    // टप्प्यात काय आहे: धडे, काठिण्य मिश्रण, पूर्ण झालेले
+    const first = u * PER_UNIT, last = Math.min(total, first + PER_UNIT);
+    const qs = levelPool(pathSid).slice(first * QUIZ.PER_TEST, last * QUIZ.PER_TEST);
+    const c = [0, 0, 0, 0]; qs.forEach((q) => { c[q.lv || 1]++; });
+    const mix = [1, 2, 3].filter((l) => c[l]).map((l) => `<i class="dl${l}"></i>${['', 'सोपे', 'मध्यम', 'कठीण'][l]} ${mr(Math.round((c[l] / qs.length) * 100))}%`).join(' ');
+    const doneN = Array.from({ length: last - first }, (_, k) => first + k).filter((i) => i < p.n || p.st[i]).length;
+    html += `<div class="unit ${locked ? 'locked' : ''}" style="--c:${s.color}">
+      <div class="u-top"><small>टप्पा ${mr(u + 1)}</small><span class="u-cnt">${locked ? ic('lock', 'il') : ''}${mr(doneN)}/${mr(last - first)} धडे</span></div>
+      <b>${unitName(u)}</b>
+      <span class="u-mix">${mix}</span>
+      ${!locked ? `<span class="u-bar"><i style="width:${((doneN / (last - first)) * 100).toFixed(0)}%"></i></span>` : `<span class="u-lock">आधीचा टप्पा पूर्ण केल्यावर उघडेल • ${mr(last - first)} धडे, ${mr(qs.length)} प्रश्न, ${mr(Math.floor((last - first) / 4))} खजिने</span>`}
+    </div><div class="trail">`;
     for (let k = 0; k < PER_UNIT; k++) {
       const idx = u * PER_UNIT + k;
       if (idx >= total) break;
@@ -1408,7 +1423,11 @@ function pathView() {
           <button class="node ${state} ${isChest(idx) ? 'chest' : ''}" style="--c:${s.color}" ${state === 'locked' ? 'disabled' : `data-act="start" data-mode="level" data-sid="${pathSid}" data-lvl="${idx}"`} aria-label="धडा ${idx + 1}">
             <span>${icon}</span>
           </button>
-          <div class="node-meta">${state === 'done' ? `<span class="mini-stars">${[1, 2, 3].map((x) => (x <= st ? '★' : '☆')).join('')}</span>` : `धडा ${mr(idx + 1)}`}</div>
+          <div class="node-meta">${state === 'done' ? `<span class="mini-stars">${[1, 2, 3].map((x) => (x <= st ? '★' : '☆')).join('')}</span>` : (() => {
+            const lq = levelPool(pathSid).slice(idx * QUIZ.PER_TEST, (idx + 1) * QUIZ.PER_TEST);
+            const avg = lq.reduce((a, q) => a + (q.lv || 1), 0) / Math.max(1, lq.length);
+            const d = avg < 1.7 ? 1 : avg < 2.6 ? 2 : 3;
+            return `${isChest(idx) ? 'खजिना • ' : ''}धडा ${mr(idx + 1)} <i class="dl${d}" title="${['', 'सोपे', 'मध्यम', 'कठीण'][d]}"></i>`; })()}</div>
         </div>`;
     }
     html += '</div>';

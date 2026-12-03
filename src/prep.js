@@ -68,8 +68,17 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
   // ---------- पर्याय B: खऱ्या पेपरच्या वजनानुसार गुण, मीटर, मिशन, टप्पे ----------
   let tab = 'ov';
   const setTab = (t) => { tab = ['ov', 'sub', 'path'].includes(t) ? t : 'ov'; };
-  const CUTOFF = {};                 // परीक्षा → अधिकृत कट-ऑफ (१०० पैकी) — आयोगाच्या निकालातून भरायचे; नसल्यास दाखवत नाही
+  // परीक्षा → शेवटच्या पूर्व परीक्षेचा कट-ऑफ (खुला–सर्वसाधारण), १०० पैकी. आयोगाच्या निकाल PDF मधील कट-ऑफ तक्त्यानुसार.
+  // पोलीस/तलाठी/जि.प. चे कट-ऑफ जिल्हानिहाय असतात — त्यामुळे दाखवत नाही.
+  const CUTOFF = {
+    grb: { v: 53.25, src: 'गट-ब संयुक्त पूर्व परीक्षा २०२६ (निकाल १ जुलै २०२६)' },
+    grc: { v: 50.25, src: 'गट-क संयुक्त पूर्व परीक्षा २०२५ (निकाल ४ मे २०२६)' },
+    mpsc: { v: 58, src: 'राज्यसेवा पूर्व परीक्षा २०२५ — पेपर १ मध्ये ११६/२००' },
+  };
+  const coOf = (id) => CUTOFF[id]?.v || null;
+  const coNote = (id) => (CUTOFF[id] ? `कट-ऑफ: ${CUTOFF[id].src} • खुला–सर्वसाधारण. तुमच्या प्रवर्गानुसार कट-ऑफ वेगळा असू शकतो; पुढच्या परीक्षेत तो बदलतो.` : '');
   const STEPS = [10, 20, 30, 40, 50];
+  const FIRM_Q = 60;
   const weights = () => {
     const mix = mixOf(exam().id) || {};
     const subs = exam().subjects.filter((sid) => subj[sid]);
@@ -92,7 +101,8 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
     const avg = seen.reduce((a, x) => a + x.acc * x.w, 0) / seen.reduce((a, x) => a + x.w, 0);
     const score = Math.round(rows.reduce((a, x) => a + (x.got !== null ? x.got : (x.w * project(avg)) / 100), 0));
     const conf = n >= 150 ? 3 : n >= 60 ? 2 : 1;
-    return { ready: true, n, rows, score: Math.max(0, Math.min(100, score)), conf };
+    // ६० प्रश्नांआधीचा अंदाज बदलत राहतो — तोपर्यंत आकडा दाखवत नाही (नवीन विद्यार्थ्याला लाल आकडा निराश करतो)
+    return { ready: true, firm: conf >= 2, n, rows, score: Math.max(0, Math.min(100, score)), conf };
   }
   const CONF = ['', 'कमी', 'मध्यम', 'पक्का'];
   const confHtml = (c) => `<span class="pb-conf">${[1, 2, 3].map((k) => `<i class="${k <= c ? 'on' : ''}"></i>`).join('')} अंदाज: ${CONF[c]}</span>`;
@@ -133,10 +143,10 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
       const [x1, y1] = pt(a); const [x2, y2] = pt(b);
       return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="20" fill="none"/>`;
     }).join('');
-    const co = CUTOFF[exam().id];
-    const cut = co ? (() => { const [a1, b1] = pt(co, 98); const [a2, b2] = pt(co, 134); return `<line x1="${a1.toFixed(0)}" y1="${b1.toFixed(0)}" x2="${a2.toFixed(0)}" y2="${b2.toFixed(0)}" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/><text x="${(a2 + 6).toFixed(0)}" y="${(b2 - 4).toFixed(0)}" class="pb-gt" fill="#B8F5D6">कट-ऑफ ${mr(co)}</text>`; })() : '';
+    const co = coOf(exam().id);
+    const cut = co ? (() => { const [a1, b1] = pt(co, 98); const [a2, b2] = pt(co, 134); return `<line x1="${a1.toFixed(0)}" y1="${b1.toFixed(0)}" x2="${a2.toFixed(0)}" y2="${b2.toFixed(0)}" class="pb-cut" stroke="#1E2A5A" stroke-width="3" stroke-dasharray="4 3"/><text x="${(a2 + (co > 50 ? 4 : -4)).toFixed(0)}" y="${(b2 - 5).toFixed(0)}" text-anchor="${co > 50 ? 'start' : 'end'}" class="pb-gt pb-cutt">कट-ऑफ ${mr(co)}</text>`; })() : '';
     const v = ready ? sc : 0; const [nx, ny] = pt(v, 60);
-    return `<svg class="pb-gauge" viewBox="0 0 320 172" role="img" aria-label="अंदाजित गुण ${ready ? sc : 'अजून नाही'}">${arcs}${cut}
+    return `<svg class="pb-gauge" viewBox="0 ${co ? -20 : 0} 320 ${co ? 192 : 172}" role="img" aria-label="अंदाजित गुण ${ready ? sc : 'अजून नाही'}">${arcs}${cut}
       ${ready ? `<line class="pb-needle" x1="${cx}" y1="${cy}" x2="${nx.toFixed(0)}" y2="${ny.toFixed(0)}" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` : ''}<circle cx="${cx}" cy="${cy}" r="11" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#1E2A5A"/>
       <text x="${cx}" y="${cy - 58}" text-anchor="middle" class="pb-gn">${ready ? mr(sc) : '?'}</text><text x="${cx}" y="${cy - 40}" text-anchor="middle" class="pb-gs">/१०० अंदाजित गुण</text>
       <text x="26" y="168" class="pb-gt" fill="#FFB3A8">सुरुवात</text><text x="294" y="168" text-anchor="end" class="pb-gt" fill="#B8F5D6">उत्तम तयारी</text></svg>`;
@@ -145,9 +155,9 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
   // मुख्य पानावरील कार्ड
   function homeCard(st, tests) {
     const e = estimateW(); const t = e.ready ? trend() : null;
-    if (!e.ready) return `<button class="prep-mini" data-act="prep-open">
-      <div class="pm-score"><b class="q">?</b></div>
-      <div class="grow"><b>तयारीचा अंदाज</b><small>आज परीक्षा दिली तर किती गुण? — अंदाजासाठी आणखी ${mr(Math.max(0, MIN_Q - e.n))} प्रश्न सोडवा</small></div><span class="arrow">›</span></button>`;
+    if (!e.firm) return `<button class="prep-mini pb-build" data-act="prep-open">
+      <div class="pm-score"><b class="q">${ic('trend')}</b></div>
+      <div class="grow"><b>तयारीचा अंदाज बनत आहे</b><small>${mr(Math.min(e.n, FIRM_Q))}/${mr(FIRM_Q)} प्रश्न • आणखी ${mr(Math.max(0, FIRM_Q - e.n))} प्रश्नांनंतर “आज परीक्षा दिली तर किती गुण” दिसेल</small><i class="pb-bld"><i style="width:${Math.min(100, (e.n / FIRM_Q) * 100)}%"></i></i></div><span class="arrow">›</span></button>`;
     const ns = nextStep(e.score);
     return `<button class="prep-mini pb-mini" data-act="prep-open">
       <div class="pm-score"><b>${mr(e.score)}</b><span>/१००</span></div>
@@ -166,9 +176,10 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
     const hero = `<header class="pb-hero">
       <div class="pb-row"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><div class="grow"><h1>माझी तयारी</h1><p>${esc(ex.short || ex.name)}${nd !== null ? ` • पुढची परीक्षा ${nd === 0 ? 'आज' : `${mr(nd)} दिवसांनी`}` : ''}</p></div></div>
       <div class="pb-tabs" role="tablist">${T.map(([k, l]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-act="prep-tab" data-v="${k}">${l}</button>`).join('')}</div>
-      ${tab === 'ov' ? `${gauge(e.score, e.ready)}
-      <p class="pb-line">${e.ready ? `आज परीक्षा दिली तर ~${mr(e.score)} गुण${CUTOFF[ex.id] ? ` • कट-ऑफपर्यंत <b>${mr(Math.max(0, CUTOFF[ex.id] - e.score))}</b> बाकी` : nextStep(e.score) ? ` • पुढचा टप्पा ${mr(nextStep(e.score))}` : ''}${t !== null ? ` <span class="pb-tr ${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))}</span>` : ''}` : `अंदाजासाठी किमान ${mr(MIN_Q)} प्रश्न सोडवा • आतापर्यंत ${mr(e.n)}`}</p>
-      ${e.ready ? `<div class="pb-confrow">${confHtml(e.conf)}${e.conf < 3 ? `<small>${mr(e.conf === 1 ? 60 : 150)} प्रश्नांनंतर ${CONF[e.conf + 1]}</small>` : ''}</div>` : ''}
+      ${tab === 'ov' ? `${gauge(e.score, !!e.firm)}
+      <p class="pb-line">${e.ready && !e.firm ? `अंदाज बनत आहे • ${mr(e.n)}/${mr(FIRM_Q)} प्रश्न — आणखी ${mr(FIRM_Q - e.n)} प्रश्न सोडवल्यावर गुण दिसतील` : e.ready ? `आज परीक्षा दिली तर ~${mr(e.score)} गुण${coOf(ex.id) ? (e.score >= coOf(ex.id) ? ' • <b>कट-ऑफच्या वर ✓</b>' : ` • कट-ऑफपर्यंत <b>${mr(Math.ceil(coOf(ex.id) - e.score))}</b> गुण बाकी`) : nextStep(e.score) ? ` • पुढचा टप्पा ${mr(nextStep(e.score))}` : ''}${t !== null ? ` <span class="pb-tr ${t >= 0 ? 'up' : 'dn'}">${t >= 0 ? '▲' : '▼'} ${mr(Math.abs(t))}</span>` : ''}` : `अंदाजासाठी किमान ${mr(MIN_Q)} प्रश्न सोडवा • आतापर्यंत ${mr(e.n)}`}</p>
+      ${coOf(ex.id) ? `<p class="pb-conote">${coNote(ex.id)}</p>` : ''}
+      ${e.firm ? `<div class="pb-confrow">${confHtml(e.conf)}${e.conf < 3 ? `<small>${mr(e.conf === 1 ? 60 : 150)} प्रश्नांनंतर ${CONF[e.conf + 1]}</small>` : ''}</div>` : ''}
       ${(() => { const sp = speed(); const acc = e.rows.filter((x) => x.acc !== null); const a = acc.length ? Math.round((acc.reduce((s, x) => s + x.acc * x.n, 0) / acc.reduce((s, x) => s + x.n, 0)) * 100) : null;
         return `<div class="pb-chips"><div><b>${ic('flame', 'il fl')}${mr(store.streak())}</b><small>सलग दिवस</small></div><div><b>${mr(e.n)}</b><small>प्रश्न</small></div><div><b>${a !== null ? `${mr(a)}%` : '—'}</b><small>अचूकता</small></div><div><b class="${sp && sp > examSecs() * 1.15 ? 'slow' : ''}">${sp ? `${mr(sp)}<i>से.</i>` : '—'}</b><small>प्रति प्रश्न</small></div></div>`; })()}` : ''}
     </header>`;
@@ -190,12 +201,12 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
           return `<button class="pb-tile ${st}" data-act="path" data-sid="${x.sid}"><b>${esc(subj[x.sid].name)}</b><span class="pb-m">${g === null ? '—' : mr(g)}<small>/${mr(w)} गुण</small></span><i class="pb-bar"><i style="width:${g === null ? 0 : Math.min(100, (g / Math.max(1, w)) * 100)}%"></i></i><small>${p === null ? (x.n ? `${mr(x.n)} प्रश्न — आणखी सोडवा` : 'अजून सराव नाही') : `अचूकता ${mr(p)}% • ${mr(x.n)} प्रश्न`}</small></button>`; }).join('')}</div></section>
         <p class="muted small n-disc">विषयवार वाटा ${esc(ex.short || ex.name)} च्या पेपर पद्धतीनुसार${neg() ? `; चुकीच्या उत्तराला ${mr(neg())} वजा धरले आहे` : ''}. सराव नसलेल्या विषयांसाठी तुमची सरासरी अचूकता धरून एकूण अंदाज काढला आहे.</p>`;
     } else {
-      const sc = e.ready ? e.score : 0; const co = CUTOFF[ex.id];
+      const sc = e.firm ? e.score : 0; const co = coOf(ex.id) ? Math.ceil(coOf(ex.id)) : null;
       const steps = [...STEPS.filter((x) => !co || x < co), ...(co ? [co] : [])];
       const cur = steps.find((x) => x > sc);
       body = `<section class="pb-card pb-lad"><div class="pb-h"><b>${co ? 'कट-ऑफपर्यंतचा प्रवास' : 'गुणांचे टप्पे'}</b></div><p class="muted small" style="margin:0 0 4px">प्रत्येक टप्पा पार केल्यावर बॅज मिळतो</p><ul>
         ${steps.map((x) => { const done = sc >= x; const isCur = x === cur; const goal = co && x === co;
-          return `<li class="${done ? 'done' : isCur ? 'cur' : ''} ${goal ? 'goal' : ''}"><span class="pb-dot">${done ? ic('check') : goal ? ic('trophy') : isCur && e.ready ? mr(sc) : mr(x)}</span><div><b>${mr(x)}${goal ? '+' : ''} गुण — ${goal ? 'कट-ऑफ पार' : ['सुरुवात', 'पाया', 'अर्धा टप्पा', 'मजबूत तयारी', 'उत्तम तयारी'][STEPS.indexOf(x)] || ''}</b><small>${done ? 'पूर्ण ✓' : isCur ? (e.ready ? `सध्या ${mr(sc)} • अजून ${mr(x - sc)} गुण` : 'अंदाज तयार झाल्यावर सुरू') : ''}</small></div></li>`; }).join('')}</ul></section>
+          return `<li class="${done ? 'done' : isCur ? 'cur' : ''} ${goal ? 'goal' : ''}"><span class="pb-dot">${done ? ic('check') : goal ? ic('trophy') : isCur && e.firm ? mr(sc) : mr(x)}</span><div><b>${mr(x)}${goal ? '+' : ''} गुण — ${goal ? 'कट-ऑफ पार' : ['सुरुवात', 'पाया', 'अर्धा टप्पा', 'मजबूत तयारी', 'उत्तम तयारी'][STEPS.indexOf(x)] || ''}</b><small>${done ? 'पूर्ण ✓' : isCur ? (e.firm ? `सध्या ${mr(sc)} • अजून ${mr(x - sc)} गुण` : `अंदाज तयार झाल्यावर सुरू (${mr(Math.max(0, FIRM_Q - e.n))} प्रश्न बाकी)`) : ''}</small></div></li>`; }).join('')}</ul></section>
         <section class="pb-card"><div class="pb-h"><b>गेले ६ आठवडे</b><small>${mr(h.active)} दिवस सराव</small></div>
         <div class="prep-heat">${h.html}</div>
         <div class="prep-legend"><span>कमी</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><span>जास्त</span></div></section>`;
