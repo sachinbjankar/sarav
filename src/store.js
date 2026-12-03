@@ -16,11 +16,29 @@ const blank = () => ({
   days: {},         // दिवस → { n: सोडवलेले, r: बरोबर, s: { विषय: [n, r] } } (तयारीचा अंदाज)
 });
 
+// जुनी रचना → नवी: एकत्रित 'mpscb' आता गट-ब (grb) व गट-क (grc) वेगळे; स्तरांचा मार्ग प्रत्येक परीक्षेसाठी वेगळा
+function normalize(d) {
+  if (!d) return d;
+  const fix = (x) => (x === 'mpscb' ? 'grb' : x);
+  if (d.exam === 'mpscb') d.exam = ''; // विद्यार्थ्याने गट-ब की गट-क ते पुन्हा निवडावे
+  for (const k of ['daily', 'testsBy']) if (d[k] && d[k].mpscb !== undefined) { d[k].grb ??= d[k].mpscb; delete d[k].mpscb; }
+  (d.hist || []).forEach((h) => { h.exam = fix(h.exam); });
+  (d.pending || []).forEach((h) => { h.exam = fix(h.exam); });
+  const lv = d.levels || {};
+  const old = Object.keys(lv).filter((k) => !k.includes(':'));
+  if (old.length) {
+    const owners = d.exam ? [d.exam] : ['grb', 'grc'];
+    for (const sid of old) { for (const ex of owners) lv[`${ex}:${sid}`] ??= JSON.parse(JSON.stringify(lv[sid])); delete lv[sid]; }
+  }
+  return d;
+}
+
 let data;
 try {
   data = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
   if (data.daily && 'date' in data.daily) data.daily = {}; // जुनी रचना
   if (data.exam === 'itar') data.exam = 'talathi'; // जुना विभाग
+  normalize(data);
 } catch (_) {
   data = blank();
 }
@@ -118,6 +136,7 @@ export const store = {
   // दुसऱ्या फोनवरून/जुन्या खात्यातून आलेली प्रगती या फोनवरील प्रगतीत मिसळा
   merge(cloud) {
     if (!cloud) return;
+    cloud = normalize(JSON.parse(JSON.stringify(cloud)));
     for (const [id, c] of Object.entries(cloud.ans || {})) {
       const l = data.ans[id];
       if (!l || c.r + c.w > l.r + l.w) data.ans[id] = c;

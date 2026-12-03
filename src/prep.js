@@ -6,7 +6,7 @@ import { ic, sic } from './icons.js';
 const D = '०१२३४५६७८९';
 const mr = (n) => String(n).replace(/\d/g, (d) => D[d]);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const NEG = { mpsc: 0.25, mpscb: 0.25 };      // चुकीच्या उत्तराला वजा (भाग)
+const NEG = { mpsc: 0.25, grb: 0.25, grc: 0.25 };      // चुकीच्या उत्तराला वजा (भाग)
 const MIN_Q = 30;                              // अंदाजासाठी किमान सोडवलेले प्रश्न
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayKey = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return ymd(d); };

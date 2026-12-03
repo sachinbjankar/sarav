@@ -1,5 +1,6 @@
 // ---------- 🏆 निकालापूर्वी निकाल ----------
 import { ic } from './icons.js';
+import { tagHas } from './questions.js';
 // परीक्षेनंतर विद्यार्थी आपल्या प्रश्नपत्रिकेवर दिलेली उत्तरे (OMR सारखी) भरतात →
 // उत्तरतालिकेनुसार गुण (ऋण गुणांसह) → सर्व सराव वापरकर्त्यांमधील रँक व टक्केवारी.
 // नवीन परीक्षा जोडणे: content/nikal_build.py
@@ -65,7 +66,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
   const scheduled = () => index.filter((x) => !x.sample);
   const sortFor = (eid) => (a, b) => {
     const sa = stateOf(a), sb = stateOf(b);
-    const rel = (x) => (x.exams.includes(eid) ? 0 : 1);
+    const rel = (x) => (tagHas(x.exams, eid) ? 0 : 1);
     const t = (s2) => (s2.k === 'open' ? 0 : s2.examAt ? 1 : 2);
     return rel(a) - rel(b) || t(sa) - t(sb) || (sa.examAt || 9e15) - (sb.examAt || 9e15);
   };

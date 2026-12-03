@@ -7,7 +7,7 @@ export const SYLLABI = {
     tab: 'गट-क मुख्य',
     title: 'महाराष्ट्र अराजपत्रित सेवा मुख्य परीक्षा (गट क)',
     sub: 'सहायक मोटार वाहन निरीक्षक पद वगळून अन्य पदांकरिता',
-    exams: ['mpscb', 'talathi', 'zp'],
+    exams: ['grc', 'talathi', 'zp'],
     date: '५ डिसेंबर २०२२',
     scheme: [
       ['पेपर १ (संकेतांक १०६४)', 'मराठी — ५० प्रश्न, १०० गुण (दर्जा: बारावी, माध्यम: मराठी)\nइंग्रजी — ५० प्रश्न, १०० गुण (दर्जा: पदवी, माध्यम: इंग्रजी)', 'एक तास • वस्तुनिष्ठ बहुपर्यायी'],
@@ -40,7 +40,7 @@ export const SYLLABI = {
     ],
   },
   'amvi': {
-    tab: 'सहायक मोटार वाहन निरीक्षक', title: 'सहायक मोटार वाहन निरीक्षक (गट क)', sub: 'तांत्रिक विषयांचा अभ्यासक्रम', exams: ['mpscb'], date: '५ डिसेंबर २०२२',
+    tab: 'सहायक मोटार वाहन निरीक्षक', title: 'सहायक मोटार वाहन निरीक्षक (गट क)', sub: 'तांत्रिक विषयांचा अभ्यासक्रम', exams: ['grc'], date: '५ डिसेंबर २०२२',
     papers: [{ name: 'तांत्रिक विषय', topics: [
       ['Strength of Materials', 'Simple stress, strain energy, shearing force and bending moment, moment of inertia, principal planes and stresses, slope and deflection, direct and bending stresses, theory of torsion.'],
       ['Manufacturing Processes', 'Engineering materials, metal cutting (turning, drilling, milling, boring, broaching, finishing), plastics, metal joining, NC-CNC, non-conventional machining.'],
@@ -59,8 +59,8 @@ export const SYLLABI = {
       ['Motor Vehicle Act & Road Safety', 'Licensing, registration, Motor Vehicle Act, taxation, insurance, RTO organisation structure, passenger comfort and safety.'],
 ] }],
   },
-  'grbc-pre': { tab: 'गट-ब/क संयुक्त पूर्व', title: 'महाराष्ट्र गट-ब व गट-क सेवा संयुक्त पूर्व परीक्षा', exams: ['mpscb'], soon: true },
-  'grb-mains': { tab: 'गट-ब मुख्य', title: 'महाराष्ट्र राजपत्रित/अराजपत्रित गट-ब मुख्य परीक्षा', exams: ['mpscb'], soon: true },
+  'grbc-pre': { tab: 'गट-ब/क संयुक्त पूर्व', title: 'महाराष्ट्र गट-ब व गट-क सेवा संयुक्त पूर्व परीक्षा', exams: ['grb', 'grc'], soon: true },
+  'grb-mains': { tab: 'गट-ब मुख्य', title: 'महाराष्ट्र राजपत्रित/अराजपत्रित गट-ब मुख्य परीक्षा', exams: ['grb'], soon: true },
   'rajya': { tab: 'राज्यसेवा', title: 'महाराष्ट्र राज्यसेवा परीक्षा', exams: ['mpsc'], soon: true },
   'talathi': { tab: 'तलाठी', title: 'तलाठी भरती परीक्षा', exams: ['talathi'], soon: true },
   'police': { tab: 'पोलीस भरती', title: 'पोलीस शिपाई भरती लेखी परीक्षा', exams: ['police'], soon: true },

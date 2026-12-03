@@ -1,3 +1,4 @@
+import { tagHas } from './questions.js';
 // परीक्षा व सूचना: अ‍ॅपसोबत आलेली प्रत + GitHub वरून ताजी प्रत (नवीन APK शिवाय अपडेट)
 const REMOTE = 'https://raw.githubusercontent.com/sachinbjankar/sarav/main/public/notices.json';
 const KEY = 'sarav.notices';
@@ -37,7 +38,7 @@ function daysLeft(iso) {
 
 // निवडलेल्या परीक्षेसाठी: तारखेनुसार (आगामी आधी, मग अनिश्चित)
 export function noticesFor(examId) {
-  const items = (data?.items || []).filter((x) => !examId || x.exams.includes(examId));
+  const items = (data?.items || []).filter((x) => !examId || tagHas(x.exams, examId));
   const withD = items.map((x) => ({ ...x, left: x.date ? daysLeft(x.date) : null }));
   const upcoming = withD.filter((x) => x.left !== null && x.left >= 0).sort((a, b) => a.left - b.left);
   const tba = withD.filter((x) => x.left === null);

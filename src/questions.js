@@ -26,8 +26,11 @@ export const EXAMS = [
   { id: 'mpsc', name: 'MPSC राज्यसेवा', short: 'राज्यसेवा', icon: '🏛️', full: 'राज्यसेवा पूर्व परीक्षा', color: '#1E2A5A',
     pattern: 'पेपर १: सामान्य अध्ययन • पेपर २: CSAT • वस्तुनिष्ठ प्रश्न',
     subjects: ['itihas', 'bhugol', 'rajyaghatana', 'arthashastra', 'vidnyan', 'paryavaran', 'samanya', 'csat'] },
-  { id: 'mpscb', name: 'MPSC गट-ब/गट-क', short: 'गट-ब/क', icon: '📘', full: 'संयुक्त पूर्व परीक्षा (PSI, STI, ASO, लिपिक इ.)', color: '#0E5E8C',
-    pattern: '१०० प्रश्न • १ तास • चुकीच्या उत्तराला गुण वजा',
+  { id: 'grb', name: 'MPSC गट-ब', short: 'गट-ब', icon: '📘', full: 'संयुक्त पूर्व परीक्षा — PSI, STI, ASO (अराजपत्रित गट-ब)', color: '#0E5E8C',
+    pattern: '१०० प्रश्न • १ तास • चुकीच्या उत्तराला ¼ गुण वजा • काठिण्य: मध्यम ते कठीण',
+    subjects: ['itihas', 'bhugol', 'rajyaghatana', 'arthashastra', 'vidnyan', 'samanya', 'ganit', 'buddhimatta', 'marathi', 'english'] },
+  { id: 'grc', name: 'MPSC गट-क', short: 'गट-क', icon: '📗', full: 'संयुक्त पूर्व परीक्षा — लिपिक-टंकलेखक, कर सहायक, दुय्यम निरीक्षक इ.', color: '#0F766E',
+    pattern: '१०० प्रश्न • १ तास • चुकीच्या उत्तराला ¼ गुण वजा • काठिण्य: सोपे ते मध्यम',
     subjects: ['itihas', 'bhugol', 'rajyaghatana', 'arthashastra', 'vidnyan', 'samanya', 'ganit', 'buddhimatta', 'marathi', 'english'] },
   { id: 'police', name: 'पोलीस भरती', short: 'पोलीस', icon: '👮', full: 'पोलीस शिपाई • चालक • SRPF लेखी परीक्षा', color: '#1D4E89',
     pattern: '१०० प्रश्न • १०० गुण • ९० मिनिटे • प्रत्येक विषय २५ गुण',
@@ -39,6 +42,25 @@ export const EXAMS = [
     pattern: '१०० प्रश्न • २०० गुण • तांत्रिक प्रश्न पदानुसार',
     subjects: ['marathi', 'english', 'gk', 'ganit', 'buddhimatta', 'panchayat'] },
 ];
+
+// परीक्षेनुसार काठिण्य: [स्तर १ सोपे, स्तर २ मध्यम, स्तर ३ कठीण] चे प्रमाण.
+// ० म्हणजे त्या परीक्षेत तो स्तर येतच नाही — प्रश्न परीक्षेच्या पातळीनुसारच, मिसळलेले नाहीत.
+export const LV_MIX = {
+  mpsc: [0, 0.3, 0.7],        // राज्यसेवा: फक्त मध्यम व कठीण (विधानांवर आधारित जास्त)
+  grb: [0.1, 0.4, 0.5],       // गट-ब: मध्यम ते कठीण
+  grc: [0.3, 0.5, 0.2],       // गट-क: सोपे ते मध्यम, थोडे कठीण
+  talathi: [0.55, 0.4, 0.05],
+  zp: [0.55, 0.4, 0.05],
+  police: [0.75, 0.25, 0],    // पोलीस भरती: सोपे व मध्यम, कठीण नाहीत
+};
+export const examLevels = (id) => (LV_MIX[id] || [1, 1, 1]).map((w, i) => (w > 0 ? i + 1 : 0)).filter(Boolean);
+// जुना एकत्रित 'mpscb' विभाग आता गट-ब व गट-क असा वेगळा
+export const tagHas = (tags, id) => {
+  const t = tags || [];
+  if (t.includes(id)) return true;
+  // जुनी यादी (फक्त 'mpscb'): दोन्ही गटांना लागू; नवीन यादीत grb/grc स्पष्ट असल्यास तेच
+  return (id === 'grb' || id === 'grc') && t.includes('mpscb') && !t.includes('grb') && !t.includes('grc');
+};
 
 const RAW = {
   itihas: [

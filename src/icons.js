@@ -41,7 +41,7 @@ export const SUBJ_IC = {
   itihas: 'castle', bhugol: 'map', rajyaghatana: 'scale', arthashastra: 'rupee', vidnyan: 'flask',
   marathi: 'penline', ganit: 'divide', buddhimatta: 'puzzle', english: 'abc', panchayat: 'home',
   mahsul: 'scroll', paryavaran: 'leaf', samanya: 'award', gk: 'earth', csat: 'calc',
-  mpsc: 'landmark', mpscb: 'book', police: 'shield', talathi: 'scroll', zp: 'home',
+  mpsc: 'landmark', grb: 'book', grc: 'book', police: 'shield', talathi: 'scroll', zp: 'home',
   grb: 'landmark', grc: 'office', other: 'library',
 };
 export const sic = (id, cls = '') => ic(SUBJ_IC[id] || 'book', cls);

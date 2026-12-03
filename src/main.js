@@ -5,7 +5,7 @@ import '@fontsource/mukta/800.css';
 import './style.css';
 
 import { Capacitor } from '@capacitor/core';
-import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full } from './questions.js';
+import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas } from './questions.js';
 import { store, today } from './store.js';
 import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
 import { createNikal } from './nikal.js';
@@ -76,7 +76,8 @@ let rankExam = '';
 const rankCache = {};     // key → { at, list, mine }
 
 const exam = () => examById[store.get().exam] || EXAMS[0];
-const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => poolOf(sid), tabbar: () => tabbar(),
+const isMpscGat = (id) => id === 'grb' || id === 'grc';
+const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => xPool(sid), tabbar: () => tabbar(),
   mixOf: (id) => MOCK[id]?.mix, mockMins: (id) => MOCK[id]?.mins || 60,
   nextDays: () => { const n = nextFor(exam().id); return n && n.left !== null && n.left >= 0 ? n.left : null; },
   dailyDone: () => store.dailyFor(exam().id).date === today(),
@@ -98,20 +99,20 @@ const poolOf = (sid) => {
   return poolCache.get(sid);
 };
 const examBase = (e) => [...new Set(e.subjects.flatMap(baseIds))];
-const examPool = (e) => {
-  const key = `exam:${e.id}`;
-  if (!poolCache.has(key)) { const b = examBase(e); poolCache.set(key, QUESTIONS.filter((q) => b.includes(q.s))); }
+// परीक्षेच्या पातळीचेच प्रश्न: उदा. पोलीस भरतीत कठीण (स्तर ३) नाहीत, राज्यसेवेत सोपे (स्तर १) नाहीत
+const xPool = (sid, e = exam()) => {
+  const key = `x:${e.id}:${sid}`;
+  if (!poolCache.has(key)) { const lv = examLevels(e.id); const all = poolOf(sid); const f = all.filter((q) => lv.includes(q.lv || 1)); poolCache.set(key, f.length ? f : all); }
   return poolCache.get(key);
 };
-
-// परीक्षेनुसार काठिण्य: [स्तर १, स्तर २, स्तर ३] चे प्रमाण
-const LV_MIX = {
-  mpsc: [0.15, 0.3, 0.55],   // राज्यसेवा: विधानांवर आधारित कठीण प्रश्न जास्त
-  mpscb: [0.35, 0.35, 0.3],
-  police: [0.65, 0.25, 0.1],
-  talathi: [0.6, 0.3, 0.1],
-  zp: [0.6, 0.3, 0.1],
+const examPool = (e) => {
+  const key = `exam:${e.id}`;
+  if (!poolCache.has(key)) poolCache.set(key, [...new Set(e.subjects.flatMap((sid) => xPool(sid, e)))]);
+  return poolCache.get(key);
 };
+// स्तरांचा मार्ग प्रत्येक परीक्षेसाठी वेगळा
+const pk = (sid) => `${exam().id}:${sid}`;
+
 const lvPool = (sid, lv) => {
   const key = `${sid}#${lv}`;
   if (!poolCache.has(key)) poolCache.set(key, poolOf(sid).filter((q) => (q.lv || 1) === lv));
@@ -127,7 +128,7 @@ function drawLv(e, rand) {
 function pickOne(e, sid, used, rand, prefer) {
   for (let t = 0; t < 3; t++) {
     const lv = drawLv(e, rand);
-    const pool = lvPool(sid, lv).length ? lvPool(sid, lv) : poolOf(sid);
+    const pool = lvPool(sid, lv).length ? lvPool(sid, lv) : xPool(sid, e);
     const cand = prefer ? prioritised(sampleOf(pool, 300, rand), 40) : sampleOf(pool, 40, rand);
     const q = cand.find((x) => !used.has(x.id));
     if (q) return q;
@@ -166,7 +167,8 @@ function fromSubject(e, sid, n, rand = Math.random) {
 // सराव पेपर: प्रत्यक्ष परीक्षेसारखी विषयनिहाय प्रश्नसंख्या (अंदाजे) व एकूण वेळ
 const MOCK = {
   mpsc: { mins: 120, neg: 0.25, note: 'सामान्य अध्ययन पेपर १ (२०२३ च्या पेपरनुसार विभागणी)', mix: { itihas: 15, paryavaran: 7, bhugol: 13, vidnyan: 20, arthashastra: 15, rajyaghatana: 15, samanya: 15 } },
-  mpscb: { mins: 60, neg: 0.25, note: 'संयुक्त पूर्व परीक्षेसारखा (अंदाजे विभागणी)', mix: { itihas: 13, bhugol: 13, rajyaghatana: 13, arthashastra: 12, vidnyan: 13, samanya: 12, ganit: 12, buddhimatta: 12 } },
+  grb: { mins: 60, neg: 0.25, note: 'गट-ब संयुक्त पूर्व परीक्षेसारखा (अंदाजे विभागणी)', mix: { itihas: 13, bhugol: 13, rajyaghatana: 13, arthashastra: 12, vidnyan: 13, samanya: 12, ganit: 12, buddhimatta: 12 } },
+  grc: { mins: 60, neg: 0.25, note: 'गट-क संयुक्त पूर्व परीक्षेसारखा (अंदाजे विभागणी)', mix: { itihas: 13, bhugol: 13, rajyaghatana: 13, arthashastra: 12, vidnyan: 13, samanya: 12, ganit: 12, buddhimatta: 12 } },
   police: { mins: 90, neg: 0, note: 'प्रत्येक विषय २५ प्रश्न', mix: { marathi: 25, ganit: 25, buddhimatta: 25, gk: 25 } },
   talathi: { mins: 120, neg: 0, note: 'मराठी, इंग्रजी, सामान्य ज्ञान, बौद्धिक चाचणी (प्रत्येकी २५)', mix: { marathi: 25, english: 25, gk: 20, mahsul: 5, ganit: 12, buddhimatta: 13 } },
   zp: { mins: 120, neg: 0, note: 'मराठी, इंग्रजी, सामान्य ज्ञान, बौद्धिक चाचणी (प्रत्येकी २५)', mix: { marathi: 25, english: 25, gk: 20, panchayat: 5, ganit: 12, buddhimatta: 13 } },
@@ -190,13 +192,16 @@ function difficulty(q) {
   return digits * 1.2 + q.q.length / 30 + optLen / 12;
 }
 function levelPool(sid) {
-  if (!levelCache.has(sid)) {
+  const e = exam();
+  const ck = `${e.id}:${sid}`;
+  if (!levelCache.has(ck)) {
     const groups = {};
-    for (const q of poolOf(sid)) (groups[q.s] ||= []).push(q);
+    for (const q of xPool(sid, e)) (groups[q.s] ||= []).push(q);
     const lists = Object.entries(groups).map(([s, list]) => {
-      const out = [];
-      // स्तर १ → २ → ३: सोप्याकडून परीक्षा-स्वरूप कठीण प्रश्नांकडे
-      for (const lv of [1, 2, 3]) {
+      const byLv = {};
+      // प्रत्येक स्तरात सोप्याकडून कठीणकडे; मग परीक्षेच्या काठिण्य-प्रमाणानुसार गुंफण
+      for (const lv of examLevels(e.id)) {
+        const out = (byLv[lv] = []);
         const part = list.filter((q) => (q.lv || 1) === lv);
         const gen = part.filter((q) => q.v);
         const fixed = part.filter((q) => !q.v).sort((a, b) => difficulty(a) - difficulty(b) || (a.id < b.id ? -1 : 1));
@@ -206,14 +211,29 @@ function levelPool(sid) {
         const genMix = gen.length > 400 && gen[0].g === 'cx' ? shuffle(gen, r) : gen;
         for (let k = 0; k < Math.max(genMix.length, banded.length); k++) { if (k < banded.length) out.push(banded[k]); if (k < genMix.length) out.push(genMix[k]); }
       }
+      // उदा. पोलीस: ४ पैकी ३ सोपे; गट-ब: मध्यम-कठीण जास्त; राज्यसेवा: कठीण जास्त
+      const w = LV_MIX[e.id] || [1, 1, 1];
+      const lvs = Object.keys(byLv).map(Number).filter((lv) => byLv[lv].length);
+      const pos = Object.fromEntries(lvs.map((lv) => [lv, 0]));
+      const acc = Object.fromEntries(lvs.map((lv) => [lv, 0]));
+      const out = [];
+      const total = lvs.reduce((t, lv) => t + byLv[lv].length, 0);
+      while (out.length < total) {
+        const live = lvs.filter((lv) => pos[lv] < byLv[lv].length);
+        const sum = live.reduce((t, lv) => t + (w[lv - 1] || 0.01), 0);
+        live.forEach((lv) => { acc[lv] += (w[lv - 1] || 0.01); });
+        const pick = live.reduce((m, lv) => (acc[lv] > acc[m] ? lv : m), live[0]);
+        acc[pick] -= sum;
+        out.push(byLv[pick][pos[pick]++]);
+      }
       return out;
     });
     const p = [];
     const total = lists.reduce((a, l) => a + l.length, 0);
     for (let k = 0; p.length < total; k++) for (const l of lists) if (k < l.length) p.push(l[k]);
-    levelCache.set(sid, p);
+    levelCache.set(ck, p);
   }
-  return levelCache.get(sid);
+  return levelCache.get(ck);
 }
 const levelCount = (sid) => Math.floor(levelPool(sid).length / QUIZ.PER_TEST);
 const isChest = (idx) => idx % 4 === 3;
@@ -300,7 +320,7 @@ function startQuiz(mode, sid, lvl, learn = false) {
     const rand = rng(`${sid}-L${idx}-${Date.now()}`);
     items = buildItems(levelPool(sid).slice(idx * QUIZ.PER_TEST, (idx + 1) * QUIZ.PER_TEST), rand);
     title = `${subj[sid].name} • स्तर ${mr(idx + 1)}`;
-    retry = !!store.pathOf(sid).st[idx];
+    retry = !!store.pathOf(pk(sid)).st[idx];
   } else if (mode === 'daily') {
     items = dailyQuestions(e);
     title = 'आजची प्रश्नमंजुषा';
@@ -463,8 +483,8 @@ async function finish() {
   let xp = score * POINTS_PER_CORRECT;
   if (quiz.mode === 'level') {
     quiz.stars = starsFor(score, quiz.items.length);
-    const before = store.pathOf(quiz.sid).st[quiz.lvl] || 0;
-    if (quiz.stars > 0) store.completeLevel(quiz.sid, quiz.lvl, quiz.stars);
+    const before = store.pathOf(pk(quiz.sid)).st[quiz.lvl] || 0;
+    if (quiz.stars > 0) store.completeLevel(pk(quiz.sid), quiz.lvl, quiz.stars);
     if (quiz.stars > before) xp += 20 + (isChest(quiz.lvl) && !before ? 30 : 0);
     quiz.chest = isChest(quiz.lvl) && quiz.stars > 0 && !before;
   }
@@ -665,7 +685,7 @@ function tabbar() {
 
 function subjectStats(sid) {
   const ans = store.get().ans;
-  const pool = poolOf(sid);
+  const pool = xPool(sid);
   const seen = pool.filter((q) => ans[q.id]);
   const right = seen.filter((q) => ans[q.id].last).length;
   return { total: pool.length, seen: seen.length, acc: seen.length ? Math.round((right / seen.length) * 100) : null };
@@ -746,9 +766,9 @@ function homeView() {
         </div>
         <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
       </div>
-      ${e.id === 'mpscb' ? (() => {
+      ${isMpscGat(e.id) ? (() => {
         if (!patData && !patLoading) { patLoading = true; loadPat().then(() => { if (view === 'home') render(); }); }
-        const t = patData?.tracks?.find((x) => x.id === 'grb-pre');
+        const t = patData?.tracks?.find((x) => x.id === `${e.id}-pre`);
         const top = t ? t.subj.slice(0, 3).map((x) => `${({ M: 'गणित', E: 'अर्थव्यवस्था', C: 'चालू घडामोडी', P: 'राज्यघटना', S: 'विज्ञान', H: 'इतिहास', G: 'भूगोल' })[x.c] || esc(x.t)} ~${mr(x.q)}`).join(' • ') : 'गणित • अर्थव्यवस्था • चालू घडामोडी';
         return `<div class="hh-slide hh-info hh-pat">
           <span class="hs-tag prem">${ic('scope', 'il')} नवीन • पुढच्या परीक्षेचा अंदाज</span>
@@ -784,7 +804,7 @@ function homeView() {
         <a class="hs-btn" href="https://instagram.com/sarav.mpsc.police" target="_blank" rel="noopener">${ic('phone', 'il')} @sarav.mpsc.police</a>
       </div>
     </div>
-    <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i>${e.id === 'mpscb' ? '<i></i>' : ''}</div>
+    <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>
     <section class="daily hh-dq ${doneToday ? 'done' : ''}">
       <div>
         <span class="chip">${e.name} • रोज नवीन</span>
@@ -868,8 +888,8 @@ function pracView() {
         <button class="subject" style="--c:${s.color}" data-act="path" data-sid="${s.id}">
           <span class="ico">${sic(s.id)}</span>
           <span class="sj-t"><b>${s.name}</b>
-          <small>स्तर ${mr(store.pathOf(s.id).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
-          <i class="bar"><i style="width:${((store.pathOf(s.id).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i></span>
+          <small>स्तर ${mr(store.pathOf(pk(s.id)).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
+          <i class="bar"><i style="width:${((store.pathOf(pk(s.id)).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i></span>
         </button>`;
       }).join('')}
     </section>
@@ -1352,7 +1372,7 @@ function levelBadge() {
 let pathSid = '';
 function pathView() {
   const s = subj[pathSid];
-  const p = store.pathOf(pathSid);
+  const p = store.pathOf(pk(pathSid));
   const total = levelCount(pathSid);
   const cur = Math.min(p.n, total - 1);
   const units = Math.min(Math.floor(cur / PER_UNIT) + 2, Math.ceil(total / PER_UNIT));
@@ -1406,10 +1426,10 @@ const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) |
 function loadModels() { return fetch('pyq/model.json').then((r) => (r.ok ? r.json() : [])).then((x) => { modelIndex = x; }).catch(() => {}); }
 function loadPyqIndex() {
   loadModels().then(() => { if (['pyq', 'pat', 'home'].includes(view)) render(); });
-  if (exam()?.id === 'mpscb' && !patData) loadPat().then(() => { if (view === 'home') render(); });
+  if (isMpscGat(exam()?.id) && !patData) loadPat().then(() => { if (view === 'home') render(); });
   return fetch('pyq/index.json').then((r) => (r.ok ? r.json() : [])).then((x) => { pyqIndex = x; }).catch(() => {});
 }
-const pyqFor = (eid) => pyqIndex.filter((p) => !eid || p.exams.includes(eid));
+const pyqFor = (eid) => pyqIndex.filter((p) => !eid || (isMpscGat(eid) ? pyqGroupsOf(p).includes(eid) : p.exams.includes(eid)));
 const yearOf = (iso) => mr(iso.slice(0, 4));
 // पेपर विभाग: सर्व परीक्षा → परीक्षा-गटानुसार विभाग
 const PYQ_GROUPS = [
@@ -1451,7 +1471,7 @@ const PYQ_KL = { pre: 'पूर्व', main: 'मुख्य', other: 'ले
 const pyqChipOf = (p, g) => (g === 'grb' || g === 'grc' ? `${g}:${pyqKindOf(p)}` : g);
 function pyqChips() {
   const e = exam();
-  const firstG = { mpscb: ['grb', 'grc'], police: ['police'], zp: ['zp'], talathi: ['talathi'], mpsc: ['mpsc'] }[e.id] || [];
+  const firstG = { grb: ['grb', 'grc'], grc: ['grc', 'grb'], police: ['police'], zp: ['zp'], talathi: ['talathi'], mpsc: ['mpsc'] }[e.id] || [];
   const order = [...firstG, ...PYQ_GROUPS.map((g) => g.id).filter((g) => !firstG.includes(g))];
   const chips = [];
   for (const g of order) {
@@ -1511,7 +1531,7 @@ let patLoading = false;
 function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json() : null)).then((x) => { patData = x; }).catch(() => {}); }
 const pct = (v) => `${mr(Math.round(v))}%`;
 function patCard() {
-  if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && exam()?.id !== 'mpscb') return '';
+  if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && !isMpscGat(exam()?.id)) return '';
   return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">${ic('scope')}</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
 }
 let patTab = 'pattern';
@@ -1728,7 +1748,7 @@ async function loadAllPyq() {
   })();
   return allPyqP;
 }
-const inScope = (p) => { const e = exam()?.id; return !e || (p.exams || []).includes(e); };
+const inScope = (p) => { const e = exam()?.id; return !e || (isMpscGat(e) ? pyqGroupsOf(p).includes(e) : (p.exams || []).includes(e)); };
 const srcOf = (p) => { const t = (p.short || p.title).replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); return mr(/\d{4}/.test(t) ? t : `${t} ${(p.date || '').slice(0, 4)}`); };
 const poolItem = (r) => pyqItem(r.p.id, r.paper, r.x, 'mr', srcOf(r.p));
 function startPool(o) {
@@ -1941,7 +1961,7 @@ function premiumBlock() {
   const rows = [];
   const m = caCur();
   if (m) rows.push(['ca-open', 'g1', 'news', 'चालू घडामोडी', `${mrT(esc(m.name))} • ${mr(m.items.length)} विषय`, 'नवीन']);
-  if (exam()?.id === 'mpscb' && patCard()) rows.push(['pat-open', 'g2', 'scope', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
+  if (isMpscGat(exam()?.id) && patCard()) rows.push(['pat-open', 'g2', 'scope', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
   rows.push(['tr-open', 'g3', 'brain', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
   rows.push(['ar-open', 'g4', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
   return `<section class="pz-box">
@@ -2071,7 +2091,7 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
-    case 'pat-open': if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-open': if (isMpscGat(exam().id)) patTrack = `${exam().id}-pre`; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
     case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
     case 'ver-tap': {
