@@ -300,7 +300,7 @@ function diagBox() {
   return `<section class="diag-res"><h3>${ic('chart', 'il')} विषयनिहाय निकाल</h3>
     ${rows.map((x, i) => { const s = subj[x.sid]; const p = Math.round((x.r / x.n) * 100); const c = p < 50 ? '#C8322B' : p < 70 ? '#E9731B' : '#1F8A4C';
       return `<button class="diag-row ${i < 2 && p < 70 ? 'weak' : ''}" data-act="path" data-sid="${x.sid}"><span class="dr-n">${sic(s.id, 'il')} ${esc(s.name)}</span><i class="pw-bar"><i style="width:${p}%;background:${c}"></i></i><b>${mr(x.r)}/${mr(x.n)}</b></button>`; }).join('')}
-    <p class="muted small">${rows.filter((x) => x.r / x.n < 0.7).length ? `सर्वात कमकुवत: <b>${rows.filter((x) => x.r / x.n < 0.7).slice(0, 2).map((x) => esc(subj[x.sid].name)).join(', ')}</b> — विषयावर टॅप करून थेट सराव सुरू करा.` : 'सर्व विषयांत ७०% पेक्षा जास्त — छान! कठीण स्तरांचा सराव करा.'}</p></section>`;
+    <p class="muted small">${rows.filter((x) => x.r / x.n < 0.7).length ? `सर्वात कमकुवत: <b>${rows.filter((x) => x.r / x.n < 0.7).slice(0, 2).map((x) => esc(subj[x.sid].name)).join(', ')}</b> — विषयावर टॅप करून थेट सराव सुरू करा.` : 'सर्व विषयांत ७०% पेक्षा जास्त — छान! पुढचे धडे सोडवा.'}</p></section>`;
 }
 function saveDiag() {
   try {
@@ -319,7 +319,7 @@ function startQuiz(mode, sid, lvl, learn = false) {
     const idx = Number(lvl);
     const rand = rng(`${sid}-L${idx}-${Date.now()}`);
     items = buildItems(levelPool(sid).slice(idx * QUIZ.PER_TEST, (idx + 1) * QUIZ.PER_TEST), rand);
-    title = `${subj[sid].name} • स्तर ${mr(idx + 1)}`;
+    title = `${subj[sid].name} • धडा ${mr(idx + 1)}`;
     retry = !!store.pathOf(pk(sid)).st[idx];
   } else if (mode === 'daily') {
     items = dailyQuestions(e);
@@ -827,7 +827,7 @@ function homeView() {
     <section class="pillars">
       <button class="pl p1" data-act="tab" data-v="nikal"><span class="pl-tag">${live ? '● LIVE' : 'परीक्षेनंतर'}</span><span class="pl-ic">${ic('trophy')}</span><span class="pl-n">१</span><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></button>
       <button class="pl p2" data-act="tab" data-v="pyq"><span class="pl-tag">खरे पेपर</span><span class="pl-ic">${ic('scroll')}</span><span class="pl-n">२</span><b>मागील प्रश्नपत्रिका</b><small>खरे पेपर • स्पष्टीकरणासह</small></button>
-      <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">${ic('target')}</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार स्तर • चुकलेले पुन्हा</small></button>
+      <button class="pl p3" data-act="tab" data-v="prac"><span class="pl-tag">रोज</span><span class="pl-ic">${ic('target')}</span><span class="pl-n">३</span><b>रोजचा सराव</b><small>विषयानुसार धडे • चुकलेले पुन्हा</small></button>
       <button class="pl p4" data-act="prep-open"><span class="pl-tag">तयारी</span><span class="pl-ic">${ic('clip')}</span><span class="pl-n">४</span><b>अभ्यासक्रम व तयारी</b><small>अभ्यासक्रम • तयारीचा अंदाज</small></button>
     </section>
     ${prep.homeCard(st, store.testsFor(e.id))}
@@ -888,7 +888,7 @@ function pracView() {
         <button class="subject" style="--c:${s.color}" data-act="path" data-sid="${s.id}">
           <span class="ico">${sic(s.id)}</span>
           <span class="sj-t"><b>${s.name}</b>
-          <small>स्तर ${mr(store.pathOf(pk(s.id)).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
+          <small>धडा ${mr(store.pathOf(pk(s.id)).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
           <i class="bar"><i style="width:${((store.pathOf(pk(s.id)).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i></span>
         </button>`;
       }).join('')}
@@ -1002,19 +1002,19 @@ function resultView() {
       ? `<div class="pts-note ok">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} गुण</b> ${examById[quiz.exam].name} रँकिंगमध्ये जोडले</div>`
       : `<button class="pts-note" data-act="tab" data-v="auth">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} गुण</b> मिळाले! खाते तयार करा आणि रँकिंगमध्ये या ›</button>`;
   } else if (quiz.ranked === false && quiz.mode !== 'level') {
-    ptsLine = '<div class="pts-note muted">ही सराव चाचणी होती; रँकिंगचे गुण आजची प्रश्नमंजुषा, स्तर व मिश्र चाचणीला मिळतात.</div>';
+    ptsLine = '<div class="pts-note muted">ही सराव चाचणी होती; रँकिंगचे गुण आजची प्रश्नमंजुषा, धडे व मिश्र चाचणीला मिळतात.</div>';
   }
   const isLvl = quiz.mode === 'level';
   const nextIdx = quiz.lvl + 1;
   const hasNext = isLvl && quiz.stars > 0 && nextIdx < levelCount(quiz.sid);
   const lvlBox = isLvl ? `
       <div class="lvl-stars">${[1, 2, 3].map((k) => `<span class="${k <= quiz.stars ? 'on' : ''}">★</span>`).join('')}</div>
-      <p class="lvl-msg">${quiz.stars ? `स्तर ${mr(quiz.lvl + 1)} पूर्ण!${quiz.chest ? ` ${ic('gift', 'il')} खजिना उघडला: +३० XP` : ''}` : 'स्तर पार करण्यासाठी किमान ६ प्रश्न बरोबर हवेत. पुन्हा प्रयत्न करा!'}</p>` : '';
+      <p class="lvl-msg">${quiz.stars ? `धडा ${mr(quiz.lvl + 1)} पूर्ण!${quiz.chest ? ` ${ic('gift', 'il')} खजिना उघडला: +३० XP` : ''}` : 'धडा पूर्ण करण्यासाठी किमान ६ प्रश्न बरोबर हवेत. पुन्हा प्रयत्न करा!'}</p>` : '';
   const say = owlLine(pct, isLvl ? quiz.stars > 0 : undefined);
   const owlBox = `<div class="owl-say">${owl(say.mood)}<div class="bubble">${say.line}</div></div>`;
-  const xpLine = `<div class="xp-note">${ic('zap', 'il')} +${mr(quiz.xp)} XP${quiz.levelUp ? ` • ${ic('party', 'il')} तुम्ही स्तर ${mr(quiz.levelUp)} गाठला!` : ''}</div>`;
+  const xpLine = `<div class="xp-note">${ic('zap', 'il')} +${mr(quiz.xp)} XP${quiz.levelUp ? ` • ${ic('party', 'il')} नवीन पद ${mr(quiz.levelUp)} मिळाले!` : ''}</div>`;
   return `
-  <header class="top slim"><h1>${isLvl ? 'स्तर निकाल' : 'निकाल'}</h1></header>
+  <header class="top slim"><h1>${isLvl ? 'धड्याचा निकाल' : 'निकाल'}</h1></header>
   <main class="wrap">
     <section class="result">
       ${owlBox}
@@ -1037,7 +1037,7 @@ function resultView() {
       ${ptsLine}
     </section>
     <div class="stack">
-      ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील स्तर ${mr(nextIdx + 1)} →</button>` : ''}
+      ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील धडा ${mr(nextIdx + 1)} →</button>` : ''}
       ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
       <button class="btn primary" data-act="review">उत्तरे व स्पष्टीकरण पहा</button>
       ${isLvl ? `<button class="btn ghost" data-act="path" data-sid="${quiz.sid}">मार्गावर परत जा</button>` : '<button class="btn ghost" data-act="again">पुन्हा नवीन चाचणी</button>'}
@@ -1222,7 +1222,7 @@ function meView() {
       <button data-act="prep-open"><span>${ic('trend')}</span><b>तयारी</b><small>अंदाज व कमकुवत विषय</small></button>
     </div>
     ${head}
-    ${(() => { const u = userLevel(); return `<section class="lvl-card"><span class="lv-ring big" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><div class="grow"><b>स्तर ${mr(u.L)}</b><small>पुढील स्तरासाठी ${mr(u.need - u.cur)} XP बाकी • एकूण ${mr(store.get().xp || 0)} XP</small><i class="bar" style="--c:var(--saffron)"><i style="width:${(u.cur / u.need) * 100}%"></i></i></div></section>`; })()}
+    ${(() => { const u = userLevel(); return `<section class="lvl-card"><span class="lv-ring big" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><div class="grow"><b>पद ${mr(u.L)}</b><small>पुढील पदासाठी ${mr(u.need - u.cur)} XP बाकी • एकूण ${mr(store.get().xp || 0)} XP</small><i class="bar" style="--c:var(--saffron)"><i style="width:${(u.cur / u.need) * 100}%"></i></i></div></section>`; })()}
     ${refCard()}
     ${notifyCard(notifyPerm)}
     <h3 class="sec">${e.name} • प्रगती</h3>
@@ -1366,7 +1366,7 @@ async function deleteAccount() {
 
 function levelBadge() {
   const u = userLevel();
-  return `<span class="lv-ring" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><span>स्तर</span>`;
+  return `<span class="lv-ring" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><span>पद</span>`;
 }
 
 let pathSid = '';
@@ -1390,22 +1390,23 @@ function pathView() {
       html += `
         <div class="node-wrap" style="--x:${offs[k % offs.length]}px">
           ${state === 'current' ? `<div class="bubble">${st ? 'पुन्हा' : 'सुरू करा'}</div>` : ''}
-          <button class="node ${state} ${isChest(idx) ? 'chest' : ''}" style="--c:${s.color}" ${state === 'locked' ? 'disabled' : `data-act="start" data-mode="level" data-sid="${pathSid}" data-lvl="${idx}"`} aria-label="स्तर ${idx + 1}">
+          <button class="node ${state} ${isChest(idx) ? 'chest' : ''}" style="--c:${s.color}" ${state === 'locked' ? 'disabled' : `data-act="start" data-mode="level" data-sid="${pathSid}" data-lvl="${idx}"`} aria-label="धडा ${idx + 1}">
             <span>${icon}</span>
           </button>
-          <div class="node-meta">${state === 'done' ? `<span class="mini-stars">${[1, 2, 3].map((x) => (x <= st ? '★' : '☆')).join('')}</span>` : `स्तर ${mr(idx + 1)}`}</div>
+          <div class="node-meta">${state === 'done' ? `<span class="mini-stars">${[1, 2, 3].map((x) => (x <= st ? '★' : '☆')).join('')}</span>` : `धडा ${mr(idx + 1)}`}</div>
         </div>`;
     }
     html += '</div>';
   }
   return `
-  <header class="top slim path-top" style="background:${s.color}">
-    <button class="icon-btn" data-act="tab" data-v="home" aria-label="मागे">←</button>
-    <div class="grow"><h1>${s.name}</h1><p>स्तर ${mr(cur + 1)} • ${mr(Object.values(p.st).reduce((a, b) => a + b, 0))} ★ मिळवले</p></div>
+  <header class="top slim path-top" style="--c:${s.color}">
+    <button class="icon-btn" data-act="tab" data-v="home" aria-label="मागे">${ic('back')}</button>
+    <span class="pt-ic">${sic(s.id)}</span>
+    <div class="grow"><h1>${s.name}</h1><p>धडा ${mr(cur + 1)} • ${mr(Object.values(p.st).reduce((a, b) => a + b, 0))} ★ मिळवले</p></div>
   </header>
   <main class="wrap path">
     ${html}
-    <p class="foot">प्रत्येक स्तरात ${mr(QUIZ.PER_TEST)} प्रश्न • किमान ६ बरोबर = पुढचा स्तर उघडतो • प्रत्येक चौथ्या स्तरावर 🎁 खजिना</p>
+    <p class="foot">प्रत्येक धड्यात ${mr(QUIZ.PER_TEST)} प्रश्न • किमान ६ बरोबर = पुढचा धडा उघडतो • प्रत्येक चौथ्या धड्यावर 🎁 खजिना</p>
   </main>
   ${tabbar()}`;
 }

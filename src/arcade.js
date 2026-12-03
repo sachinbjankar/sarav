@@ -88,7 +88,7 @@ export function createArcade(ctx) {
     return `<button class="ar-strip" data-act="ar-open">
       <span class="ar-strip-ic"><span>🎮</span></span>
       <span class="grow"><b>खेळा व शिका <em class="ar-new">नवीन</em></b><small>खरे की खोटे • जोड्या • पद ओळखा • नकाशा</small></span>
-      <span class="ar-strip-lv">स्तर<b>${mr(L.L)}</b></span></button>`;
+      <span class="ar-strip-lv">पद<b>${mr(L.L)}</b></span></button>`;
   }
 
   // ---------- हब ----------
@@ -107,10 +107,10 @@ export function createArcade(ctx) {
     <header class="ar-head"><button class="ar-x" data-act="back" aria-label="मागे">‹</button><h1>🎮 खेळा व शिका</h1><button class="ar-x" data-act="ar-sound" aria-label="आवाज चालू/बंद">${soundOn() ? '🔊' : '🔇'}</button></header>
     <main class="ar-main">
       <section class="ar-player">
-        <div class="ar-badge"><span>${mr(L.L)}</span><small>स्तर</small></div>
+        <div class="ar-badge"><span>${mr(L.L)}</span><small>पद</small></div>
         <div class="grow"><b>${RANKS[Math.min(RANKS.length - 1, Math.floor((L.L - 1) / 2))]}</b>
           <div class="ar-xp"><i style="width:${pct}%"></i></div>
-          <small>पुढील स्तरासाठी ${mr(L.need - L.cur)} XP • सर्व सरावाचे XP एकत्र</small></div>
+          <small>पुढील पदासाठी ${mr(L.need - L.cur)} XP • सर्व सरावाचे XP एकत्र</small></div>
         <div class="ar-streak"><span>🔥</span><b>${mr(p.streak || 0)}</b><small>दिवस</small></div>
       </section>
       <p class="ar-why">📊 मागील ८७ प्रश्नपत्रिकांच्या विश्लेषणावरून — ज्या घटकांवर सर्वाधिक प्रश्न येतात, तेच खेळांत.</p>
@@ -377,7 +377,7 @@ export function createArcade(ctx) {
           <b class="ar-big">${mr(r.score)}</b><small>गुण • ⚡ +${mr(r.gain)} XP</small>
           ${r.score > r.prev ? '<em class="ar-rec">🏆 नवा विक्रम!</em>' : r.prev ? `<em class="ar-pb">सर्वोत्तम: ${mr(Math.round(r.prev))}</em>` : ''}
           <div class="ar-stats">${r.stats.map(([v, l]) => `<span><b>${v}</b>${l}</span>`).join('')}</div>
-          <div class="ar-lvl">${r.up ? `🎉 तुम्ही स्तर ${mr(r.up)} गाठला!` : `स्तर ${mr(L.L)} • पुढील स्तरासाठी ${mr(L.need - L.cur)} XP`}</div>
+          <div class="ar-lvl">${r.up ? `🎉 नवीन पद ${mr(r.up)} मिळाले!` : `पद ${mr(L.L)} • पुढील पदासाठी ${mr(L.need - L.cur)} XP`}</div>
         </section>
         ${r.extra || ''}
         ${r.learn.length ? `<section class="ar-learn"><b>📌 हे लक्षात ठेवा</b>${r.learn.slice(0, 12).map(([a, b]) => `<div><p>${esc(a)}</p><small>${esc(b)}</small></div>`).join('')}</section>` : '<section class="ar-learn"><b>🎯 एकही चूक नाही — उत्तम!</b></section>'}
@@ -423,6 +423,6 @@ export function createArcade(ctx) {
   }
   function backTarget(v) { if (v === 'ar-hub') return 'home'; if (v === 'ar-pairs-pick') return 'ar-hub'; return null; }
   const inGame = (v) => ['ar-tf', 'ar-pairs', 'ar-posts'].includes(v);
-  const levelTag = () => `स्तर ${mr(ctx.level().L)}`;
+  const levelTag = () => `पद ${mr(ctx.level().L)}`;
   return { homeCard, levelTag, hubView, tfView, pairsView, postsView, pairsPickView, click, backTarget, inGame };
 }

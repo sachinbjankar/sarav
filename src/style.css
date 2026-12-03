@@ -1835,3 +1835,28 @@ html, body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed
 .hh-cd { box-shadow: var(--t2-sh2); border: 0; }
 .hh-go { border-radius: 999px; }
 
+
+/* ===== UI सुधारणा १ व ३: विषय-मार्ग व माझी तयारी — हलकी शीर्षके ===== */
+.path-top { background: transparent !important; color: var(--navy); border-radius: 0; align-items: center; gap: 10px; }
+.path-top .icon-btn { background: #fff; color: var(--navy); box-shadow: var(--t2-sh); border-radius: 50%; }
+.path-top h1 { color: var(--navy); } .path-top p { color: var(--muted); opacity: 1; font-weight: 600; }
+.pt-ic { width: 42px; height: 42px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 60%, white), var(--c)); box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 35%, transparent); }
+.pt-ic .ic { width: 22px; height: 22px; }
+.path .bubble { z-index: 3; }
+.path .unit { margin-bottom: 30px; }
+
+.pb-hero { background: transparent; color: var(--navy); }
+.pb-row h1 { color: var(--navy); } .pb-row p { color: var(--muted); }
+.pb-row .icon-btn { background: #fff; color: var(--navy); box-shadow: var(--t2-sh); border-radius: 50%; }
+.pb-tabs { background: #EDE7DA; } .pb-tabs button { color: var(--muted); } .pb-tabs button.on { box-shadow: var(--t2-sh); }
+.pb-hero .pb-gwrap, .pb-hero .pb-gauge { background: #fff; border-radius: 22px; box-shadow: var(--t2-sh); padding: 6px 4px 0; }
+.pb-gn { fill: var(--navy); } .pb-gs { fill: var(--muted); }
+.pb-needle { stroke: var(--navy); }
+.pb-gauge circle[fill="#fff"] { stroke: var(--navy); stroke-width: 2; }
+.pb-gt[fill="#FFB3A8"] { fill: #C8322B; } .pb-gt[fill="#B8F5D6"] { fill: #1F8A4C; }
+.pb-line { color: #B86200; }
+.pb-tr.up { background: #E3F6EC; color: #1F8A4C; } .pb-tr.dn { background: #FDE7E4; color: #C8322B; }
+.pb-confrow small { color: var(--muted); }
+.pb-chips div { background: #fff; border: 0; box-shadow: var(--t2-sh); }
+.pb-chips b { color: var(--navy); } .pb-chips b i, .pb-chips small { color: var(--muted); } .pb-chips b.slow { color: #D9731B; }
