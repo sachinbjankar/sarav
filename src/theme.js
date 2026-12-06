@@ -38,4 +38,4 @@ export const GULAL_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
 </svg>`;
 
 /** लोगो: नवीन रचनेत गुलाल, जुन्या रचनेत ‘स’. */
-export const logoHtml = (cls = '') => (isLD() ? `<div class="logo ld-logo ${cls}">${GULAL_SVG}</div>` : `<div class="logo ${cls}">स</div>`);
+export const logoHtml = (cls = '') => (isLD() ? `<div class="logo ld-logo ${cls}">${GULAL_SVG}</div>` : `<div class="logo ${cls}">गु</div>`);

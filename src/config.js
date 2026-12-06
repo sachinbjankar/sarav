@@ -20,7 +20,7 @@ export const QUIZ = {
 };
 
 export const APP = {
-  name: 'सराव',
+  name: 'गुलाल',
   privacyUrl: 'https://sachinbjankar.github.io/sarav/privacy.html',
 };
 

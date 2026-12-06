@@ -591,7 +591,8 @@ html.native body.has-banner::after { display: none; }
 .nk-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 16px calc(12px + var(--safe-b)); background: #fff; border-top: 1.5px solid var(--line); box-shadow: 0 -6px 18px rgba(0,0,0,.06); }
 .nk-bar span { font-weight: 600; color: var(--muted); } .nk-bar b { color: var(--navy); font-size: 20px; }
-.nk-bar .btn { width: auto; padding: 0 22px; }
+.nk-bar .btn { width: auto; padding: 0 22px; min-height: 46px; }
+.nk-toggle input { width: 20px; height: 20px; accent-color: var(--navy); }
 [data-view="nikal-entry"] .tabbar { display: none; }
 .nk-score { text-align: center; background: linear-gradient(160deg, var(--navy), var(--navy-2)); color: #fff; border-radius: 22px; padding: 18px 16px; }
 .nk-score small { opacity: .85; } .nk-score .muted { color: #CFD5F0; display: block; margin-top: 8px; }

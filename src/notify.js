@@ -86,7 +86,7 @@ export async function reschedule(ctx) {
     }
   }
   if (s.comeback) {
-    list.push({ id: ID.comeback, title: '🦉 तुमचा सराव वाट पाहतोय', body: `३ दिवस झाले! ${ctx.examName || 'परीक्षेच्या'} तयारीसाठी आज फक्त १० प्रश्न सोडवूया?`, schedule: { at: at(3, '18:30'), allowWhileIdle: true }, extra: { go: 'home' } });
+    list.push({ id: ID.comeback, title: '🎨 तुमचा सराव वाट पाहतोय', body: `३ दिवस झाले! ${ctx.examName || 'परीक्षेच्या'} तयारीसाठी आज फक्त १० प्रश्न सोडवूया?`, schedule: { at: at(3, '18:30'), allowWhileIdle: true }, extra: { go: 'home' } });
   }
   if (list.length) { try { await p.schedule({ notifications: list }); } catch (_) { /* ignore */ } }
 }
@@ -94,7 +94,7 @@ export async function reschedule(ctx) {
 export async function testNotification() {
   const p = await plugin(); if (!p) return false;
   if ((await permissionState()) !== 'granted' && (await askPermission()) !== 'granted') return false;
-  await p.schedule({ notifications: [{ id: ID.test, title: '🔔 सराव — चाचणी सूचना', body: 'सूचना व्यवस्थित काम करत आहेत! रोज सराव करत राहा 💪', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { go: 'home' } }] });
+  await p.schedule({ notifications: [{ id: ID.test, title: '🔔 गुलाल — चाचणी सूचना', body: 'सूचना व्यवस्थित काम करत आहेत! रोज सराव करत राहा 💪', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { go: 'home' } }] });
   return true;
 }
 

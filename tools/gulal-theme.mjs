@@ -55,6 +55,7 @@ function mapColors(v) {
       return a ? `rgba(${R}, ${G}, ${B}${a})` : `rgb(${R}, ${G}, ${B})`;
     });
 }
+const COLOR_PROP = /^(color|background|background-color|background-image|border-color|border-(top|right|bottom|left)-color|box-shadow|text-shadow|fill|stroke|outline-color|-webkit-text-fill-color|caret-color|accent-color)$/;
 const HAS_COLOR = /#[0-9a-fA-F]{3,6}\b|rgba?\(/;
 
 // ---- निवडकांना body.ld जोडणे ----
@@ -72,6 +73,9 @@ root.walkAtRules('font-face', (a) => a.remove());
 root.walkComments((c) => c.remove());
 root.walkRules((rule) => {
   rule.walkDecls((d) => {
+    // रंगाचे गुणधर्म (बदललेले नसले तरी) ठेवतो — म्हणजे style.css मधील नंतरचे फिकट नियम
+    // (उदा. background: transparent) आधीच्या गडद नियमांवर तसेच मात करतात.
+    if (COLOR_PROP.test(d.prop)) { if (HAS_COLOR.test(d.value)) d.value = mapColors(d.value); return; }
     if (!HAS_COLOR.test(d.value)) { d.remove(); return; }
     const nv = mapColors(d.value);
     if (nv === d.value) d.remove(); else d.value = nv;

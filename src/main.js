@@ -2,6 +2,10 @@ import '@fontsource/mukta/400.css';
 import '@fontsource/mukta/600.css';
 import '@fontsource/mukta/700.css';
 import '@fontsource/mukta/800.css';
+import '@fontsource/baloo-2/devanagari-700.css';
+import '@fontsource/baloo-2/latin-700.css';
+import '@fontsource/baloo-2/devanagari-800.css';
+import '@fontsource/baloo-2/latin-800.css';
 import './style.css';
 import './gulal-colors.css';
 import './gulal.css';
@@ -11,6 +15,8 @@ import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas 
 import { store, today, ymd } from './store.js';
 import { i3d } from './icons3d.js';
 import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
+// नवीन रचनेत घुबडाऐवजी गुलाल चिन्हे; जुन्या रचनेत घुबड तसेच
+const mascot = (mood) => (isLD() ? `<span class="gc-mood ${mood}">${mood === 'correct' ? i3d('trophy', 'sm') : i3d('clip', 'sm')}</span>` : owl(mood));
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
 import { createPrep } from './prep.js';
@@ -90,7 +96,7 @@ const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => xPool(sid),
   diagShort: () => { const d = diagLast(); return d ? `मागील: ${mr(d.score)}/३०` : '३० प्रश्न • ३० मिनिटे'; }, sylSection: () => {
   if (!sylId) sylId = defaultSyllabus(exam().id);
   return `<div class="syl-tabs">${syllabusTabs(exam().id).map((t) => `<button class="${t.id === sylId ? 'on' : ''} ${t.soon ? 'soon' : ''}" data-act="syl-tab" data-id="${t.id}">${esc(t.tab)}${t.soon ? ' <small>लवकरच</small>' : ''}</button>`).join('')}</div>
-    ${syllabusBody(sylId)}`;
+    ${mrHtml(syllabusBody(sylId))}`;
 } });
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(0, 180) });
 const mapgame = createMapGame({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk(), view: () => view });
@@ -277,7 +283,7 @@ let sylId = null;
 // ---------- 🎁 मित्रांना आमंत्रण ----------
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=in.sachivapps.sarav';
 async function shareInvite() {
-  const text = `मी MPSC, तलाठी व पोलीस भरतीची तयारी ‘सराव’ अ‍ॅपवर करतोय 📚\n✅ रोज नवीन प्रश्नमंजुषा\n✅ मागील वर्षांच्या प्रश्नपत्रिका — स्पष्टीकरणासह\n✅ निकालापूर्वी निकाल — परीक्षेनंतर लगेच अंदाजित गुण व रँक\n✅ टायपिंग सराव\nसगळे मोफत! तूही या लिंकवरून डाउनलोड कर 👇\n${inviteUrl(user ? codeFor(user.uid) : '')}`;
+  const text = `मी MPSC, तलाठी व पोलीस भरतीची तयारी ‘गुलाल’ अ‍ॅपवर करतोय 📚\n✅ रोज नवीन प्रश्नमंजुषा\n✅ मागील वर्षांच्या प्रश्नपत्रिका — स्पष्टीकरणासह\n✅ निकालापूर्वी निकाल — परीक्षेनंतर लगेच अंदाजित गुण व रँक\n✅ टायपिंग सराव\nसगळे मोफत! तूही या लिंकवरून डाउनलोड कर 👇\n${inviteUrl(user ? codeFor(user.uid) : '')}`;
   try {
     if (Capacitor.isNativePlatform()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); }
     else if (navigator.share) await navigator.share({ text });
@@ -770,7 +776,7 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
         const imp = up.find((x) => x.kind === 'deadline' && x.left >= 0) || up.find((x) => x.left !== null && x.left >= 0 && x.left <= 14) || up[0] || all.tba[0] || n;
         return `<div class="hh-slide hh-info">
           <span class="hs-tag hot">${ic('mega', 'il')} महत्त्वाची सूचना</span>
-          <b>${imp ? esc(imp.title) : 'परीक्षा व सूचना'}</b>
+          <b>${imp ? mrD(esc(imp.title)) : 'परीक्षा व सूचना'}</b>
           <p>${imp ? `${imp.date ? `${ic('cal', 'il')} ${isoMr(imp.date)}${imp.left !== null && imp.left >= 0 ? ` • <em>${leftMr(imp.left)}</em>` : ''}` : 'तारीख लवकरच जाहीर होईल'}` : 'आगामी परीक्षा, तारखा व बदल एकाच ठिकाणी'}</p>
           <button class="hs-btn" data-act="ex-open" data-v="notice">सर्व सूचना पाहा ›</button>
         </div>`;
@@ -780,7 +786,7 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
         const p0 = mine[0];
         return `<div class="hh-slide hh-info">
           <span class="hs-tag new">${ic('sparkle', 'il')} अ‍ॅपमध्ये नवीन</span>
-          <b>${p0 ? esc(p0.short || p0.title) : 'मागील प्रश्नपत्रिका'}</b>
+          <b>${p0 ? mrD(esc(p0.short || p0.title)) : 'मागील प्रश्नपत्रिका'}</b>
           <p>${mine.length ? `${esc(e.short || e.name)} साठी ${mr(mine.length)} खरे पेपर • परीक्षा मोड व स्पष्टीकरण मोड` : 'नवीन पेपर नियमितपणे जोडले जात आहेत'}</p>
           <button class="hs-btn" data-act="tab" data-v="pyq">पेपर सोडवा ›</button>
         </div>`;
@@ -817,32 +823,41 @@ function homeViewLD() {
     const did = (days[key]?.n || 0) > 0; const isT = key === today();
     return `<span class="gw-d ${isT ? 'today' : ''}"><small>${k}</small><b>${mr(dt.getDate())}</b><i style="${did ? `background:${DOT[i]}` : ''}"></i></span>`;
   }).join('');
+  const fresh = !st.seen && !store.streak();
+  const streak = store.streak();
   return `
   <header class="gc-top">
     ${logoHtml('sm')}<div class="gc-brand"><b class="gl-word">${brandName()}</b><small>${brandTag()}</small></div>
     <span class="grow"></span>
-    <div class="gc-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
+    ${streak ? `<div class="gc-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</div>` : ''}
     <button class="gc-av" data-act="tab" data-v="me" aria-label="मी">${nm ? esc(nm[0]) : ic('user', 'il')}</button>
   </header>
   <main class="wrap gc-main">
-    <button class="gc-exam" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${sic(e.id, 'sm')}<span>${esc(e.name)}</span><em>बदला ▾</em></button>
-    <h1 class="gc-hi">${hello}${nm ? ` ${esc(nm)}` : ''},<br>${doneToday ? 'आजचा सराव <em>पूर्ण!</em>' : `आज <em>${mr(QUIZ.PER_TEST)} प्रश्न</em> बाकी!`}</h1>
+    <div class="gc-hrow">
+      <p class="gc-hello">${hello}${nm ? `, <b>${esc(nm)}</b>` : ''}</p>
+      <button class="gc-exam" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${sic(e.id, 'sm')}<span>${esc(e.short || e.name)}</span><em>▾</em></button>
+    </div>
+    <h1 class="gc-hi">${fresh ? 'पहिला रंग <em>आज भरा!</em>' : doneToday ? 'आजचा सराव <em>पूर्ण!</em>' : `आज <em>${mr(QUIZ.PER_TEST)} प्रश्न</em> बाकी!`}</h1>
     <div class="gc-week" aria-label="या आठवड्याचा सराव">${week}</div>
+    <button class="gc-daily ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
+      <i class="gb-dot d1"></i><i class="gb-dot d2"></i><i class="gb-dot d3"></i>
+      <span class="grow">
+        <small>आजचे मिशन</small>
+        <b>दैनिक प्रश्नमंजुषा</b>
+        <span class="gd-meta">${doneToday ? `आजचे गुण ${mr(d.score)}/${mr(d.total)} • उद्या नवीन प्रश्न` : `${mr(QUIZ.PER_TEST)} प्रश्न • प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंग गुण`}</span>
+        <span class="gb-go">${doneToday ? 'पुन्हा सोडवा' : 'सुरू करा'} ▸</span>
+      </span>
+      ${i3d('target', 'xl')}
+    </button>
 ${liveCard()}
     <section class="gc-bento">
-      <button class="gb tall pink" data-act="start" data-mode="daily">
-        <i class="gb-dot d1"></i><i class="gb-dot d2"></i>
-        ${i3d('target', 'lg')}
-        <small>आजचे मिशन</small><b class="big">दैनिक प्रश्नमंजुषा</b>
-        <span class="gb-go">${doneToday ? `${mr(d.score)}/${mr(d.total)} • पुन्हा` : 'सुरू ▸'}</span>
-      </button>
-      <button class="gb amber" data-act="tab" data-v="pyq">${i3d('paper')}<b>मागील पेपर</b><small>खरे पेपर</small></button>
-      <button class="gb violet" data-act="tab" data-v="prac">${i3d('books')}<b>विषयवार सराव</b><small>${mr(st.seen)} सोडवले</small></button>
+      <button class="gb amber" data-act="tab" data-v="pyq">${i3d('paper')}<b>मागील पेपर</b><small>खरे पेपर • स्पष्टीकरण</small></button>
+      <button class="gb violet" data-act="tab" data-v="prac">${i3d('books')}<b>विषयवार सराव</b><small>${st.seen ? `${mr(st.seen)} प्रश्न सोडवले` : 'आजपासून सुरुवात'}</small></button>
+      <button class="gb green" data-act="prep-open">${i3d('clip')}<b>${m.firm ? `तयारी ${mr(m.score)}%` : 'माझी तयारी'}</b><small>${m.firm ? 'गुलाल मीटर' : `${mr(m.need)} प्रश्नांनंतर अंदाज`}</small></button>
+      <button class="gb rose" data-act="ex-open" data-v="notice">${i3d('cal')}<b>${hasDate ? `${mr(n.left)} दिवस बाकी` : 'परीक्षा व सूचना'}</b><small>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारखा व सूचना'}</small></button>
       <button class="gb wide ink" data-act="tab" data-v="nikal">${i3d('trophy')}
         <span class="grow"><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></span>
         <span class="gb-tag ${live ? 'live' : ''}">${live ? '● LIVE' : 'परीक्षेनंतर'}</span></button>
-      <button class="gb green" data-act="prep-open">${i3d('clip')}<b>तयारी ${m.firm ? `${mr(m.score)}%` : ''}</b><small>${m.firm ? 'गुलाल मीटर' : `अंदाजासाठी ${mr(m.need)} प्रश्न`}</small></button>
-      <button class="gb rose" data-act="ex-open" data-v="notice">${i3d('cal')}<b>${hasDate ? `${mr(n.left)} दिवस` : 'परीक्षा'}</b><small>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारखा व सूचना'}</small></button>
     </section>
     <h3 class="sec gc-sec">नवीन व सूचना</h3>
     <section class="gl-slides">
@@ -859,6 +874,13 @@ ${heroSlides(e, n)}
 }
 
 // 🔴 साप्ताहिक LIVE टेस्ट — मुख्य पानावर ठळक कार्ड (सर्वांना तोच पेपर, सोमवार ते रविवार)
+// या आठवड्याची तारीख-श्रेणी (सोमवार–रविवार), उदा. ‘७–१३ डिसें.’
+function weekRangeMr() {
+  const M = ['जाने.', 'फेब्रु.', 'मार्च', 'एप्रि.', 'मे', 'जून', 'जुलै', 'ऑग.', 'सप्टें.', 'ऑक्टो.', 'नोव्हें.', 'डिसें.'];
+  const now = new Date(); const a = new Date(now); a.setDate(now.getDate() - ((now.getDay() + 6) % 7)); const b = new Date(a); b.setDate(a.getDate() + 6);
+  return a.getMonth() === b.getMonth() ? `${mr(a.getDate())}–${mr(b.getDate())} ${M[b.getMonth()]}` : `${mr(a.getDate())} ${M[a.getMonth()]}–${mr(b.getDate())} ${M[b.getMonth()]}`;
+}
+
 function liveCard() {
   const tpl = mockTemplate();
   const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const ms = mockStats()[key];
@@ -867,7 +889,7 @@ function liveCard() {
       <i class="gl-p p1"></i><i class="gl-p p2"></i><i class="gl-p p3"></i>
       ${i3d('watch', 'lg')}
       <span class="grow">
-        <span class="gc-live-tag">● LIVE • आठवडा ${mr(wk.w)}</span>
+        <span class="gc-live-tag">● LIVE • ${weekRangeMr()}</span>
         <b>साप्ताहिक LIVE टेस्ट</b>
         <small>${tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मिनिटे${tpl.neg ? ` • चुकीला ${mr(tpl.neg)} वजा` : ''}` : 'पेपर लोड होत आहे…'}</small>
         <small class="gc-live-end">${ms ? `✓ दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : left === 1 ? 'आज रात्री १२ पर्यंत!' : `रविवार रात्रीपर्यंत • ${mr(left)} दिवस शिल्लक`}</small>
@@ -965,14 +987,14 @@ function pracView() {
   ${tabHead('सराव')}
   <main class="wrap">
     <button class="prac-cta" data-act="start" data-mode="mixed">
-      <span class="big">${ic('target')}</span><span class="grow"><b>मिश्र सराव</b><small>${esc(e.name)} चे सर्व विषय • ${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद</small></span><span class="pc-go">सुरू करा</span>
+      <span class="big">${isLD() ? i3d('target') : ic('target')}</span><span class="grow"><b>मिश्र सराव</b><small>${esc(e.name)} चे सर्व विषय • ${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद</small></span><span class="pc-go">सुरू करा</span>
     </button>
     <div class="row2">
       <button class="card action ${wrongN ? '' : 'disabled'}" data-act="start" data-mode="wrong">
-        <span class="big">${ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'चुकलेले प्रश्न येथे आपोआप जमा होतील'}</small>
+        <span class="big">${isLD() ? i3d('redo') : ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'चुकलेले प्रश्न येथे आपोआप जमा होतील'}</small>
       </button>
       <button class="card action" data-act="tab" data-v="saved">
-        <span class="big">${ic('star')}</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : `प्रश्न सोडवताना ${ic('star', 'il')} दाबा`}</small>
+        <span class="big">${isLD() ? i3d('star') : ic('star')}</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : `प्रश्न सोडवताना ${ic('star', 'il')} दाबा`}</small>
       </button>
     </div>
     <h3 class="sec">${e.name} • विषयानुसार सराव</h3>
@@ -1025,7 +1047,7 @@ function mockView(animate) {
       }).join('')}
     </div>
     ${shown ? `<div class="explain ${a.ok ? 'ok' : 'no'}">
-        <div class="ex-head">${owl(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? `${ic('ok', 'il')} बरोबर!` : `${ic('x', 'il')} चूक`}</b></div>
+        <div class="ex-head">${mascot(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? `${ic('ok', 'il')} बरोबर!` : `${ic('x', 'il')} चूक`}</b></div>
         ${explainHtml(it.q, it.opts, it.correct, a.choice)}
       </div>` : ''}
     <div class="qactions three">
@@ -1070,7 +1092,7 @@ function quizView(animate = true) {
     </div>
     ${a ? `
       <div class="explain ${a.ok ? 'ok' : 'no'}">
-        <div class="ex-head">${owl(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? `${ic('ok', 'il')} बरोबर!` : a.choice === -1 ? `${ic('clock', 'il')} वेळ संपली` : `${ic('x', 'il')} चूक`}</b></div>
+        <div class="ex-head">${mascot(a.ok ? 'correct' : 'wrong')}<b>${a.ok ? `${ic('ok', 'il')} बरोबर!` : a.choice === -1 ? `${ic('clock', 'il')} वेळ संपली` : `${ic('x', 'il')} चूक`}</b></div>
         ${explainHtml(it.q, it.opts, it.correct, a.choice)}
       </div>
       <div class="qactions">
@@ -1084,6 +1106,16 @@ function quizView(animate = true) {
         </button>
       </div>`}
   </main>`;
+}
+
+// गुलाल रचना: निकालात विषयनिहाय रंगीत पट्ट्या (२+ विषय असतील तरच)
+function glSubjBars() {
+  const by = {};
+  quiz.items.forEach((it, k) => { const sid = it.q.s; if (!sid) return; const b = (by[sid] ||= { n: 0, r: 0 }); b.n += 1; if (quiz.answers[k]?.ok) b.r += 1; });
+  const rows = Object.entries(by).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+  if (rows.length < 2) return '';
+  const C = ['#FF4F8B', '#FFB300', '#7B2FF7', '#18B26B', '#FF8A00', '#2F6BE0'];
+  return `<div class="gc-bars">${rows.map(([sid, b], i) => { const p = Math.round((b.r / b.n) * 100); return `<div class="gc-bar"><i style="background:${C[i]}"></i><span class="t">${esc(subj[sid]?.name || sid)}</span><span class="b"><u style="width:${Math.max(p, 3)}%;background:${C[i]}"></u></span><span class="v">${mr(b.r)}/${mr(b.n)}</span></div>`; }).join('')}</div>`;
 }
 
 // गुलाल रचना: निकालाचे ‘रंग उधळला’ शीर्ष (६०%+ = उधळला)
@@ -1110,8 +1142,8 @@ function resultView() {
   let ptsLine = '';
   if (quiz.pts > 0) {
     ptsLine = user
-      ? `<div class="pts-note ok">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} गुण</b> ${examById[quiz.exam].name} रँकिंगमध्ये जोडले</div>`
-      : `<button class="pts-note" data-act="tab" data-v="auth">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} गुण</b> मिळाले! खाते तयार करा आणि रँकिंगमध्ये या ›</button>`;
+      ? `<div class="pts-note ok">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} रँकिंग गुण</b> ${examById[quiz.exam].name} रँकिंगमध्ये जोडले</div>`
+      : `<button class="pts-note" data-act="tab" data-v="auth">${ic('trophy', 'il')} <b>+${mr(quiz.pts)} रँकिंग गुण</b> मिळाले! खाते तयार करा आणि रँकिंगमध्ये या ›</button>`;
   } else if (quiz.ranked === false && quiz.mode !== 'level') {
     ptsLine = '<div class="pts-note muted">ही सराव चाचणी होती; रँकिंगचे गुण आजची प्रश्नमंजुषा, धडे व मिश्र चाचणीला मिळतात.</div>';
   }
@@ -1134,7 +1166,7 @@ function resultView() {
         <div><b>${mr(quiz.score)}</b><span>/${mr(total)}</span></div>
       </div>
       <h2>${quiz.title}</h2>`}
-      <p>${msg}</p>
+      ${isLD() ? glSubjBars() : `<p>${msg}</p>`}
       <div class="mini-stats in">
         <div><b class="g">${mr(quiz.score)}</b><span>बरोबर</span></div>
         <div><b class="r">${mr(wrong)}</b><span>चूक</span></div>
@@ -1147,12 +1179,12 @@ function resultView() {
       ${xpLine}
       ${ptsLine}
     </section>
-    <div class="stack">
+    <div class="stack res-act">
       ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील धडा ${mr(nextIdx + 1)} →</button>` : ''}
       ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
-      <button class="btn primary" data-act="review">उत्तरे व स्पष्टीकरण पहा</button>
+      <button class="btn primary ra-review" data-act="review">${isLD() ? 'उत्तरे पाहा' : 'उत्तरे व स्पष्टीकरण पहा'}</button>
       ${isLvl ? `<button class="btn ghost" data-act="path" data-sid="${quiz.sid}">मार्गावर परत जा</button>` : '<button class="btn ghost" data-act="again">पुन्हा नवीन चाचणी</button>'}
-      <button class="btn ghost" data-act="share">${ic('share', 'il')} मित्रांना पाठवा</button>
+      <button class="btn ghost ra-share" data-act="share">${ic('share', 'il')} ${isLD() ? 'शेअर करा' : 'मित्रांना पाठवा'}</button>
       <button class="btn link" data-act="tab" data-v="home">मुख्य पानावर जा</button>
     </div>
   </main>`;
@@ -1338,7 +1370,7 @@ function meView() {
     </div>
     ${(() => { const u = userLevel(); return `<section class="lvl-card"><span class="lv-ring big" style="--p:${u.cur / u.need}"><b>${mr(u.L)}</b></span><div class="grow"><b>पद ${mr(u.L)}</b><small>पुढील पदासाठी ${mr(u.need - u.cur)} XP बाकी • एकूण ${mr(store.get().xp || 0)} XP</small><i class="bar" style="--c:var(--saffron)"><i style="width:${(u.cur / u.need) * 100}%"></i></i></div></section>`; })()}
     <h3 class="sec">${e.name} • प्रगती</h3>
-    ${!hist.length && !st.seen ? `<section class="me-empty">${owl('happy')}<div><b>पहिली चाचणी द्या</b><p>इथे तुमची सलग दिवस, अचूकता, विषयानुसार प्रगती व चाचण्यांचा इतिहास दिसेल.</p><button class="btn primary" data-act="start" data-mode="mixed">${ic('target', 'il')} मिश्र सराव सुरू करा</button></div></section>` : `
+    ${!hist.length && !st.seen ? `<section class="me-empty">${isLD() ? i3d('books', 'lg') : owl('happy')}<div><b>पहिली चाचणी द्या</b><p>इथे तुमची सलग दिवस, अचूकता, विषयानुसार प्रगती व चाचण्यांचा इतिहास दिसेल.</p><button class="btn primary" data-act="start" data-mode="mixed">${ic('target', 'il')} मिश्र सराव सुरू करा</button></div></section>` : `
     <section class="mini-stats">
       <div><b>${ic('flame', 'il fl')} ${mr(store.streak())}</b><span>सलग दिवस</span></div>
       <div><b>${mr(hist.length)}</b><span>चाचण्या</span></div>
@@ -1378,7 +1410,7 @@ function meView() {
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
-      <button data-act="set-theme">${ic('sparkle', 'il')}<span class="grow"><b>ॲपची रचना</b><small>सध्या: ${isLD() ? 'गुलाल (नवीन)' : 'सराव (जुनी)'} • बदलण्यासाठी टॅप करा</small></span><span class="arrow">›</span></button>
+      <button data-act="set-theme">${ic('sparkle', 'il')}<span class="grow"><b>ॲपची रचना</b><small>सध्या: ${isLD() ? 'रंगपंचमी (नवीन)' : 'जुनी रचना'} • बदलण्यासाठी टॅप करा</small></span><span class="arrow">›</span></button>
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
       ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
@@ -1723,7 +1755,7 @@ function patView() {
     </section>`;
   const locked = !premiumOk();
   const cards = tr.subj.filter((x) => x.q >= 2);
-  const lockCard = `<section class="pp-lock"><b>${ic('lock', 'il')} संपूर्ण अंदाज प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विषयाचे घटकनिहाय अंदाज, दरवर्षी येणारे टॉप घटक, प्रश्नप्रकारानुसार युक्त्या व संभाव्य प्रश्नपत्रिका.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>`;
+  const lockCard = `<section class="pp-lock"><b>${ic('lock', 'il')} संपूर्ण अंदाज प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विषयाचे घटकनिहाय अंदाज, दरवर्षी येणारे टॉप घटक, प्रश्नप्रकारानुसार युक्त्या व संभाव्य प्रश्नपत्रिका.</p><button class="btn" data-act="premium-info">गुलाल प्रीमियम पाहा</button></section>`;
   const rest = `
     <section class="pp-block"><h3>${ic('repeat', 'il')} जवळजवळ प्रत्येक पेपरमध्ये येणारे घटक</h3>
       ${tr.ents.map((e) => `<div class="pp-srow"><span class="pp-sl">${esc(e.t)}</span><span class="pp-sb"><i style="width:${e.pct}%;background:${PAT_COL[e.c] || '#999'}"></i></span><span class="pp-sp2"><b>${mr(e.p)}/${mr(e.n)}</b><small>पेपर</small></span></div>`).join('')}
@@ -1775,6 +1807,10 @@ const PREMIUM_LOCK = true;
 const PRO = () => `<em class="pro-tag">${ic('crown', 'il')}PRO</em>`;
 // इंग्रजी अंक → मराठी अंक (शीर्षकांतील 2026 इ.)
 const mrT = (t) => String(t).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[d]);
+// मजकुरातील आकडे मराठीत — पण इंग्रजी शब्दांना चिकटलेले (F1, Q3) तसेच ठेवतो
+// HTML मधील फक्त मजकुरातील आकडे (attributes/स्टाइल न बदलता)
+const mrHtml = (h) => String(h).replace(/>([^<]+)</g, (m, t) => `>${mrD(t)}<`);
+const mrD = (t) => String(t).replace(/(?<![A-Za-z])[0-9]+(?![A-Za-z])/g, (n) => mrT(n));
 const proTag = () => (PREMIUM_LOCK ? PRO() : '');
 const permPremium = () => { try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } };
 function premiumOk() {
@@ -1809,12 +1845,12 @@ function caView() {
   <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>चालू घडामोडी</h1></header>
   <main class="wrap ca">
     <div class="seg ca-months">${caData.months.map((x) => `<button class="${x.id === m.id ? 'on' : ''}" data-act="ca-month" data-v="${x.id}">${esc(x.name.replace(' 2026', ''))}</button>`).join('')}</div>
-    <button class="ca-test" data-act="ca-test"><span>${ic('pen')}</span><span class="grow"><b>${esc(m.name)} — चाचणी</b><small>${mr(nq)} प्रश्न • परीक्षा मोड किंवा स्पष्टीकरण मोड</small></span><span class="arrow">›</span></button>
+    <button class="ca-test" data-act="ca-test"><span>${ic('pen')}</span><span class="grow"><b>${mrD(esc(m.name))} — चाचणी</b><small>${mr(nq)} प्रश्न • परीक्षा मोड किंवा स्पष्टीकरण मोड</small></span><span class="arrow">›</span></button>
     <div class="ty-chips ca-cats"><button class="${caCat === 'all' ? 'on' : ''}" data-act="ca-cat" data-v="all">सर्व <small>(${mr(m.items.length)})</small></button>${cats.map((c) => `<button class="${caCat === c ? 'on' : ''}" data-act="ca-cat" data-v="${esc(c)}">${esc(c)} <small>(${mr(m.items.filter((x) => x.cat === c).length)})</small></button>`).join('')}</div>
     ${items.map((x) => `<article class="ca-item">
       <div class="ca-meta"><span class="ca-tag">${esc(x.cat)}</span><span>${isoMr(x.date)}</span></div>
-      <h3>${esc(x.title)}</h3>
-      <p>${esc(x.note)}</p>
+      <h3>${mrD(esc(x.title))}</h3>
+      <p>${mrD(esc(x.note))}</p>
       <a class="ca-src" href="${esc(x.src)}" target="_blank" rel="noopener">स्रोत ↗</a>
     </article>`).join('')}
     <p class="muted small n-disc">${esc(caData.note)} अद्ययावत: ${isoMr(caData.updated)}. दर महिन्याला नवीन महिना जोडला जाईल.</p>
@@ -2012,7 +2048,7 @@ function mockCard() {
   const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const ms = mockStats()[key];
   return `<button class="wm-card" data-act="wm-start">
     ${isLD() ? i3d('watch') : `<span class="wm-ic">${ic('pen')}<i>${mr(wk.w)}</i></span>`}
-    <span class="grow"><b>साप्ताहिक LIVE टेस्ट <em class="wm-new">आठवडा ${mr(wk.w)}</em></b>
+    <span class="grow"><b>साप्ताहिक LIVE टेस्ट <em class="wm-new">${weekRangeMr()}</em></b>
     <small>${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मिनिटे${tpl.neg ? ` • चुकीला ${mr(tpl.neg)} वजा` : ''} • दर सोमवारी नवीन</small>
     ${ms ? `<small class="wm-done">✓ सोडवली • सर्वोत्तम निव्वळ गुण ${mr(ms.best)}/${mr(ms.total)}</small>` : '<small class="wm-done no">या आठवड्याची LIVE टेस्ट अजून दिली नाही</small>'}</span><span class="arrow">›</span></button>`;
 }
@@ -2034,7 +2070,7 @@ async function startWeeklyMock() {
   subs.forEach((k, i) => { let n = quota[i]; const list = bySub[k]; while (n > 0 && list.length) { const r = list.pop(); const sig = normQ(r.x.q).slice(0, 60); if (used.has(sig)) continue; used.add(sig); slots.push(r); n--; } });
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
   const rows = slots;
-  startPool({ mode: 'wmock', week: key, title: `LIVE टेस्ट • आठवडा ${mr(wk.w)}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक LIVE टेस्ट', learn: false });
+  startPool({ mode: 'wmock', week: key, title: `LIVE टेस्ट • ${weekRangeMr()}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक LIVE टेस्ट', learn: false });
 }
 
 // ---------- परीक्षा व सूचना ----------
@@ -2107,7 +2143,7 @@ function premiumBlock() {
   rows.push(['tr-open', 'g3', 'brain', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
   rows.push(['ar-open', 'g4', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
   return `<section class="pz-box">
-    <div class="pz-h"><span class="pz-cr">${ic('crown')}</span><span class="grow"><b>सराव प्रीमियम</b><small>${refDaysLeft() && !permPremium() ? `आमंत्रणातून सक्रिय • ${mr(refDaysLeft())} दिवस बाकी` : 'टॉपर्ससाठी खास विभाग'}</small></span>${PRO()}</div>
+    <div class="pz-h"><span class="pz-cr">${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम</b><small>${refDaysLeft() && !permPremium() ? `आमंत्रणातून सक्रिय • ${mr(refDaysLeft())} दिवस बाकी` : 'टॉपर्ससाठी खास विभाग'}</small></span>${PRO()}</div>
     <div class="pz-list">${rows.map(([act, g, icn, t, sub, tag]) => `<button class="pz-row" data-act="${act}"><span class="pz-ic ${g}">${ic(icn)}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${tag ? `<em>${tag}</em>` : ''}<span class="pz-ar">›</span></button>`).join('')}</div>
   </section>`;
 }
@@ -2150,7 +2186,7 @@ function trView() {
     <h3 class="tr-sec">${cat.ic} ${esc(cat.t)} <small>${esc(cat.sub)} • ${mr(cat.items.length)} युक्त्या</small></h3>
     <div class="tr-legend"><span class="tr-k k-mem">${ic('brain', 'il')} स्मरण</span><span class="tr-k k-sc">${ic('zap', 'il')} शॉर्टकट</span><span class="tr-k k-pp">${ic('target', 'il')} पेपर</span><span class="tr-k k-trap">${ic('warn', 'il')} सापळा</span><span class="tr-k k-data">📊 विश्लेषणातून</span></div>
     ${cat.items.map(item).join('')}
-    ${locked ? `<section class="pp-lock"><b>${ic('lock', 'il')} सर्व ${mr(TRICK_COUNT)} युक्त्या प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विभागातील पहिल्या ${mr(FREE)} युक्त्या मोफत. उरलेल्या सर्व युक्त्या, शॉर्टकट व पेपरचे सापळे प्रीमियममध्ये.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>` : ''}
+    ${locked ? `<section class="pp-lock"><b>${ic('lock', 'il')} सर्व ${mr(TRICK_COUNT)} युक्त्या प्रीमियम सदस्यांसाठी</b><p>प्रत्येक विभागातील पहिल्या ${mr(FREE)} युक्त्या मोफत. उरलेल्या सर्व युक्त्या, शॉर्टकट व पेपरचे सापळे प्रीमियममध्ये.</p><button class="btn" data-act="premium-info">गुलाल प्रीमियम पाहा</button></section>` : ''}
     <p class="pp-note tr-foot">"विश्लेषणातून" युक्त्या मागील पेपरच्या आकडेवारीवर आधारित आहेत — त्या फक्त शंका असताना वापरा; खात्रीचे ज्ञान नेहमी पहिले.</p>
   </main>`;
 }
@@ -2161,7 +2197,7 @@ function render(keepAnim = false) {
   if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
-    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: patView, tricks: trView, 'pyq-topic': pyqTopicView, 'pyq-search': pyqSearchView,
+    saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: () => mrHtml(patView()), tricks: () => mrHtml(trView()), 'pyq-topic': pyqTopicView, 'pyq-search': pyqSearchView,
     'ar-hub': arcade.hubView, 'ar-tf': arcade.tfView, 'ar-pairs': arcade.pairsView, 'ar-posts': arcade.postsView, 'ar-pairs-pick': arcade.pairsPickView,
     'mg-hub': mapgame.hubView, 'mg-play': mapgame.playView, 'mg-study': mapgame.studyView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
@@ -2203,7 +2239,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'start': return startQuiz(el.dataset.mode, el.dataset.sid, el.dataset.lvl);
-    case 'set-theme': setTheme(isLD() ? 'sarav' : 'gulal'); render(); toast(isLD() ? 'नवीन गुलाल रचना सुरू' : 'जुनी सराव रचना सुरू'); return;
+    case 'set-theme': setTheme(isLD() ? 'sarav' : 'gulal'); render(); toast(isLD() ? 'नवीन रंगपंचमी रचना सुरू' : 'जुनी रचना सुरू'); return;
     case 'path': pathSid = el.dataset.sid; quiz = view === 'result' ? null : quiz; go('path'); return scrollToCurrent();
     case 'ans': return answer(Number(el.dataset.k));
     case 'next': return next();
@@ -2237,7 +2273,7 @@ document.addEventListener('click', async (e) => {
     case 'pat-open': if (isMpscGat(exam().id)) patTrack = `${exam().id}-pre`; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'me-tab': meTab = el.dataset.v; render(); window.scrollTo(0, 0); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
-    case 'premium-info': toast('सराव प्रीमियम लवकरच सुरू होत आहे'); return;
+    case 'premium-info': toast('गुलाल प्रीमियम लवकरच सुरू होत आहे'); return;
     case 'ver-tap': {
       const now = Date.now(); verTaps = now - verLast < 1500 ? verTaps + 1 : 1; verLast = now;
       if (verTaps < 7) return;

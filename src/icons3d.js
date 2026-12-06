@@ -57,6 +57,17 @@ const ICONS = {
     <rect x="16" y="26" width="7" height="6" rx="1.6" fill="#FF8A00"/><rect x="26" y="26" width="7" height="6" rx="1.6" fill="#BFD3F5"/><rect x="36" y="26" width="7" height="6" rx="1.6" fill="#BFD3F5"/>
     <rect x="16" y="36" width="7" height="6" rx="1.6" fill="#BFD3F5"/><rect x="26" y="36" width="7" height="6" rx="1.6" fill="#FF8A00"/>
     <path d="M36 42 l7 7 14 -17" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 42 l7 7 14 -17" stroke="#2FC06A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+
+  // जतन केलेले: तारा
+  star: `<defs>${G('s3a', '#FFE082', '#FFA000')}</defs>${SH}
+    <path d="M32 6 l7.6 15.4 17 2.5 -12.3 12 2.9 16.9 -15.2 -8 -15.2 8 2.9 -16.9 -12.3 -12 17 -2.5z" fill="url(#s3a)" stroke="#F59E0B" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M24 22 l5 -9" stroke="#fff" stroke-opacity=".75" stroke-width="3.2" stroke-linecap="round"/>`,
+
+  // चुकलेले पुन्हा: गोल बाण
+  redo: `<defs>${G('d3a', '#FF8FB1', '#E0306F')}</defs>${SH}
+    <circle cx="32" cy="32" r="22" fill="url(#d3a)"/>
+    <path d="M42 26 A12 12 0 1 0 43 37" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 22 L45 25 L42 33 Z" fill="#fff"/>
+    <path d="M17 25 A16 16 0 0 1 24 16" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>`,
 };
 
 export const i3d = (name, cls = '') => `<span class="i3d ${cls}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg></span>`;

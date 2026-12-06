@@ -135,7 +135,7 @@ export function createMapGame(ctx) {
       <button class="mg-study" data-act="mg-study"><span>📖</span><span class="grow"><b>अभ्यास नकाशा</b><small>कोणताही जिल्हा, नदी किंवा ठिकाण टॅप करा — नाव, शेजारी व माहिती पाहा</small></span><span class="mg-go">›</span></button>
       <h3 class="tr-sec">खेळ निवडा <small>प्रत्येक खेळ — ${mr(ROUND)} प्रश्न</small></h3>
       ${MG_MODES.map(card).join('')}
-      ${anyLocked ? `<section class="pp-lock"><b>🔒 सर्व ${mr(MG_MODES.length)} नकाशा खेळ प्रीमियममध्ये</b><p>"भारत — राज्य शोधा" खेळ व अभ्यास नकाशा मोफत. उरलेले खेळ प्रीमियम सदस्यांसाठी.</p><button class="btn" data-act="premium-info">सराव प्रीमियम पाहा</button></section>` : ''}
+      ${anyLocked ? `<section class="pp-lock"><b>🔒 सर्व ${mr(MG_MODES.length)} नकाशा खेळ प्रीमियममध्ये</b><p>"भारत — राज्य शोधा" खेळ व अभ्यास नकाशा मोफत. उरलेले खेळ प्रीमियम सदस्यांसाठी.</p><button class="btn" data-act="premium-info">गुलाल प्रीमियम पाहा</button></section>` : ''}
       <p class="pp-note">नकाशा: भारताची अधिकृत सीमा दाखवणारा भारतीय मुक्त स्रोत (राज्य/जिल्हा सीमा); मोठ्या नद्या — Natural Earth. नकाशा अभ्यासासाठी आहे; सीमा व प्रवाह साधारण (सरलीकृत) आहेत.</p>
     </main>`;
   }

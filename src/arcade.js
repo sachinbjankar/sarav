@@ -115,7 +115,7 @@ export function createArcade(ctx) {
       </section>
       <p class="ar-why">📊 मागील ८७ प्रश्नपत्रिकांच्या विश्लेषणावरून — ज्या घटकांवर सर्वाधिक प्रश्न येतात, तेच खेळांत.</p>
       <div class="ar-grid">${AR_GAMES.map(tile).join('')}</div>
-      ${AR_GAMES.some(locked) ? `<section class="ar-lock"><b>🔒 सर्व खेळ प्रीमियममध्ये</b><p>"खरे की खोटे" व नकाशा अभ्यास मोफत. जोड्या, पद ओळखा व सर्व नकाशा खेळ प्रीमियम सदस्यांसाठी.</p><button class="ar-btn gold" data-act="premium-info">★ सराव प्रीमियम</button></section>` : ''}
+      ${AR_GAMES.some(locked) ? `<section class="ar-lock"><b>🔒 सर्व खेळ प्रीमियममध्ये</b><p>"खरे की खोटे" व नकाशा अभ्यास मोफत. जोड्या, पद ओळखा व सर्व नकाशा खेळ प्रीमियम सदस्यांसाठी.</p><button class="ar-btn gold" data-act="premium-info">★ गुलाल प्रीमियम</button></section>` : ''}
       <section class="ar-coll"><b>🏛️ पदांचा संग्रह</b><small>${mr(p.posts.length)}/${mr(POSTS.length)} पदे गोळा केली</small>
         <div class="ar-coll-row">${POSTS.map((x) => `<span class="${p.posts.includes(x.id) ? 'on' : ''}" title="${esc(x.n)}">${p.posts.includes(x.id) ? x.ic : '?'}</span>`).join('')}</div></section>
     </main></div>`;

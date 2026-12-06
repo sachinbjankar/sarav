@@ -6,6 +6,7 @@ import { tagHas } from './questions.js';
 // नवीन परीक्षा जोडणे: content/nikal_build.py
 
 const D = '०१२३४५६७८९';
+const mrD = (t) => String(t).replace(/(?<![A-Za-z])[0-9]+(?![A-Za-z])/g, (n) => n.replace(/\d/g, (d) => '०१२३४५६७८९'[d]));
 const mr = (n) => String(n).replace(/\d/g, (d) => D[d]);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OPT = ['१', '२', '३', '४'];
@@ -108,7 +109,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
         <button class="btn primary" data-act="nk-open" data-id="${x.id}">${d?.submitted ? '🏆 माझा निकाल पाहा' : d ? '✏️ उत्तरे भरणे सुरू ठेवा' : '📝 उत्तरे भरा व रँक पाहा'}</button>`;
     }
     const badge = { open: '<span class="nb hot">LIVE</span>', today: '<span class="nb warn">आज</span>', upcoming: '<span class="nb ok">आगामी</span>', waiting: '<span class="nb warn">लवकरच</span>', soon: '<span class="nb warn">लवकरच</span>', tba: '<span class="nb">तारीख अनिश्चित</span>' }[st.k];
-    return `<section class="nk-exam ${st.k}"><div class="nk-exam-top">${badge}</div><b class="nk-title">${esc(x.title)}</b>${body}</section>`;
+    return `<section class="nk-exam ${st.k}"><div class="nk-exam-top">${badge}</div><b class="nk-title">${mrD(esc(x.title))}</b>${body}</section>`;
   }
 
   function listView() {
@@ -124,15 +125,15 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
         <ol><li>परीक्षेनंतर २ दिवसांत येथे प्रश्नपत्रिका उपलब्ध होईल</li><li>तुम्ही परीक्षेत दिलेली उत्तरे भरा (५ मिनिटे)</li><li>तुमचे गुण व सर्व विद्यार्थ्यांमधील रँक लगेच पाहा</li></ol>
       </section>
       ${list.map(examCard).join('') || '<p class="muted">आगामी परीक्षा लवकरच येथे दिसतील.</p>'}
-      ${sample ? `<button class="nk-sample" data-act="nk-open" data-id="${sample.id}">👀 हे कसे काम करते? नमुना पाहा (${esc(sample.short.replace('नमुना: ', ''))})</button>` : ''}
-      <p class="muted small n-disc">हा फक्त अंदाज आहे. रँक ‘सराव’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल. परीक्षांच्या तारखा आयोगाच्या सूचनांनुसार.</p>
+      ${sample ? `<button class="nk-sample" data-act="nk-open" data-id="${sample.id}">👀 हे कसे काम करते? नमुना पाहा (${mrD(esc(sample.short.replace('नमुना: ', '')))})</button>` : ''}
+      <p class="muted small n-disc">हा फक्त अंदाज आहे. रँक ‘गुलाल’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल. परीक्षांच्या तारखा आयोगाच्या सूचनांनुसार.</p>
     </main>${tabbar()}`;
   }
 
   async function tell(id) {
     const x = index.find((y) => y.id === id); if (!x) return;
     const st = stateOf(x);
-    const text = `📢 ${x.title}\n📅 परीक्षा: ${dateMr(st.examAt)}\n\nपरीक्षेनंतर ‘सराव’ अ‍ॅपवर ‘निकालापूर्वी निकाल’ मध्ये तुमची उत्तरे भरा आणि निकालाआधीच तुमचे गुण व रँक जाणून घ्या 🏆\nhttps://play.google.com/store/apps/details?id=in.sachivapps.sarav`;
+    const text = `📢 ${x.title}\n📅 परीक्षा: ${dateMr(st.examAt)}\n\nपरीक्षेनंतर ‘गुलाल’ अ‍ॅपवर ‘निकालापूर्वी निकाल’ मध्ये तुमची उत्तरे भरा आणि निकालाआधीच तुमचे गुण व रँक जाणून घ्या 🏆\nhttps://play.google.com/store/apps/details?id=in.sachivapps.sarav`;
     try {
       if (globalThis.Capacitor?.isNativePlatform?.()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); }
       else if (navigator.share) await navigator.share({ text });
@@ -223,7 +224,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>उत्तरे भरा</h1></header>
     <main class="wrap nk-wrap">
       <section class="nk-head">
-        <b>${esc(meta.title)}</b>
+        <b>${mrD(esc(meta.title))}</b>
         <div class="nk-series">प्रश्नपत्रिका संच:
           ${['A', 'B', 'C', 'D'].map((s) => `<button class="nk-chip ${s === series ? 'on' : ''} ${data.series[s] ? '' : 'disabled'}" data-act="nk-series" data-s="${s}">${s}</button>`).join('')}
         </div>
@@ -332,7 +333,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const tips = [];
     if (r.wrong) tips.push(`<li><b>ऋण गुणांमुळे ${fmt(r.minus)} गुण गेले.</b> चुकलेले ${mr(r.wrong)} प्रश्न सोडले असते, तर तुमचे गुण ${fmt(r.gross)} झाले असते — खात्री नसल्यास अंदाजाने उत्तर देऊ नका.</li>`);
     tips.push(`<li><b>अचूकता ${mr(acc)}%</b> — सोडवलेल्या ${mr(attempted)} पैकी ${mr(r.right)} बरोबर. ${acc >= 70 ? 'हीच अचूकता ठेवा.' : acc >= 50 ? '७०% अचूकतेचे ध्येय ठेवा.' : 'अंदाजाने उत्तरे देणे कमी करा.'}</li>`);
-    if (r.blank) tips.push(`<li><b>${mr(r.blank)} प्रश्न सोडले.</b> हे विषय ‘सराव’ मधील मागील पेपरमधून पक्के करा.</li>`);
+    if (r.blank) tips.push(`<li><b>${mr(r.blank)} प्रश्न सोडले.</b> हे विषय ‘गुलाल’ मधील मागील पेपरमधून पक्के करा.</li>`);
     // प्रश्नांचा नकाशा
     const fl = filter;
     const tile = (x) => `<i class="t-${x.r}${fl !== 'all' && x.r !== fl ? ' dim' : ''}" title="प्र. ${x.n}">${mr(x.n)}</i>`;
@@ -343,7 +344,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     <header class="nr-head">
       <div class="nr-head-row"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
       <p class="nr-head-kick">निकालापूर्वी निकाल</p>
-      <h2>${esc(meta.title)}</h2>
+      <h2>${mrD(esc(meta.title))}</h2>
       <p class="nr-who">${info.name ? esc(info.name) + ' • ' : ''}${info.seat ? 'बैठक क्र. ' + esc(info.seat) + ' • ' : ''}संच ${esc(cur.series)}</p>
       <div class="nr-score">
         <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="${R}" class="trk"/><circle cx="66" cy="66" r="${R}" class="val" stroke-dasharray="${dash} ${C}"/></svg>
@@ -390,13 +391,13 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
         <button class="btn ghost" data-act="nk-edit">✏️ उत्तरे बदला</button>
         <button class="btn primary" data-act="nk-share">📤 मित्रांना पाठवा</button>
       </div>
-      <p class="muted small n-disc">दिनांक: ${mr(today.getDate())}/${mr(today.getMonth() + 1)}/${mr(today.getFullYear())} • हा निकाल अंदाजित आहे — तुम्ही भरलेल्या उत्तरांवर आधारित. रँक ‘सराव’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल.</p>
+      <p class="muted small n-disc">दिनांक: ${mr(today.getDate())}/${mr(today.getMonth() + 1)}/${mr(today.getFullYear())} • हा निकाल अंदाजित आहे — तुम्ही भरलेल्या उत्तरांवर आधारित. रँक ‘गुलाल’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल.</p>
     </main>${tabbar()}`;
   }
 
   async function share() {
     const r = result;
-    const text = `मी ‘सराव’ अ‍ॅपवर ${cur.meta.short} चा निकालापूर्वी निकाल पाहिला 🏆\nमाझे अंदाजित गुण: ${fmt(r.score)}/${mr(r.max)}\nतुम्हीही तुमचे गुण व रँक आत्ताच तपासा 👇\nhttps://play.google.com/store/apps/details?id=in.sachivapps.sarav`;
+    const text = `मी ‘गुलाल’ अ‍ॅपवर ${cur.meta.short} चा निकालापूर्वी निकाल पाहिला 🏆\nमाझे अंदाजित गुण: ${fmt(r.score)}/${mr(r.max)}\nतुम्हीही तुमचे गुण व रँक आत्ताच तपासा 👇\nhttps://play.google.com/store/apps/details?id=in.sachivapps.sarav`;
     try {
       if (globalThis.Capacitor?.isNativePlatform?.()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); }
       else if (navigator.share) await navigator.share({ text });
