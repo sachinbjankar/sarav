@@ -1,0 +1,62 @@
+// गुलाल ‘रंगपंचमी’ रचनेसाठी मऊ 3D शैलीतील वैशिष्ट्य-चिन्हे (SVG).
+// प्रत्येक चिन्ह: खाली मऊ सावली, रंगीत ग्रेडियंट अंग, वर पांढरा चकाकी पट्टा.
+// वापर: i3d('target') → <span class="i3d">…svg…</span>
+
+const G = (id, a, b, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const SH = '<ellipse cx="32" cy="58" rx="20" ry="3.6" fill="#1E1B2E" opacity=".13"/>';
+
+const ICONS = {
+  // रोजची प्रश्नमंजुषा: नेम व बाण
+  target: `<defs>${G('t3a', '#FF7AA8', '#E0115F')}${G('t3b', '#FFFFFF', '#F3E8EE')}${G('t3c', '#FFD54F', '#FF9800', 1, 1)}</defs>${SH}
+    <circle cx="30" cy="33" r="22" fill="url(#t3a)"/><circle cx="30" cy="33" r="16" fill="url(#t3b)"/><circle cx="30" cy="33" r="10.5" fill="url(#t3a)"/><circle cx="30" cy="33" r="5" fill="#fff"/>
+    <path d="M14 22 A18 18 0 0 1 26 15" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M31 32 L52 11" stroke="#5B3A1E" stroke-width="3" stroke-linecap="round"/><path d="M50 9 l7 -2 -2 7 -5 1 z" fill="url(#t3c)"/><path d="M47 11 l6 -6 M49 13 l6 -6" stroke="#FFB300" stroke-width="2.4" stroke-linecap="round"/>`,
+
+  // LIVE टेस्ट: स्टॉपवॉच
+  watch: `<defs>${G('w3a', '#8E7BFF', '#5B2FD6')}${G('w3b', '#FFFFFF', '#EDE9FB')}</defs>${SH}
+    <rect x="27" y="4" width="10" height="7" rx="2.5" fill="#FFB300"/><rect x="44" y="11" width="7" height="5" rx="2" transform="rotate(40 47 13)" fill="#FFB300"/>
+    <circle cx="32" cy="34" r="21" fill="url(#w3a)"/><circle cx="32" cy="34" r="15.5" fill="url(#w3b)"/>
+    <path d="M32 34 V23" stroke="#1E1B2E" stroke-width="3" stroke-linecap="round"/><path d="M32 34 L40 39" stroke="#FF4F8B" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="34" r="2.6" fill="#1E1B2E"/>
+    <path d="M17 26 A16 16 0 0 1 24 18" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="50" cy="48" r="7" fill="#FF3B5C" stroke="#fff" stroke-width="2.5"/><circle cx="50" cy="48" r="2.4" fill="#fff"/>`,
+
+  // मागील पेपर: कागदांचा गठ्ठा व पेन्सिल
+  paper: `<defs>${G('p3a', '#FFFFFF', '#F1ECE3')}${G('p3b', '#FFC857', '#FF8A00', 1, 0)}</defs>${SH}
+    <rect x="15" y="10" width="30" height="40" rx="5" transform="rotate(-9 30 30)" fill="#FFE0B2"/>
+    <rect x="19" y="8" width="30" height="42" rx="5" fill="url(#p3a)" stroke="#EADFCF" stroke-width="1.2"/>
+    <path d="M24 18 H42 M24 24 H44 M24 30 H40 M24 36 H43" stroke="#C9BCA8" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="24" y="40" width="9" height="5" rx="2" fill="#FF4F8B"/>
+    <g transform="rotate(38 46 40)"><rect x="40" y="22" width="9" height="30" rx="3" fill="url(#p3b)"/><path d="M40 52 L44.5 60 L49 52 Z" fill="#F5D0A9"/><path d="M43 57 L44.5 60 L46 57 Z" fill="#3A2A1A"/><rect x="40" y="20" width="9" height="5" rx="2" fill="#FF7AA8"/></g>`,
+
+  // विषयवार सराव: पुस्तकांचा ढीग
+  books: `<defs>${G('b3a', '#9D7BFF', '#6A3DE8', 1, 0)}${G('b3b', '#FFCA4F', '#FF9A00', 1, 0)}${G('b3c', '#3DD68C', '#14A060', 1, 0)}</defs>${SH}
+    <rect x="12" y="42" width="40" height="11" rx="3.5" fill="url(#b3c)"/><rect x="14" y="44.5" width="34" height="2.2" rx="1" fill="#fff" opacity=".7"/>
+    <rect x="16" y="30" width="36" height="11" rx="3.5" fill="url(#b3b)"/><rect x="18" y="32.5" width="30" height="2.2" rx="1" fill="#fff" opacity=".7"/>
+    <rect x="10" y="18" width="38" height="11" rx="3.5" fill="url(#b3a)" transform="rotate(-6 29 23)"/><rect x="12" y="20.5" width="30" height="2.2" rx="1" fill="#fff" opacity=".7" transform="rotate(-6 29 23)"/>
+    <path d="M40 8 l2 5 5 .6 -3.8 3.4 1.2 5 -4.4 -2.6 -4.4 2.6 1.2 -5 -3.8 -3.4 5 -.6z" fill="#FF4F8B"/>`,
+
+  // तयारी व अभ्यासक्रम: क्लिपबोर्ड व खुणा
+  clip: `<defs>${G('c3a', '#5FD3A0', '#18A35C')}${G('c3b', '#FFFFFF', '#EEF7F1')}</defs>${SH}
+    <rect x="13" y="9" width="38" height="46" rx="7" fill="url(#c3a)"/><rect x="18" y="15" width="28" height="36" rx="4" fill="url(#c3b)"/>
+    <rect x="24" y="5" width="16" height="9" rx="3.5" fill="#1E1B2E"/><circle cx="32" cy="9" r="2" fill="#FFB300"/>
+    <path d="M22 24 l3 3 5 -6" stroke="#18A35C" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 24 H42" stroke="#C7DCCF" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M22 35 l3 3 5 -6" stroke="#18A35C" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 35 H42" stroke="#C7DCCF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="25.5" cy="45" r="3" fill="none" stroke="#FF4F8B" stroke-width="2.4"/><path d="M33 45 H42" stroke="#C7DCCF" stroke-width="2.6" stroke-linecap="round"/>`,
+
+  // निकालापूर्वी निकाल: चषक
+  trophy: `<defs>${G('r3a', '#FFE082', '#FFA000')}${G('r3b', '#FFCA28', '#E08600')}</defs>${SH}
+    <path d="M18 14 H10 a3 3 0 0 0 -3 3 c0 9 6 15 13 15" stroke="#FFB300" stroke-width="4" fill="none"/><path d="M46 14 H54 a3 3 0 0 1 3 3 c0 9 -6 15 -13 15" stroke="#FFB300" stroke-width="4" fill="none"/>
+    <path d="M17 9 H47 V24 a15 15 0 0 1 -30 0 Z" fill="url(#r3a)"/><path d="M22 12 V24 a10 10 0 0 0 4 8" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="28" y="38" width="8" height="8" fill="url(#r3b)"/><rect x="20" y="46" width="24" height="8" rx="3" fill="#7B2FF7"/><rect x="24" y="48.5" width="16" height="2.4" rx="1" fill="#fff" opacity=".6"/>
+    <path d="M32 15 l2.3 4.7 5.2 .8 -3.8 3.6 .9 5.1 -4.6 -2.4 -4.6 2.4 .9 -5.1 -3.8 -3.6 5.2 -.8z" fill="#fff"/>`,
+
+  // परीक्षा: कॅलेंडर व खूण
+  cal: `<defs>${G('k3a', '#6FA8FF', '#2F6BE0')}${G('k3b', '#FFFFFF', '#EEF3FC')}</defs>${SH}
+    <rect x="8" y="12" width="42" height="40" rx="8" fill="url(#k3a)"/><rect x="12" y="22" width="34" height="26" rx="4" fill="url(#k3b)"/>
+    <rect x="17" y="6" width="5" height="12" rx="2.5" fill="#C9D4E8" stroke="#fff" stroke-width="1.5"/><rect x="36" y="6" width="5" height="12" rx="2.5" fill="#C9D4E8" stroke="#fff" stroke-width="1.5"/>
+    <rect x="16" y="26" width="7" height="6" rx="1.6" fill="#FF8A00"/><rect x="26" y="26" width="7" height="6" rx="1.6" fill="#BFD3F5"/><rect x="36" y="26" width="7" height="6" rx="1.6" fill="#BFD3F5"/>
+    <rect x="16" y="36" width="7" height="6" rx="1.6" fill="#BFD3F5"/><rect x="26" y="36" width="7" height="6" rx="1.6" fill="#FF8A00"/>
+    <path d="M36 42 l7 7 14 -17" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 42 l7 7 14 -17" stroke="#2FC06A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+};
+
+export const i3d = (name, cls = '') => `<span class="i3d ${cls}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg></span>`;

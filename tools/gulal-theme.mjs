@@ -1,4 +1,4 @@
-// गुलाल थीम (विजय रचना) तयार करते: src/style.css मधील सर्व रंग नवीन रंगसंगतीत बदलून
+// गुलाल थीम (रंगपंचमी रचना) तयार करते: src/style.css मधील सर्व रंग नवीन रंगसंगतीत बदलून
 // फक्त body.ld खाली लागू होणारी src/gulal-colors.css फाइल बनवते. (body.ld = नवीन रचनेचा वर्ग; नाव जुने ठेवले.)
 // जुनी (सराव) रचना जशीच्या तशी राहते. style.css बदलल्यावर पुन्हा चालवा:
 //   node tools/gulal-theme.mjs
@@ -9,7 +9,7 @@ const SRC = new URL('../src/style.css', import.meta.url);
 const OUT = new URL('../src/gulal-colors.css', import.meta.url);
 
 // ---- रंग बदल ----
-// निळा/नेव्ही → गडद जांभळा (#1F1235 कुळ), नारिंगी → गुलाल गुलाबी (#E3176B), सोनेरी तसेच, हिरवा/लाल (बरोबर/चूक) तसेच.
+// निळा/नेव्ही → गडद शाई (#1E1B2E कुळ), नारिंगी → गुलाल गुलाबी (#D6266F), सोनेरी तसेच, हिरवा/लाल (बरोबर/चूक) तसेच.
 function hexToRgb(h) {
   h = h.slice(1);
   if (h.length === 3) h = [...h].map((c) => c + c).join('');
@@ -33,16 +33,16 @@ function hslToRgb([h, s, l]) {
 function mapRgb(rgb) {
   let [h, s, l] = rgbToHsl(rgb);
   if (s < 0.12) return rgb; // राखाडी/पांढरा
-  if (h >= 200 && h <= 255) { // निळा → गडद जांभळा
-    h = 268;
-    if (l < 0.4) { l *= 0.72; s = Math.min(s, 0.5); }
-    else if (l < 0.7) { l *= 0.88; s = Math.min(s, 0.5); }
-    else s *= 0.6;
+  if (h >= 200 && h <= 255) { // निळा → गडद शाई
+    h = 252;
+    if (l < 0.4) { l *= 0.62; s = Math.min(s, 0.28); }
+    else if (l < 0.7) { l *= 0.8; s = Math.min(s, 0.3); }
+    else s *= 0.45;
     return hslToRgb([h, s, l]);
   }
   if (h >= 14 && h < 35 && s > 0.35) { // नारिंगी
     if (l > 0.8) return hslToRgb([338, Math.min(s, 0.85), l]); // फिकट छटा → फिकट गुलाबी
-    return hslToRgb([336, Math.min(s, 0.82), Math.min(l * 0.9, 0.5)]); // गुलाल गुलाबी
+    return hslToRgb([336, Math.min(s, 0.72), Math.min(l * 0.88, 0.5)]); // गुलाल गुलाबी
   }
   return rgb;
 }

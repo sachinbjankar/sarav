@@ -1,141 +1,163 @@
 /* ================================================================
-   गुलाल ‘विजय’ रचना — फक्त body.ld वर लागू. बाकी पानांचे रंग gulal-colors.css मध्ये
+   गुलाल ‘रंगपंचमी’ रचना — फक्त body.ld वर लागू. बाकी पानांचे रंग gulal-colors.css मध्ये
    (tools/gulal-theme.mjs ने तयार होतात).
-   रंगसंगती: गडद जांभळा #1F1235 • गुलाल गुलाबी #E3176B • केशरी #FF7A00 • जांभळा #B5179E
-             • पांढरी पार्श्वभूमी #FFFFFF / फिकट #FBF8FD
+   प्रत्येक विभागाला स्वतःचा गुलाल रंग: गुलाबी #FF4F8B • पिवळा #FFB300 • जांभळा #7B2FF7
+   • हिरवा #18B26B • केशरी #FF8A00 • गडद शाई #1E1B2E • पार्श्वभूमी #FBFAF7
+   वैशिष्ट्य-चिन्हे icons3d.js मध्ये (मऊ 3D शैली).
    ================================================================ */
 body.ld {
-  --bg: #FFFFFF; --line: #F0E8F5; --soft: #FBF8FD;
-  --gl-ink: #1F1235; --gl-pink: #E3176B; --gl-orange: #FF7A00; --gl-purple: #B5179E; --gl-violet: #7B2FF7;
-  --gl-grad: linear-gradient(135deg, #FF7A00 0%, #F2385A 50%, #B5179E 100%);
-  --ld-red: #E3176B; --ld-gold: #FFB347; --ld-navy: #1F1235;
+  --bg: #FBFAF7; --line: #EEEAF2; --soft: #F4F1F7;
+  --gc-ink: #1E1B2E; --gc-pink: #FF4F8B; --gc-pink-d: #D6266F; --gc-amber: #FFB300; --gc-violet: #7B2FF7; --gc-green: #18B26B; --gc-orange: #FF8A00;
+  --ld-red: #D6266F; --ld-gold: #FFB300; --ld-navy: #1E1B2E;
 }
+html:has(body.ld), body.ld { background: var(--bg); }
 
 /* लोगो */
-body.ld .logo.ld-logo { background: #FFF1F6; padding: 0; overflow: hidden; box-shadow: 0 2px 6px rgba(227, 23, 107, .18); }
+body.ld .logo.ld-logo { background: #FFF1F6; padding: 0; overflow: hidden; box-shadow: 0 3px 10px rgba(214, 38, 111, .16); }
 body.ld .logo.ld-logo svg { width: 100%; height: 100%; display: block; }
+body.ld .gl-word { font-weight: 800; color: var(--gc-ink); }
 
-/* ---------- आतील पानांचे शीर्ष: पांढरे + खाली गुलाल पट्टी ---------- */
-body.ld .top { background: #fff; color: var(--gl-ink); box-shadow: none; position: relative; }
-body.ld .top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--gl-grad); }
-body.ld .top h1, body.ld .top b { color: var(--gl-ink); }
+/* मऊ 3D चिन्हे */
+body.ld .i3d { display: inline-grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 16px; background: #fff; box-shadow: 0 6px 14px rgba(30, 27, 46, .08); }
+body.ld .i3d svg { width: 40px; height: 40px; display: block; }
+body.ld .i3d.lg { width: 62px; height: 62px; border-radius: 20px; }
+body.ld .i3d.lg svg { width: 50px; height: 50px; }
+
+/* ---------- आतील पानांचे शीर्ष: पांढरे + खाली रंगीत पट्टी ---------- */
+body.ld .top { background: #fff; color: var(--gc-ink); box-shadow: none; position: relative; }
+body.ld .top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #FF4F8B 0 25%, #FFB300 25% 50%, #7B2FF7 50% 75%, #18B26B 75%); }
+body.ld .top h1, body.ld .top b { color: var(--gc-ink); }
 body.ld .top p { color: var(--muted); }
-body.ld .top .icon-btn { color: var(--gl-ink); background: var(--soft); box-shadow: none; border: 1px solid var(--line); }
-body.ld .top .exam-chip, body.ld .exam-chip { background: #FFF1F6; color: #B0145A; box-shadow: none; border: 1.5px solid #F6CFE0; }
-body.ld .top .streak { background: #FFF1F6; color: #B0145A; box-shadow: none; }
-body.ld .top.th { padding-bottom: 14px; border-radius: 0; }
-body.ld .top.tall { background: var(--gl-grad); color: #fff; }
+body.ld .top .icon-btn { color: var(--gc-ink); background: var(--soft); box-shadow: none; border: 1px solid var(--line); }
+body.ld .top .exam-chip, body.ld .exam-chip { background: #FFF1F6; color: var(--gc-pink-d); box-shadow: none; border: 1.5px solid #F8CFE0; }
+body.ld .top .streak { background: #FFF1D6; color: #B26A00; box-shadow: none; }
+body.ld .top.th, body.ld .top.slim { padding-bottom: 14px; border-radius: 0; }
+body.ld .top.tall { background: var(--gc-pink); color: #fff; }
 body.ld .top.tall::after { display: none; }
 body.ld .top.tall h1, body.ld .top.tall b { color: #fff; }
-body.ld .top.tall p { color: rgba(255, 255, 255, .9); }
-body.ld .streak .ic { color: var(--gl-orange); }
+body.ld .top.tall p { color: rgba(255, 255, 255, .92); }
+body.ld .streak .ic { color: var(--gc-orange); }
 
 /* ---------- मुख्य पान ---------- */
-body.ld .gl-top { display: flex; align-items: center; gap: 9px; padding: calc(12px + var(--safe-t)) 18px 6px; background: #fff; }
-body.ld .gl-top .logo { width: 38px; height: 38px; border-radius: 12px; }
-body.ld .gl-word { font-size: 25px; font-weight: 800; letter-spacing: -.2px; background: linear-gradient(90deg, #FF6A00, #E3176B); -webkit-background-clip: text; background-clip: text; color: transparent; }
-body.ld .gl-streak { display: flex; align-items: center; gap: 4px; border: 1.5px solid #F1D3E2; border-radius: 20px; padding: 4px 11px; font-size: 13px; font-weight: 700; color: #B0145A; }
-body.ld .gl-streak .ic { color: var(--gl-orange); }
-body.ld .gl-main { padding-top: 4px; }
-body.ld .gl-hello { font-size: 13.5px; color: var(--muted); margin: 2px 2px 10px; }
-body.ld .gl-hello b { color: var(--gl-ink); }
-body.ld .gl-hello em { font-style: normal; color: var(--gl-pink); font-weight: 700; }
+body.ld .gc-top { display: flex; align-items: center; gap: 9px; padding: calc(12px + var(--safe-t)) 16px 4px; }
+body.ld .gc-top .logo { width: 40px; height: 40px; border-radius: 13px; flex: none; }
+body.ld .gc-brand { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+body.ld .gc-brand .gl-word { font-size: 24px; }
+body.ld .gc-brand small { font-size: 12px; font-weight: 700; color: var(--gc-pink-d); white-space: nowrap; }
+body.ld .gc-streak { display: flex; align-items: center; gap: 3px; background: #FFF1D6; color: #B26A00; border-radius: 13px; padding: 5px 10px; font-weight: 800; font-size: 14px; flex: none; }
+body.ld .gc-streak .ic { color: var(--gc-orange); }
+body.ld .gc-av { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: #FFE3EC; color: var(--gc-pink-d); font-weight: 800; font-size: 16px; font-family: inherit; display: grid; place-items: center; }
+body.ld .gc-main { padding-top: 6px; }
 
-body.ld .gl-hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: 26px; color: #fff; background: var(--gl-grad); box-shadow: 0 14px 28px rgba(181, 23, 158, .22); }
-body.ld .gl-hero::before { content: ''; position: absolute; right: -34px; top: -34px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
-body.ld .gl-hero::after { content: ''; position: absolute; left: 38%; bottom: -46px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255, 255, 255, .08); }
-body.ld .gl-hero .grow { flex: 1; min-width: 0; position: relative; z-index: 1; }
-body.ld .gl-hero h2 { font-size: 20px; font-weight: 800; line-height: 1.2; color: #fff; }
-body.ld .gl-hero p { font-size: 13px; opacity: .95; margin-top: 4px; line-height: 1.35; }
-body.ld .gl-meter { position: relative; z-index: 1; width: 108px; height: 108px; flex: none; padding: 0; background: none; border: 0; color: #fff; }
-body.ld .gl-meter svg { width: 100%; height: 100%; display: block; }
-body.ld .gl-meter .gm-bg { fill: none; stroke: rgba(255, 255, 255, .25); stroke-width: 11; }
-body.ld .gl-meter .gm-fg { fill: none; stroke: #fff; stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset .8s ease; }
-body.ld .gl-meter > b { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; line-height: 1; }
-body.ld .gl-meter > b small { font-size: 11px; font-weight: 600; opacity: .92; margin-top: 3px; }
-body.ld .gl-go { margin-top: 10px; background: #fff; color: #C2185B; border: 0; border-radius: 12px; padding: 8px 14px; font-weight: 800; font-size: 14px; font-family: inherit; box-shadow: 0 3px 0 rgba(0, 0, 0, .12); }
-body.ld .gl-go:active { transform: translateY(2px); box-shadow: none; }
-body.ld .gl-hero.done { background: linear-gradient(135deg, #18A35C 0%, #0F8F7A 55%, #7B2FF7 120%); box-shadow: 0 14px 28px rgba(15, 143, 122, .22); }
-body.ld .gl-hero.done .gl-go { color: #0F7A5A; }
+/* परीक्षा निवड — फक्त वर एकदाच */
+body.ld .gc-exam { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 6px 10px; font-family: inherit; color: var(--gc-ink); font-weight: 700; font-size: 14px; max-width: 100%; }
+body.ld .gc-exam .ic { width: 18px; height: 18px; color: var(--gc-violet); }
+body.ld .gc-exam span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.ld .gc-exam em { font-style: normal; font-size: 12px; color: var(--gc-pink-d); font-weight: 800; white-space: nowrap; }
+body.ld .gc-hi { font-size: 25px; font-weight: 800; line-height: 1.22; color: var(--gc-ink); margin: 10px 0 0; }
+body.ld .gc-hi em { font-style: normal; color: var(--gc-pink-d); }
 
-body.ld .gl-ex { display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
-body.ld .gl-ex::-webkit-scrollbar { display: none; }
-body.ld .gl-ex button { flex: none; border: 0; border-radius: 14px; padding: 8px 13px; font: 600 13.5px inherit; font-family: inherit; background: #F7F2FA; color: #4A3A5C; }
-body.ld .gl-ex button.on { background: var(--gl-ink); color: #fff; }
+/* आठवड्याची रंगपट्टी */
+body.ld .gc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 14px 0 4px; }
+body.ld .gw-d { display: flex; flex-direction: column; align-items: center; gap: 1px; background: #fff; border-radius: 16px; padding: 7px 0 8px; box-shadow: 0 2px 8px rgba(30, 27, 46, .05); }
+body.ld .gw-d small { font-size: 11px; color: #8A84A0; font-weight: 600; }
+body.ld .gw-d b { font-size: 16px; font-weight: 800; color: var(--gc-ink); line-height: 1.2; }
+body.ld .gw-d i { width: 8px; height: 8px; border-radius: 50%; background: #E3DEE9; margin-top: 2px; }
+body.ld .gw-d.today { background: var(--gc-ink); box-shadow: 0 8px 18px rgba(30, 27, 46, .25); transform: translateY(-2px); }
+body.ld .gw-d.today small { color: #C9C3DA; }
+body.ld .gw-d.today b { color: #fff; }
 
-body.ld .gl-sec { display: flex; justify-content: space-between; align-items: baseline; color: var(--gl-ink); margin-top: 14px; }
-body.ld .gl-all { border: 0; background: none; font: 700 13px inherit; font-family: inherit; color: var(--gl-pink); padding: 0; }
-body.ld .gl-list { display: flex; flex-direction: column; gap: 9px; }
-body.ld .gl-li { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; border-radius: 18px; background: var(--soft); border: 1px solid var(--line); font-family: inherit; color: var(--gl-ink); }
-body.ld .gl-li:active { transform: scale(.985); }
-body.ld .gl-li .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-body.ld .gl-li b { font-size: 15.5px; font-weight: 800; line-height: 1.25; }
-body.ld .gl-li small { font-size: 12.5px; color: #7D6C8C; line-height: 1.3; }
-body.ld .gl-ic { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #fff; }
-body.ld .gl-ic .ic { width: 23px; height: 23px; }
-body.ld .gl-li.c1 .gl-ic { background: var(--gl-orange); }
-body.ld .gl-li.c2 .gl-ic { background: var(--gl-pink); }
-body.ld .gl-li.c3 .gl-ic { background: var(--gl-violet); }
-body.ld .gl-li.c4 .gl-ic { background: var(--gl-purple); }
-body.ld .gl-li.c5 .gl-ic { background: var(--gl-ink); }
-body.ld .gl-days { font-size: 17px; font-weight: 800; color: #FFB347; }
-body.ld .gl-tag { flex: none; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 3px 8px; }
-body.ld .gl-tag.t1 { background: #FFF0E0; color: #C24E00; }
-body.ld .gl-tag.t2 { background: #FDE6EF; color: #B0145A; }
-body.ld .gl-tag.t3 { background: #EFE6FF; color: #5B21B6; }
-body.ld .gl-tag.live { background: #E63946; color: #fff; animation: gl-pulse 1.6s infinite; }
-@keyframes gl-pulse { 0% { box-shadow: 0 0 0 0 rgba(230, 57, 70, .5); } 70% { box-shadow: 0 0 0 9px rgba(230, 57, 70, 0); } 100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0); } }
-body.ld .arrow { color: #B9A8C6; font-size: 22px; }
+/* साप्ताहिक LIVE टेस्ट */
+body.ld .gc-live { position: relative; overflow: hidden; width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; border-radius: 24px; padding: 14px; font-family: inherit; color: #fff; background: var(--gc-ink); box-shadow: 0 12px 26px rgba(30, 27, 46, .22); }
+body.ld .gc-live:active { transform: scale(.985); }
+body.ld .gc-live[disabled] { opacity: .7; }
+body.ld .gc-live .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; z-index: 1; }
+body.ld .gc-live b { font-size: 18px; font-weight: 800; line-height: 1.2; }
+body.ld .gc-live small { font-size: 12.5px; color: #CFC9E0; line-height: 1.35; }
+body.ld .gc-live .gc-live-end { color: var(--gc-amber); font-weight: 700; }
+body.ld .gc-live .i3d { position: relative; z-index: 1; }
+body.ld .gc-live-tag { align-self: flex-start; font-size: 11px; font-weight: 800; background: #FF3B5C; color: #fff; border-radius: 8px; padding: 2px 8px; margin-bottom: 3px; animation: gc-pulse 1.6s infinite; }
+@keyframes gc-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 59, 92, .55); } 70% { box-shadow: 0 0 0 9px rgba(255, 59, 92, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 59, 92, 0); } }
+body.ld .gc-live-go { position: relative; z-index: 1; flex: none; background: var(--gc-pink); color: #fff; font-weight: 800; font-size: 14px; border-radius: 13px; padding: 9px 12px; }
+body.ld .gl-p { position: absolute; border-radius: 50%; }
+body.ld .gc-live .p1 { right: -30px; top: -34px; width: 110px; height: 110px; background: #FF4F8B; opacity: .35; }
+body.ld .gc-live .p2 { right: 50px; bottom: -40px; width: 70px; height: 70px; background: #FFB300; opacity: .3; }
+body.ld .gc-live .p3 { left: 34%; top: -18px; width: 30px; height: 30px; background: #7B2FF7; opacity: .45; }
 
-/* नवीन व सूचना — स्वाइप कार्डे फिकट रंगात */
-body.ld .gl-slides .hh-slides { margin: 0 -16px; }
-body.ld .gl-slides .hh-slide { background: linear-gradient(135deg, #FFF4EA, #FDEAF3); border: 1px solid #F6DCE8; border-radius: 20px; color: var(--gl-ink); margin: 0 16px; flex-basis: calc(100% - 32px); scroll-margin-left: 16px; padding: 14px; }
-body.ld .gl-slides .hh-info b { color: var(--gl-ink); }
-body.ld .gl-slides .hh-info p { color: #6E5C7E; }
-body.ld .gl-slides .hh-info p em { color: var(--gl-pink); }
-body.ld .gl-slides .hs-tag { background: var(--gl-ink); color: #fff; }
-body.ld .gl-slides .hs-tag.hot { background: #E63946; }
-body.ld .gl-slides .hs-tag.new { background: var(--gl-pink); }
-body.ld .gl-slides .hs-tag.prem { background: var(--gl-purple); }
-body.ld .gl-slides .hs-btn { background: var(--gl-ink); color: #fff; box-shadow: none; }
-body.ld .gl-slides .hh-dots i { background: #E8DDF0; }
-body.ld .gl-slides .hh-dots i.on { background: var(--gl-pink); }
+/* रंगीत बेंटो */
+body.ld .gc-bento { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-auto-rows: auto; gap: 10px; margin-top: 12px; }
+body.ld .gb { min-height: 118px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; border: 0; border-radius: 24px; padding: 12px 13px; font-family: inherit; color: var(--gc-ink); }
+body.ld .gb:active { transform: scale(.98); }
+body.ld .gb .i3d { margin-bottom: auto; position: relative; }
+body.ld .gb b { font-size: 16px; font-weight: 800; line-height: 1.2; margin-top: 8px; position: relative; }
+body.ld .gb small { font-size: 12px; font-weight: 600; opacity: .8; line-height: 1.3; position: relative; }
+body.ld .gb.tall { grid-row: span 2; }
+body.ld .gb.tall b.big { font-size: 22px; }
+body.ld .gb.wide { grid-column: span 2; flex-direction: row; align-items: center; gap: 12px; min-height: 0; padding: 12px 14px; }
+body.ld .gb.wide .i3d { margin: 0; }
+body.ld .gb.wide .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+body.ld .gb.wide b { margin-top: 0; }
+body.ld .gb.pink { background: var(--gc-pink); color: #fff; }
+body.ld .gb.amber { background: #FFE9C2; color: #6B3B00; }
+body.ld .gb.violet { background: #E7DBFF; color: #3E1C8C; }
+body.ld .gb.ink { background: var(--gc-ink); color: #fff; }
+body.ld .gb.ink small { color: #CFC9E0; opacity: 1; }
+body.ld .gb.green { background: #D4F4E3; color: #0B5A36; }
+body.ld .gb.rose { background: #FFDCE7; color: #8A1645; }
+body.ld .gb-dot { position: absolute; border-radius: 50%; }
+body.ld .gb .d1 { right: -36px; top: -30px; width: 120px; height: 120px; background: #FFB300; opacity: .5; }
+body.ld .gb .d2 { left: -26px; bottom: -34px; width: 90px; height: 90px; background: #B5179E; opacity: .35; }
+body.ld .gb-go { margin-top: 10px; background: #fff; color: var(--gc-pink-d); font-weight: 800; font-size: 14px; border-radius: 12px; padding: 7px 13px; position: relative; }
+body.ld .gb-tag { flex: none; font-size: 11.5px; font-weight: 800; border-radius: 9px; padding: 4px 9px; background: rgba(255, 255, 255, .14); color: #fff; }
+body.ld .gb-tag.live { background: var(--gc-amber); color: var(--gc-ink); animation: gc-pulse 1.6s infinite; }
+body.ld .gc-sec { color: var(--gc-ink); margin-top: 16px; }
+body.ld .arrow { color: #B3ACC4; font-size: 22px; }
 
-/* ---------- निकाल: निवड यादीचे तिकीट ---------- */
-body.ld .result { background: transparent; box-shadow: none; padding-top: 4px; }
-body.ld .gl-ticket { border-radius: 24px; overflow: hidden; box-shadow: 0 14px 30px rgba(181, 23, 158, .2); margin-bottom: 14px; text-align: center; }
-body.ld .gl-ticket .tp { background: var(--gl-grad); color: #fff; padding: 18px 16px; }
-body.ld .gl-ticket .tp small { font-size: 12.5px; font-weight: 700; opacity: .92; letter-spacing: .4px; }
-body.ld .gl-ticket .tp small.sub { display: block; letter-spacing: 0; font-weight: 600; }
-body.ld .gl-ticket .tp h2 { font-size: 23px; font-weight: 800; line-height: 1.2; margin: 4px 0; color: #fff; }
-body.ld .gl-ticket.low .tp { background: linear-gradient(135deg, #7B2FF7, #B5179E); }
-body.ld .gl-ticket .bt { background: #FFF8FB; padding: 14px 10px; border-top: 2px dashed #F3B9D2; display: flex; justify-content: space-around; }
-body.ld .gl-ticket .bt b { display: block; font-size: 24px; font-weight: 800; color: var(--gl-ink); line-height: 1.1; }
-body.ld .gl-ticket .bt span { font-size: 12px; color: #7D6C8C; }
+/* नवीन व सूचना — स्वाइप कार्डे */
+body.ld .gl-slides .hh-slides { margin: 0 -16px; padding-top: 0; align-items: stretch; }
+body.ld .gl-slides .hh-slide.hh-info { position: relative; min-height: 0; justify-content: flex-start; }
+body.ld .gl-slides .hh-slide.hh-info .hs-btn { position: static; margin-top: 8px; }
+body.ld .gl-slides .hh-slide { background: #fff; border: 1px solid var(--line); border-radius: 22px; color: var(--gc-ink); margin: 0 16px; flex-basis: calc(100% - 32px); scroll-margin-left: 16px; padding: 14px; box-shadow: 0 4px 12px rgba(30, 27, 46, .05); }
+body.ld .gl-slides .hh-info b { color: var(--gc-ink); }
+body.ld .gl-slides .hh-info p { color: #6A6480; }
+body.ld .gl-slides .hh-info p em { color: var(--gc-pink-d); }
+body.ld .gl-slides .hs-tag { background: var(--gc-ink); color: #fff; }
+body.ld .gl-slides .hs-tag.hot { background: #FF3B5C; }
+body.ld .gl-slides .hs-tag.new { background: var(--gc-violet); }
+body.ld .gl-slides .hs-tag.prem { background: var(--gc-orange); }
+body.ld .gl-slides .hs-btn { background: var(--gc-ink); color: #fff; box-shadow: none; }
+body.ld .gl-slides .hh-dots i { background: #E3DEE9; }
+body.ld .gl-slides .hh-dots i.on { background: var(--gc-pink); }
 
-/* ---------- खालची टॅब पट्टी: पांढरी + गुलाबी गोळी ---------- */
-body.ld .tabbar { background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(31, 18, 53, .06); }
-body.ld .tab { color: #8A7A99; }
-body.ld .tab .tab-ic { color: #8A7A99; padding: 3px 14px; width: 51px; height: 29px; border-radius: 14px; box-sizing: border-box; margin-bottom: 2px; }
-body.ld .tab.on { color: var(--gl-pink); }
-body.ld .tab.on .tab-ic { color: #fff; background: linear-gradient(90deg, #FF7A00, #E3176B); }
+/* ---------- निकाल: रंग उधळला ---------- */
+body.ld .result { background: transparent; box-shadow: none; border: 0; padding: 4px 0 0; }
+body.ld .gc-res { position: relative; overflow: hidden; text-align: center; padding: 26px 8px 12px; margin-bottom: 6px; }
+body.ld .gc-res i { position: absolute; border-radius: 50%; }
+body.ld .gc-score { position: relative; font-size: 76px; font-weight: 800; line-height: 1; color: var(--gc-ink); }
+body.ld .gc-score small { font-size: 28px; color: #9A93A8; }
+body.ld .gc-res h2 { position: relative; font-size: 30px; font-weight: 800; margin: 8px 0 2px; color: var(--gc-ink); }
+body.ld .gc-res h2 em { font-style: normal; background: linear-gradient(90deg, #D6266F, #FF8A00, #7B2FF7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.ld .gc-res p { position: relative; color: #6A6480; font-size: 13.5px; }
+body.ld .mini-stats.in { background: #fff; }
+
+/* ---------- खालची टॅब पट्टी: तरंगती गडद ---------- */
+body.ld .tabbar { background: var(--gc-ink); border: 0; left: 12px; right: 12px; bottom: calc(var(--ad-h) + var(--safe-b) + 10px); border-radius: 24px; box-shadow: 0 10px 26px rgba(30, 27, 46, .3); max-width: 536px; }
+body.ld #app[data-view] { padding-bottom: calc(var(--tab-h) + var(--ad-h) + var(--safe-b) + 30px); }
+body.ld .tab { color: #9C95B3; }
+body.ld .tab .tab-ic { color: #9C95B3; padding: 3px 14px; width: 51px; height: 29px; border-radius: 14px; box-sizing: border-box; margin-bottom: 2px; }
+body.ld .tab.on { color: #FF8FB6; }
+body.ld .tab.on .tab-ic { color: #fff; background: var(--gc-pink); }
 body.ld .tab.on::before { display: none; }
-body.ld .tab-dot { background: var(--gl-orange); }
-
-@media (prefers-reduced-motion: reduce) {
-  body.ld .gl-tag.live { animation: none; }
-  body.ld .gl-meter .gm-fg { transition: none; }
-}
+body.ld .tab-dot { background: var(--gc-amber); }
 
 /* सुरुवातीचे पान */
-body.ld .splash { background: radial-gradient(circle at 50% 36%, #FFF1F6 0, #fff 62%); }
-body.ld .gl-splash { width: 112px; height: 112px; border-radius: 32px; overflow: hidden; box-shadow: 0 12px 28px rgba(227, 23, 107, .25); animation: gl-pop .6s ease-out; }
+body.ld .splash { background: radial-gradient(circle at 50% 36%, #FFF1F6 0, var(--bg) 62%); }
+body.ld .gl-splash { width: 112px; height: 112px; border-radius: 32px; overflow: hidden; box-shadow: 0 12px 28px rgba(214, 38, 111, .25); animation: gl-pop .6s ease-out; }
 body.ld .gl-splash svg { width: 100%; height: 100%; display: block; }
 body.ld .gl-splash-w { font-size: 34px; margin-top: 10px; }
+body.ld .gl-splash-t { font-size: 15px; font-weight: 700; color: var(--gc-pink-d); }
 @keyframes gl-pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-/* पार्श्वभूमी सर्वत्र पांढरी */
-html:has(body.ld), body.ld { background: #FFFFFF; }
-body.ld .top.slim { border-radius: 0; }
-body.ld .result { border: 0; padding: 4px 0 0; }
-body.ld .mini-stats.in { background: var(--soft); }
+@media (prefers-reduced-motion: reduce) {
+  body.ld .gc-live-tag, body.ld .gb-tag.live, body.ld .gl-splash { animation: none; }
+}

@@ -8,7 +8,8 @@ import './gulal.css';
 
 import { Capacitor } from '@capacitor/core';
 import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas } from './questions.js';
-import { store, today } from './store.js';
+import { store, today, ymd } from './store.js';
+import { i3d } from './icons3d.js';
 import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
@@ -794,60 +795,56 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
     <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
 }
 
-// 🎨 गुलाल ‘विजय’ रचना: मुख्य पान — पांढरे शीर्ष, गुलाल मीटर कार्ड, परीक्षा चिप्स, ‘आजचे काम’ यादी
+// 🎨 गुलाल ‘रंगपंचमी’ रचना: मुख्य पान — वर परीक्षा निवड, आठवड्याची रंगपट्टी, LIVE टेस्ट, रंगीत बेंटो
 function homeViewLD() {
   const e = exam();
   const d = store.dailyFor(e.id);
   const doneToday = d.date === today();
   const st = examStats(e);
   const h = new Date().getHours();
-  const hello = h < 12 ? 'शुभ प्रभात' : h < 17 ? 'शुभ दुपार' : 'शुभ संध्याकाळ';
+  const hello = h < 12 ? 'शुभ प्रभात' : h < 17 ? 'नमस्कार' : 'शुभ संध्याकाळ';
   const nm = (player?.name || user?.name || '').split(' ')[0];
   const n = nextFor(e.id);
   const hasDate = n && n.left !== null && n.left >= 0;
   const live = nikal.isLive();
   const m = prep.meter();
-  const pct = m.firm ? m.score : m.build;
-  const C = 289; // वर्तुळाचा परीघ (r = 46)
-  const ring = `<svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" class="gm-bg"/><circle cx="56" cy="56" r="46" class="gm-fg" stroke-dasharray="${C}" stroke-dashoffset="${Math.round(C * (1 - pct / 100))}" transform="rotate(-90 56 56)"/></svg>`;
-  const item = (act, v, icon, cls, title, sub, tag) => `
-      <button class="gl-li ${cls}" data-act="${act}"${v ? ` data-v="${v}"` : ''}>
-        <span class="gl-ic">${icon}</span>
-        <span class="grow"><b>${title}</b><small>${sub}</small></span>
-        ${tag || '<span class="arrow">›</span>'}
-      </button>`;
-  const chips = EXAMS.map((x) => `<button class="${x.id === e.id ? 'on' : ''}" data-act="pick-exam" data-id="${x.id}">${esc(x.short || x.name)}</button>`).join('');
+  // आठवड्याची रंगपट्टी (सोमवार ते रविवार) — सराव केलेल्या दिवशी रंगीत ठिपका
+  const days = store.get().days || {};
+  const now = new Date(); const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const DOT = ['#FF4F8B', '#FFB300', '#7B2FF7', '#18B26B', '#FF8A00', '#2F6BE0', '#D6266F'];
+  const week = ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'].map((k, i) => {
+    const dt = new Date(mon); dt.setDate(mon.getDate() + i); const key = ymd(dt);
+    const did = (days[key]?.n || 0) > 0; const isT = key === today();
+    return `<span class="gw-d ${isT ? 'today' : ''}"><small>${k}</small><b>${mr(dt.getDate())}</b><i style="${did ? `background:${DOT[i]}` : ''}"></i></span>`;
+  }).join('');
   return `
-  <header class="gl-top">
-    ${logoHtml('sm')}<b class="gl-word">${brandName()}</b>
+  <header class="gc-top">
+    ${logoHtml('sm')}<div class="gc-brand"><b class="gl-word">${brandName()}</b><small>${brandTag()}</small></div>
     <span class="grow"></span>
-    <div class="gl-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())} दिवस</div>
+    <div class="gc-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
+    <button class="gc-av" data-act="tab" data-v="me" aria-label="मी">${nm ? esc(nm[0]) : ic('user', 'il')}</button>
   </header>
-  <main class="wrap gl-main">
-    <p class="gl-hello">${hello}${nm ? `, <b>${esc(nm)}</b>` : ''}! • ${greetLine()}</p>
-    <section class="gl-hero ${doneToday ? 'done' : ''}">
-      <button class="gl-meter" data-act="prep-open" aria-label="गुलाल मीटर — तयारीचा अंदाज">${ring}
-        <b>${m.firm ? `${mr(pct)}%` : `${mr(m.n)}`}<small>${m.firm ? 'गुलाल मीटर' : `/${mr(60)} प्रश्न`}</small></b></button>
-      <div class="grow">
-        <h2>${m.firm ? `निवडीपर्यंत ${mr(pct)}% तयारी` : 'गुलाल मीटर सुरू करा'}</h2>
-        <p>${doneToday
-          ? `आजचा सराव पूर्ण — <b>${mr(d.score)}/${mr(d.total)}</b> गुण. उद्या नवीन प्रश्न!`
-          : m.firm ? 'आजची प्रश्नमंजुषा अजून बाकी — मीटर वाढवा!' : `आणखी ${mr(m.need)} प्रश्नांनंतर तुमचा अंदाज दिसेल`}</p>
-        <button class="gl-go" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा सोडवा' : 'आजचा सराव'} ▸</button>
-      </div>
+  <main class="wrap gc-main">
+    <button class="gc-exam" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${sic(e.id, 'sm')}<span>${esc(e.name)}</span><em>बदला ▾</em></button>
+    <h1 class="gc-hi">${hello}${nm ? ` ${esc(nm)}` : ''},<br>${doneToday ? 'आजचा सराव <em>पूर्ण!</em>' : `आज <em>${mr(QUIZ.PER_TEST)} प्रश्न</em> बाकी!`}</h1>
+    <div class="gc-week" aria-label="या आठवड्याचा सराव">${week}</div>
+${liveCard()}
+    <section class="gc-bento">
+      <button class="gb tall pink" data-act="start" data-mode="daily">
+        <i class="gb-dot d1"></i><i class="gb-dot d2"></i>
+        ${i3d('target', 'lg')}
+        <small>आजचे मिशन</small><b class="big">दैनिक प्रश्नमंजुषा</b>
+        <span class="gb-go">${doneToday ? `${mr(d.score)}/${mr(d.total)} • पुन्हा` : 'सुरू ▸'}</span>
+      </button>
+      <button class="gb amber" data-act="tab" data-v="pyq">${i3d('paper')}<b>मागील पेपर</b><small>खरे पेपर</small></button>
+      <button class="gb violet" data-act="tab" data-v="prac">${i3d('books')}<b>विषयवार सराव</b><small>${mr(st.seen)} सोडवले</small></button>
+      <button class="gb wide ink" data-act="tab" data-v="nikal">${i3d('trophy')}
+        <span class="grow"><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></span>
+        <span class="gb-tag ${live ? 'live' : ''}">${live ? '● LIVE' : 'परीक्षेनंतर'}</span></button>
+      <button class="gb green" data-act="prep-open">${i3d('clip')}<b>तयारी ${m.firm ? `${mr(m.score)}%` : ''}</b><small>${m.firm ? 'गुलाल मीटर' : `अंदाजासाठी ${mr(m.need)} प्रश्न`}</small></button>
+      <button class="gb rose" data-act="ex-open" data-v="notice">${i3d('cal')}<b>${hasDate ? `${mr(n.left)} दिवस` : 'परीक्षा'}</b><small>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारखा व सूचना'}</small></button>
     </section>
-    <div class="gl-ex" role="tablist" aria-label="परीक्षा">${chips}</div>
-    <h3 class="sec gl-sec">आजचे काम <button class="gl-all" data-act="tab" data-v="prac">सर्व पाहा</button></h3>
-    <section class="gl-list">
-      ${item('tab', 'prac', ic('target'), 'c1', 'विषयवार सराव', `${mr(st.seen)} प्रश्न सोडवले • चुकलेले पुन्हा`, '<span class="gl-tag t1">रोज</span>')}
-      ${item('tab', 'pyq', ic('scroll'), 'c2', 'मागील प्रश्नपत्रिका', 'खरे पेपर • स्पष्टीकरणासह', '<span class="gl-tag t2">खरे पेपर</span>')}
-      ${item('tab', 'nikal', ic('trophy'), 'c3', 'निकालापूर्वी निकाल', 'उत्तरे भरा → गुण, रँक, गुणपत्रक', live ? '<span class="gl-tag live">● LIVE</span>' : '<span class="gl-tag t3">परीक्षेनंतर</span>')}
-      ${item('prep-open', '', ic('clip'), 'c4', 'अभ्यासक्रम व तयारी', `${st.seen ? `अचूकता ${mr(st.acc)}% • ` : ''}तयारीचा अंदाज`)}
-      ${item('ex-open', 'notice', hasDate ? `<b class="gl-days">${mr(n.left)}</b>` : ic('cal'), 'c5',
-        hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : `${esc(e.short || e.name)} • परीक्षा व सूचना`,
-        hasDate ? `${mr(n.left)} दिवस बाकी${n.date ? ` • ${isoMr(n.date)}` : ''}` : 'तारीख अजून जाहीर नाही • सूचना पाहा')}
-    </section>
-    <h3 class="sec gl-sec">नवीन व सूचना</h3>
+    <h3 class="sec gc-sec">नवीन व सूचना</h3>
     <section class="gl-slides">
 ${heroSlides(e, n)}
     </section>
@@ -856,9 +853,27 @@ ${heroSlides(e, n)}
     <button class="join-strip" data-act="tab" data-v="auth">
       <span class="js-ic">${ic('trophy')}</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
     </button>`}
-    <p class="foot">नवीन प्रश्न नियमितपणे जोडले जातील.</p>
+    <p class="foot">${brandName()} — ${brandTag()}</p>
   </main>
   ${tabbar()}`;
+}
+
+// 🔴 साप्ताहिक LIVE टेस्ट — मुख्य पानावर ठळक कार्ड (सर्वांना तोच पेपर, सोमवार ते रविवार)
+function liveCard() {
+  const tpl = mockTemplate();
+  const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const ms = mockStats()[key];
+  const left = 7 - ((new Date().getDay() + 6) % 7); // आजसह उरलेले दिवस
+  return `    <button class="gc-live" data-act="wm-start"${tpl ? '' : ' disabled'}>
+      <i class="gl-p p1"></i><i class="gl-p p2"></i><i class="gl-p p3"></i>
+      ${i3d('watch', 'lg')}
+      <span class="grow">
+        <span class="gc-live-tag">● LIVE • आठवडा ${mr(wk.w)}</span>
+        <b>साप्ताहिक LIVE टेस्ट</b>
+        <small>${tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मिनिटे${tpl.neg ? ` • चुकीला ${mr(tpl.neg)} वजा` : ''}` : 'पेपर लोड होत आहे…'}</small>
+        <small class="gc-live-end">${ms ? `✓ दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : left === 1 ? 'आज रात्री १२ पर्यंत!' : `रविवार रात्रीपर्यंत • ${mr(left)} दिवस शिल्लक`}</small>
+      </span>
+      <span class="gc-live-go">${ms ? 'पुन्हा' : 'आता द्या'}</span>
+    </button>`;
 }
 
 function homeView() {
@@ -1071,16 +1086,16 @@ function quizView(animate = true) {
   </main>`;
 }
 
-// गुलाल रचना: निकालाचे ‘निवड यादी’ तिकीट (६०%+ = यादीत)
+// गुलाल रचना: निकालाचे ‘रंग उधळला’ शीर्ष (६०%+ = उधळला)
 function glTicket(pct, total, min, sec) {
-  const nm = (player?.name || user?.name || '').split(' ')[0];
   const ok = pct >= 60;
-  const dt = new Date();
-  return `<div class="gl-ticket ${ok ? '' : 'low'}">
-      <div class="tp"><small>★ सरावाची निवड यादी ★</small>
-        <h2>${ok ? `${nm ? `${esc(nm)}, तुम्ही` : 'तुम्ही'} यादीत आहात!` : 'पुढच्या वेळी यादीत नक्की!'}</h2>
-        <small class="sub">${esc(quiz.title)} • ${mr(dt.getDate())} ${['जाने.', 'फेब्रु.', 'मार्च', 'एप्रि.', 'मे', 'जून', 'जुलै', 'ऑग.', 'सप्टें.', 'ऑक्टो.', 'नोव्हें.', 'डिसें.'][dt.getMonth()]}</small></div>
-      <div class="bt"><div><b>${mr(quiz.score)}/${mr(total)}</b><span>गुण</span></div><div><b>${mr(pct)}%</b><span>अचूकता</span></div><div><b>${mr(min)}:${mr(String(sec).padStart(2, '0'))}</b><span>वेळ</span></div></div>
+  const P = [['-30px', '30px', 90, '#FF4F8B', 0.22], ['78%', '6px', 110, '#FFB300', 0.22], ['86%', '150px', 56, '#7B2FF7', 0.18], ['-14px', '170px', 46, '#18B26B', 0.18],
+    ['12%', '24px', 10, '#FF4F8B', 0.85], ['90%', '110px', 8, '#7B2FF7', 0.85], ['22%', '130px', 7, '#FFB300', 0.9], ['72%', '86px', 12, '#18B26B', 0.6], ['50%', '8px', 8, '#FF8A00', 0.8]];
+  return `<div class="gc-res ${ok ? '' : 'low'}">
+      ${P.map(([x, y, r, c, o]) => `<i style="left:${x};top:${y};width:${r}px;height:${r}px;background:${c};opacity:${o}"></i>`).join('')}
+      <div class="gc-score">${mr(quiz.score)}<small>/${mr(total)}</small></div>
+      <h2>${ok ? 'रंग <em>उधळला!</em>' : 'रंग <em>अजून बाकी!</em>'}</h2>
+      <p>${esc(quiz.title)} • ${mr(pct)}% अचूकता • ${mr(min)}:${mr(String(sec).padStart(2, '0'))} मिनिटे</p>
     </div>`;
 }
 
@@ -1996,14 +2011,14 @@ function mockCard() {
   const tpl = mockTemplate(); if (!tpl) return '';
   const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const ms = mockStats()[key];
   return `<button class="wm-card" data-act="wm-start">
-    <span class="wm-ic">${ic('pen')}<i>${mr(wk.w)}</i></span>
-    <span class="grow"><b>साप्ताहिक मॉक टेस्ट <em class="wm-new">आठवडा ${mr(wk.w)}</em></b>
+    ${isLD() ? i3d('watch') : `<span class="wm-ic">${ic('pen')}<i>${mr(wk.w)}</i></span>`}
+    <span class="grow"><b>साप्ताहिक LIVE टेस्ट <em class="wm-new">आठवडा ${mr(wk.w)}</em></b>
     <small>${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मिनिटे${tpl.neg ? ` • चुकीला ${mr(tpl.neg)} वजा` : ''} • दर सोमवारी नवीन</small>
-    ${ms ? `<small class="wm-done">✓ सोडवली • सर्वोत्तम निव्वळ गुण ${mr(ms.best)}/${mr(ms.total)}</small>` : '<small class="wm-done no">या आठवड्याची मॉक अजून सोडवली नाही</small>'}</span><span class="arrow">›</span></button>`;
+    ${ms ? `<small class="wm-done">✓ सोडवली • सर्वोत्तम निव्वळ गुण ${mr(ms.best)}/${mr(ms.total)}</small>` : '<small class="wm-done no">या आठवड्याची LIVE टेस्ट अजून दिली नाही</small>'}</span><span class="arrow">›</span></button>`;
 }
 async function startWeeklyMock() {
-  const tpl = mockTemplate(); if (!tpl) return toast('मॉक टेस्ट उपलब्ध नाही');
-  toast('मॉक टेस्ट तयार करत आहे…');
+  const tpl = mockTemplate(); if (!tpl) return toast('LIVE टेस्ट उपलब्ध नाही');
+  toast('LIVE टेस्ट तयार करत आहे…');
   const all = await loadAllPyq();
   const wk = isoWeek(); const key = `${wk.y}-${wk.w}`; const rnd = seeded(`${key}:${exam().id}`);
   const e = exam().id;
@@ -2019,7 +2034,7 @@ async function startWeeklyMock() {
   subs.forEach((k, i) => { let n = quota[i]; const list = bySub[k]; while (n > 0 && list.length) { const r = list.pop(); const sig = normQ(r.x.q).slice(0, 60); if (used.has(sig)) continue; used.add(sig); slots.push(r); n--; } });
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
   const rows = slots;
-  startPool({ mode: 'wmock', week: key, title: `साप्ताहिक मॉक • आठवडा ${mr(wk.w)}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक मॉक', learn: false });
+  startPool({ mode: 'wmock', week: key, title: `LIVE टेस्ट • आठवडा ${mr(wk.w)}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक LIVE टेस्ट', learn: false });
 }
 
 // ---------- परीक्षा व सूचना ----------
@@ -2391,7 +2406,7 @@ if (Capacitor.isNativePlatform()) {
   import('@capacitor/app').then(({ App }) => { App.addListener('backButton', back); App.addListener('resume', () => refreshNotify()); });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
-app.innerHTML = `<div class="splash">${isLD() ? `<div class="gl-splash">${GULAL_SVG}</div><b class="gl-word gl-splash-w">गुलाल</b>` : OWL_SVG}<h1 class="splash-hi">${greeting()}</h1><p class="splash-motto">${motto()}</p><div class="splash-dots"><i></i><i></i><i></i></div></div>`;
+app.innerHTML = `<div class="splash">${isLD() ? `<div class="gl-splash">${GULAL_SVG}</div><b class="gl-word gl-splash-w">गुलाल</b><small class="gl-splash-t">सरकारी नोकरीचा खरा साथी</small>` : OWL_SVG}<h1 class="splash-hi">${greeting()}</h1><p class="splash-motto">${motto()}</p><div class="splash-dots"><i></i><i></i><i></i></div></div>`;
 const minSplash = new Promise((r) => setTimeout(r, 1800));
 captureReferrer().then(() => claimPendingReferral()).catch(() => {});
 Promise.all([loadBank(), minSplash]).then(() => {

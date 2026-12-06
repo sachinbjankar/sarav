@@ -1,4 +1,4 @@
-// ॲपची रचना: 'gulal' (नवीन ‘विजय’ रचना, मूळ) किंवा 'sarav' (जुनी रचना, मी → सेटिंग्जमधून निवडता येते).
+// ॲपची रचना: 'gulal' (नवीन ‘रंगपंचमी’ रचना, मूळ) किंवा 'sarav' (जुनी रचना, मी → सेटिंग्जमधून निवडता येते).
 // दोन्ही रचना एकाच माहितीवर चालतात; फक्त रंग, लोगो व मांडणी बदलते.
 // नवीन रचनेसाठी body वर 'ld' वर्ग लागतो (आधीच्या लालदिवा रचनेपासूनचे नाव; CSS मध्ये body.ld).
 import { APP } from './config.js';
@@ -20,11 +20,12 @@ export function applyTheme() {
   document.body.classList.toggle('ld', ld);
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', ld ? '#FFFFFF' : '#1E2A5A');
-  document.title = ld ? 'गुलाल – MPSC, तलाठी व पोलीस भरती तयारी' : 'सराव – MPSC व पोलीस भरती प्रश्नमंजुषा';
+  document.title = ld ? 'गुलाल – सरकारी नोकरीचा खरा साथी' : 'सराव – MPSC व पोलीस भरती प्रश्नमंजुषा';
 }
 
 export const brandName = () => (isLD() ? 'गुलाल' : APP.name);
-export const brandTag = () => (isLD() ? 'MPSC • तलाठी • पोलीस भरती' : 'स्पर्धा परीक्षेचा रोजचा सराव');
+export const TAGLINE = 'सरकारी नोकरीचा खरा साथी';
+export const brandTag = () => (isLD() ? TAGLINE : 'स्पर्धा परीक्षेचा रोजचा सराव');
 
 // लोगो: ताटातील गुलालाचा ढीग व उधळलेली पूड (विजय रचना)
 export const GULAL_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
