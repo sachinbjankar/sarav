@@ -3,8 +3,8 @@ import '@fontsource/mukta/600.css';
 import '@fontsource/mukta/700.css';
 import '@fontsource/mukta/800.css';
 import './style.css';
-import './laladiva-colors.css';
-import './laladiva.css';
+import './gulal-colors.css';
+import './gulal.css';
 
 import { Capacitor } from '@capacitor/core';
 import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas } from './questions.js';
@@ -26,7 +26,7 @@ import { createMapGame } from './mapgame.js';
 import { createArcade } from './arcade.js';
 import { maybeAskReview, checkForUpdate } from './playstore.js';
 import { DISTRICTS, errText, scoreField } from './backend-common.js';
-import { isLD, setTheme, applyTheme, brandName, brandTag, logoHtml } from './theme.js';
+import { isLD, setTheme, applyTheme, brandName, brandTag, logoHtml, GULAL_SVG } from './theme.js';
 
 applyTheme();
 
@@ -794,7 +794,7 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
     <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
 }
 
-// 🚨 लालदिवा रचना: मुख्य पान — अधिकारी नेव्ही शीर्ष, लाल ‘मिशन’ कार्ड, आणि ‘पदाचा मार्ग’ (४ टप्पे)
+// 🎨 गुलाल ‘विजय’ रचना: मुख्य पान — पांढरे शीर्ष, गुलाल मीटर कार्ड, परीक्षा चिप्स, ‘आजचे काम’ यादी
 function homeViewLD() {
   const e = exam();
   const d = store.dailyFor(e.id);
@@ -806,57 +806,51 @@ function homeViewLD() {
   const n = nextFor(e.id);
   const hasDate = n && n.left !== null && n.left >= 0;
   const live = nikal.isLive();
-  const stop = (k, act, v, icon, tag, title, sub, hot) => `
-      <button class="ld-stop ${hot ? 'hot' : ''}" data-act="${act}"${v ? ` data-v="${v}"` : ''}>
-        <span class="ld-pin"><b>${mr(k)}</b></span>
-        <span class="ld-stop-ic">${ic(icon)}</span>
-        <span class="grow"><span class="ld-stop-tag">${tag}</span><b>${title}</b><small>${sub}</small></span>
-        <span class="arrow">›</span>
+  const m = prep.meter();
+  const pct = m.firm ? m.score : m.build;
+  const C = 289; // वर्तुळाचा परीघ (r = 46)
+  const ring = `<svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" class="gm-bg"/><circle cx="56" cy="56" r="46" class="gm-fg" stroke-dasharray="${C}" stroke-dashoffset="${Math.round(C * (1 - pct / 100))}" transform="rotate(-90 56 56)"/></svg>`;
+  const item = (act, v, icon, cls, title, sub, tag) => `
+      <button class="gl-li ${cls}" data-act="${act}"${v ? ` data-v="${v}"` : ''}>
+        <span class="gl-ic">${icon}</span>
+        <span class="grow"><b>${title}</b><small>${sub}</small></span>
+        ${tag || '<span class="arrow">›</span>'}
       </button>`;
+  const chips = EXAMS.map((x) => `<button class="${x.id === e.id ? 'on' : ''}" data-act="pick-exam" data-id="${x.id}">${esc(x.short || x.name)}</button>`).join('');
   return `
-  <header class="hhero ldh">
-    <div class="hh-row">
-      ${logoHtml()}<b class="hh-name">${brandName()}</b>${examChip()}
-      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
-    </div>
-    <div class="ldh-hello">
-      <small>${hello}${nm ? `, ${esc(nm)}` : ''}!</small>
-      <h1>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास!' : greetLine()}</h1>
-    </div>
-    <div class="ldh-stats">
-      <div><b>${mr(store.streak())}</b><span>सलग दिवस</span></div>
-      <div><b>${mr(st.seen)}</b><span>प्रश्न सोडवले</span></div>
-      <div><b>${st.seen ? `${mr(st.acc)}%` : '—'}</b><span>अचूकता</span></div>
-    </div>
-${heroSlides(e, n)}
+  <header class="gl-top">
+    ${logoHtml('sm')}<b class="gl-word">${brandName()}</b>
+    <span class="grow"></span>
+    <div class="gl-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())} दिवस</div>
   </header>
-  <main class="wrap hh-main ld-main">
-    <section class="ld-mission ${doneToday ? 'done' : ''}">
-      <span class="ld-beacon" aria-hidden="true"><i></i></span>
+  <main class="wrap gl-main">
+    <p class="gl-hello">${hello}${nm ? `, <b>${esc(nm)}</b>` : ''}! • ${greetLine()}</p>
+    <section class="gl-hero ${doneToday ? 'done' : ''}">
+      <button class="gl-meter" data-act="prep-open" aria-label="गुलाल मीटर — तयारीचा अंदाज">${ring}
+        <b>${m.firm ? `${mr(pct)}%` : `${mr(m.n)}`}<small>${m.firm ? 'गुलाल मीटर' : `/${mr(60)} प्रश्न`}</small></b></button>
       <div class="grow">
-        <span class="chip">${e.short || e.name} • आजचे मिशन</span>
-        <h2>आजची प्रश्नमंजुषा</h2>
+        <h2>${m.firm ? `निवडीपर्यंत ${mr(pct)}% तयारी` : 'गुलाल मीटर सुरू करा'}</h2>
         <p>${doneToday
-          ? `आजचे गुण: <b>${mr(d.score)}/${mr(d.total)}</b> • उद्या नवीन प्रश्न`
-          : `${mr(QUIZ.PER_TEST)} प्रश्न • प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंगचे गुण`}</p>
+          ? `आजचा सराव पूर्ण — <b>${mr(d.score)}/${mr(d.total)}</b> गुण. उद्या नवीन प्रश्न!`
+          : m.firm ? 'आजची प्रश्नमंजुषा अजून बाकी — मीटर वाढवा!' : `आणखी ${mr(m.need)} प्रश्नांनंतर तुमचा अंदाज दिसेल`}</p>
+        <button class="gl-go" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा सोडवा' : 'आजचा सराव'} ▸</button>
       </div>
-      <button class="btn light" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा' : 'सुरू करा'}</button>
     </section>
-    <button class="ld-cd" data-act="ex-open" data-v="notice">
-      <span class="ld-cd-n">${hasDate ? `<b>${mr(n.left)}</b><small>दिवस</small>` : ic('cal')}</span>
-      <span class="grow"><small>पुढची परीक्षा • अपडेट्स</small>
-        <b>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : `${esc(e.short || e.name)} • तारीख अजून जाहीर नाही`}</b>
-        <span>${hasDate && n.date ? `${isoMr(n.date)} • नंतर निकाल` : 'परीक्षा व सूचना पाहा'}</span></span>
-      <span class="arrow">›</span>
-    </button>
-    <h3 class="sec">पदाचा मार्ग <small>लाल दिव्यापर्यंत ४ टप्पे</small></h3>
-    <section class="ld-road">
-      ${stop(1, 'tab', 'prac', 'target', 'रोज', 'रोजचा सराव', 'विषयानुसार धडे • चुकलेले पुन्हा')}
-      ${stop(2, 'tab', 'pyq', 'scroll', 'खरे पेपर', 'मागील प्रश्नपत्रिका', 'खरे पेपर • स्पष्टीकरणासह')}
-      ${stop(3, 'prep-open', '', 'clip', 'तयारी', 'अभ्यासक्रम व तयारी', 'अभ्यासक्रम • तयारीचा अंदाज')}
-      ${stop(4, 'tab', 'nikal', 'trophy', live ? '● LIVE' : 'परीक्षेनंतर', 'निकालापूर्वी निकाल', 'उत्तरे भरा → गुण, रँक, गुणपत्रक', live)}
+    <div class="gl-ex" role="tablist" aria-label="परीक्षा">${chips}</div>
+    <h3 class="sec gl-sec">आजचे काम <button class="gl-all" data-act="tab" data-v="prac">सर्व पाहा</button></h3>
+    <section class="gl-list">
+      ${item('tab', 'prac', ic('target'), 'c1', 'विषयवार सराव', `${mr(st.seen)} प्रश्न सोडवले • चुकलेले पुन्हा`, '<span class="gl-tag t1">रोज</span>')}
+      ${item('tab', 'pyq', ic('scroll'), 'c2', 'मागील प्रश्नपत्रिका', 'खरे पेपर • स्पष्टीकरणासह', '<span class="gl-tag t2">खरे पेपर</span>')}
+      ${item('tab', 'nikal', ic('trophy'), 'c3', 'निकालापूर्वी निकाल', 'उत्तरे भरा → गुण, रँक, गुणपत्रक', live ? '<span class="gl-tag live">● LIVE</span>' : '<span class="gl-tag t3">परीक्षेनंतर</span>')}
+      ${item('prep-open', '', ic('clip'), 'c4', 'अभ्यासक्रम व तयारी', `${st.seen ? `अचूकता ${mr(st.acc)}% • ` : ''}तयारीचा अंदाज`)}
+      ${item('ex-open', 'notice', hasDate ? `<b class="gl-days">${mr(n.left)}</b>` : ic('cal'), 'c5',
+        hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : `${esc(e.short || e.name)} • परीक्षा व सूचना`,
+        hasDate ? `${mr(n.left)} दिवस बाकी${n.date ? ` • ${isoMr(n.date)}` : ''}` : 'तारीख अजून जाहीर नाही • सूचना पाहा')}
     </section>
-    ${prep.homeCard(st, store.testsFor(e.id))}
+    <h3 class="sec gl-sec">नवीन व सूचना</h3>
+    <section class="gl-slides">
+${heroSlides(e, n)}
+    </section>
     ${premiumBlock()}
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
@@ -1077,6 +1071,19 @@ function quizView(animate = true) {
   </main>`;
 }
 
+// गुलाल रचना: निकालाचे ‘निवड यादी’ तिकीट (६०%+ = यादीत)
+function glTicket(pct, total, min, sec) {
+  const nm = (player?.name || user?.name || '').split(' ')[0];
+  const ok = pct >= 60;
+  const dt = new Date();
+  return `<div class="gl-ticket ${ok ? '' : 'low'}">
+      <div class="tp"><small>★ सरावाची निवड यादी ★</small>
+        <h2>${ok ? `${nm ? `${esc(nm)}, तुम्ही` : 'तुम्ही'} यादीत आहात!` : 'पुढच्या वेळी यादीत नक्की!'}</h2>
+        <small class="sub">${esc(quiz.title)} • ${mr(dt.getDate())} ${['जाने.', 'फेब्रु.', 'मार्च', 'एप्रि.', 'मे', 'जून', 'जुलै', 'ऑग.', 'सप्टें.', 'ऑक्टो.', 'नोव्हें.', 'डिसें.'][dt.getMonth()]}</small></div>
+      <div class="bt"><div><b>${mr(quiz.score)}/${mr(total)}</b><span>गुण</span></div><div><b>${mr(pct)}%</b><span>अचूकता</span></div><div><b>${mr(min)}:${mr(String(sec).padStart(2, '0'))}</b><span>वेळ</span></div></div>
+    </div>`;
+}
+
 function resultView() {
   const total = quiz.items.length;
   const wrong = quiz.answers.filter((a) => a && !a.ok && a.choice !== -1).length;
@@ -1106,12 +1113,12 @@ function resultView() {
   <header class="top slim"><h1>${isLvl ? 'धड्याचा निकाल' : 'निकाल'}</h1></header>
   <main class="wrap">
     <section class="result">
-      ${owlBox}
+      ${isLD() ? glTicket(pct, total, min, sec) : owlBox}
       ${lvlBox}
-      <div class="score-ring" style="--p:${quiz.score / total}">
+      ${isLD() ? '' : `<div class="score-ring" style="--p:${quiz.score / total}">
         <div><b>${mr(quiz.score)}</b><span>/${mr(total)}</span></div>
       </div>
-      <h2>${quiz.title}</h2>
+      <h2>${quiz.title}</h2>`}
       <p>${msg}</p>
       <div class="mini-stats in">
         <div><b class="g">${mr(quiz.score)}</b><span>बरोबर</span></div>
@@ -1356,7 +1363,7 @@ function meView() {
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
-      <button data-act="set-theme">${ic('sparkle', 'il')}<span class="grow"><b>ॲपची रचना</b><small>सध्या: ${isLD() ? 'लालदिवा (नवीन)' : 'सराव (जुनी)'} • बदलण्यासाठी टॅप करा</small></span><span class="arrow">›</span></button>
+      <button data-act="set-theme">${ic('sparkle', 'il')}<span class="grow"><b>ॲपची रचना</b><small>सध्या: ${isLD() ? 'गुलाल (नवीन)' : 'सराव (जुनी)'} • बदलण्यासाठी टॅप करा</small></span><span class="arrow">›</span></button>
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
       ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
@@ -2181,7 +2188,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'start': return startQuiz(el.dataset.mode, el.dataset.sid, el.dataset.lvl);
-    case 'set-theme': setTheme(isLD() ? 'sarav' : 'laladiva'); render(); toast(isLD() ? 'नवीन लालदिवा रचना सुरू' : 'जुनी सराव रचना सुरू'); return;
+    case 'set-theme': setTheme(isLD() ? 'sarav' : 'gulal'); render(); toast(isLD() ? 'नवीन गुलाल रचना सुरू' : 'जुनी सराव रचना सुरू'); return;
     case 'path': pathSid = el.dataset.sid; quiz = view === 'result' ? null : quiz; go('path'); return scrollToCurrent();
     case 'ans': return answer(Number(el.dataset.k));
     case 'next': return next();
@@ -2384,7 +2391,7 @@ if (Capacitor.isNativePlatform()) {
   import('@capacitor/app').then(({ App }) => { App.addListener('backButton', back); App.addListener('resume', () => refreshNotify()); });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
-app.innerHTML = `<div class="splash">${OWL_SVG}<h1 class="splash-hi">${greeting()}</h1><p class="splash-motto">${motto()}</p><div class="splash-dots"><i></i><i></i><i></i></div></div>`;
+app.innerHTML = `<div class="splash">${isLD() ? `<div class="gl-splash">${GULAL_SVG}</div><b class="gl-word gl-splash-w">गुलाल</b>` : OWL_SVG}<h1 class="splash-hi">${greeting()}</h1><p class="splash-motto">${motto()}</p><div class="splash-dots"><i></i><i></i><i></i></div></div>`;
 const minSplash = new Promise((r) => setTimeout(r, 1800));
 captureReferrer().then(() => claimPendingReferral()).catch(() => {});
 Promise.all([loadBank(), minSplash]).then(() => {

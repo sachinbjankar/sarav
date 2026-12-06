@@ -1,15 +1,15 @@
-// लालदिवा थीम तयार करते: src/style.css मधील सर्व रंग नवीन रंगसंगतीत बदलून
-// फक्त body.ld खाली लागू होणारी src/laladiva-colors.css फाइल बनवते.
+// गुलाल थीम (विजय रचना) तयार करते: src/style.css मधील सर्व रंग नवीन रंगसंगतीत बदलून
+// फक्त body.ld खाली लागू होणारी src/gulal-colors.css फाइल बनवते. (body.ld = नवीन रचनेचा वर्ग; नाव जुने ठेवले.)
 // जुनी (सराव) रचना जशीच्या तशी राहते. style.css बदलल्यावर पुन्हा चालवा:
-//   node tools/laladiva-theme.mjs
+//   node tools/gulal-theme.mjs
 import fs from 'node:fs';
 import postcss from 'postcss';
 
 const SRC = new URL('../src/style.css', import.meta.url);
-const OUT = new URL('../src/laladiva-colors.css', import.meta.url);
+const OUT = new URL('../src/gulal-colors.css', import.meta.url);
 
 // ---- रंग बदल ----
-// निळा/नेव्ही → अधिकारी नेव्ही (#14213D), नारिंगी → लाल दिवा लाल, सोनेरी तसेच, हिरवा/लाल (बरोबर/चूक) तसेच.
+// निळा/नेव्ही → गडद जांभळा (#1F1235 कुळ), नारिंगी → गुलाल गुलाबी (#E3176B), सोनेरी तसेच, हिरवा/लाल (बरोबर/चूक) तसेच.
 function hexToRgb(h) {
   h = h.slice(1);
   if (h.length === 3) h = [...h].map((c) => c + c).join('');
@@ -33,16 +33,16 @@ function hslToRgb([h, s, l]) {
 function mapRgb(rgb) {
   let [h, s, l] = rgbToHsl(rgb);
   if (s < 0.12) return rgb; // राखाडी/पांढरा
-  if (h >= 200 && h <= 255) { // निळा → अधिकारी नेव्ही
-    h = 220;
-    if (l < 0.4) { l *= 0.72; s = Math.min(s, 0.52); }
-    else if (l < 0.7) { l *= 0.85; s = Math.min(s, 0.45); }
-    else s *= 0.55;
+  if (h >= 200 && h <= 255) { // निळा → गडद जांभळा
+    h = 268;
+    if (l < 0.4) { l *= 0.72; s = Math.min(s, 0.5); }
+    else if (l < 0.7) { l *= 0.88; s = Math.min(s, 0.5); }
+    else s *= 0.6;
     return hslToRgb([h, s, l]);
   }
   if (h >= 14 && h < 35 && s > 0.35) { // नारिंगी
-    if (l > 0.8) return hslToRgb([40, Math.min(s, 0.9), l]); // फिकट छटा → सोनेरी-क्रीम
-    return hslToRgb([354, Math.min(s, 0.82), Math.min(l * 0.85, 0.48)]); // लाल दिवा
+    if (l > 0.8) return hslToRgb([338, Math.min(s, 0.85), l]); // फिकट छटा → फिकट गुलाबी
+    return hslToRgb([336, Math.min(s, 0.82), Math.min(l * 0.9, 0.5)]); // गुलाल गुलाबी
   }
   return rgb;
 }
@@ -81,6 +81,6 @@ root.walkRules((rule) => {
 });
 root.walkAtRules((a) => { if (!a.nodes?.length) a.remove(); });
 
-const head = '/* स्वयंचलित फाइल — हाताने बदलू नका. tools/laladiva-theme.mjs ने तयार केली. */\n';
+const head = '/* स्वयंचलित फाइल — हाताने बदलू नका. tools/gulal-theme.mjs ने तयार केली. */\n';
 fs.writeFileSync(OUT, head + root.toString().replace(/\n{3,}/g, '\n\n'));
-console.log('laladiva-colors.css', fs.statSync(OUT).size, 'bytes');
+console.log('gulal-colors.css', fs.statSync(OUT).size, 'bytes');

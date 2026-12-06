@@ -218,5 +218,8 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
     ${tabbar()}`;
   }
 
-  return { homeCard, view, setMode, setTab, mode: () => mode };
+  // गुलाल मीटर (मुख्य पान): पक्का अंदाज असेल तर गुण/१००, नाहीतर अंदाज बनण्याची प्रगती
+  function meter() { const e = estimateW(); return { firm: !!e.firm, score: e.firm ? e.score : 0, n: e.n, need: Math.max(0, FIRM_Q - e.n), build: Math.min(100, Math.round((e.n / FIRM_Q) * 100)) }; }
+
+  return { homeCard, meter, view, setMode, setTab, mode: () => mode };
 }
