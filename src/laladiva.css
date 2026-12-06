@@ -1,0 +1,114 @@
+/* ================================================================
+   लालदिवा रचना — फक्त body.ld वर लागू. रंगांसाठी laladiva-colors.css पाहा.
+   रंगसंगती: अधिकारी नेव्ही #14213D • लाल दिवा #C1121F • सोनेरी #F4A300/#FFD166 • क्रीम #FBF5EC
+   ================================================================ */
+body.ld { --bg: #FBF5EC; --line: #ECE3D3; --ld-red: #C1121F; --ld-red-2: #E63946; --ld-gold: #FFD166; --ld-navy: #14213D; }
+
+/* लोगो: लाल दिव्याची गाडी */
+body.ld .logo.ld-logo { background: #FFF6E9; padding: 0; overflow: hidden; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+body.ld .logo.ld-logo svg { width: 100%; height: 100%; display: block; }
+
+/* शीर्षभाग: नेव्ही + लाल दिव्याचा प्रकाश + खाली लाल पट्टी */
+body.ld .top,
+body.ld .hhero {
+  background:
+    radial-gradient(240px 170px at 90% -10%, rgba(230, 57, 70, .34), transparent 70%),
+    linear-gradient(165deg, #14213D 0%, #1A2B4E 60%, #22365F 100%);
+  box-shadow: inset 0 -4px 0 var(--ld-red);
+}
+
+/* ---------- मुख्य पान ---------- */
+body.ld .hhero.ldh { padding-bottom: 46px; }
+body.ld .ldh-hello { margin-top: 14px; }
+body.ld .ldh-hello small { font-size: 14px; color: #C9D3E6; font-weight: 600; }
+body.ld .ldh-hello h1 { font-size: 23px; font-weight: 800; line-height: 1.22; margin-top: 2px; }
+body.ld .ldh-hello h1 em { font-style: normal; color: var(--ld-gold); }
+body.ld .ldh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 4px; }
+body.ld .ldh-stats div { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .13); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; }
+body.ld .ldh-stats b { font-size: 20px; font-weight: 800; color: var(--ld-gold); line-height: 1.2; }
+body.ld .ldh-stats span { font-size: 12px; color: #C9D3E6; }
+body.ld .ldh .hh-slides { margin-top: 2px; }
+body.ld .ldh .hh-slide { background: rgba(255, 255, 255, .06); border-radius: 18px; padding: 12px 14px; margin: 0 16px; flex-basis: calc(100% - 32px); scroll-margin-left: 16px; }
+body.ld .hs-tag.new { background: var(--ld-red); }
+body.ld .hh-info p em { color: var(--ld-gold); }
+
+body.ld .hh-main.ld-main { padding-top: 0; margin-top: -32px; position: relative; z-index: 1; }
+
+/* आजचे मिशन (रोजची प्रश्नमंजुषा) */
+body.ld .ld-mission {
+  display: flex; align-items: center; gap: 12px; color: #fff; border-radius: 22px; padding: 16px;
+  background: linear-gradient(135deg, #D62839 0%, #A4161A 100%);
+  box-shadow: 0 12px 26px rgba(164, 22, 26, .32);
+}
+body.ld .ld-mission.done { background: linear-gradient(135deg, #2E9C62, #1F7A4A); box-shadow: 0 12px 26px rgba(31, 122, 74, .28); }
+body.ld .ld-mission .grow { flex: 1; min-width: 0; }
+body.ld .ld-mission h2 { font-size: 21px; font-weight: 800; line-height: 1.2; margin-top: 4px; }
+body.ld .ld-mission p { font-size: 13.5px; opacity: .95; margin-top: 2px; }
+body.ld .ld-mission .btn.light { color: #A4161A; }
+body.ld .ld-mission.done .btn.light { color: #1F7A4A; }
+body.ld .ld-beacon { width: 50px; height: 50px; flex: none; border-radius: 50%; background: rgba(255, 255, 255, .16); display: grid; place-items: center; }
+body.ld .ld-beacon i { width: 24px; height: 18px; border-radius: 12px 12px 3px 3px; background: #fff; box-shadow: 0 0 0 0 rgba(255, 255, 255, .7); animation: ld-pulse 2s infinite; }
+@keyframes ld-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .65); } 70% { box-shadow: 0 0 0 14px rgba(255, 255, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } }
+
+/* पुढची परीक्षा */
+body.ld .ld-cd { margin-top: 12px; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(20, 33, 61, .05); }
+body.ld .ld-cd-n { width: 58px; height: 58px; flex: none; border-radius: 16px; background: var(--ld-navy); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+body.ld .ld-cd-n b { font-size: 21px; font-weight: 800; color: var(--ld-gold); }
+body.ld .ld-cd-n small { font-size: 11px; color: #C9D3E6; }
+body.ld .ld-cd-n .ic { width: 26px; height: 26px; color: var(--ld-gold); }
+body.ld .ld-cd .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+body.ld .ld-cd .grow small { font-size: 12px; font-weight: 700; color: var(--ld-red); }
+body.ld .ld-cd .grow b { font-size: 15.5px; line-height: 1.25; color: var(--ld-navy); }
+body.ld .ld-cd .grow span { font-size: 12.5px; color: var(--muted); }
+body.ld .arrow { color: var(--muted); font-size: 22px; }
+
+/* पदाचा मार्ग — रस्ता व ४ थांबे */
+body.ld .sec { color: var(--ld-navy); }
+body.ld .sec small { color: var(--muted); font-weight: 600; font-size: 13px; margin-left: 4px; }
+body.ld .ld-road { position: relative; display: flex; flex-direction: column; gap: 10px; }
+body.ld .ld-road::before { content: ''; position: absolute; left: 12px; top: 22px; bottom: 22px; width: 10px; border-radius: 5px; background: var(--ld-navy); }
+body.ld .ld-road::after { content: ''; position: absolute; left: 16px; top: 26px; bottom: 26px; width: 2px; background: repeating-linear-gradient(to bottom, var(--ld-gold) 0 8px, transparent 8px 16px); }
+body.ld .ld-stop { position: relative; z-index: 1; margin-left: 44px; width: calc(100% - 44px); display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 12px 12px 12px; min-height: 72px; box-shadow: 0 2px 8px rgba(20, 33, 61, .05); }
+body.ld .ld-stop:active { transform: scale(.985); }
+body.ld .ld-pin { position: absolute; left: -44px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; background: var(--ld-navy); border: 3px solid var(--bg); display: grid; place-items: center; }
+body.ld .ld-pin b { color: #fff; font-size: 14px; font-weight: 800; }
+body.ld .ld-stop:last-child .ld-pin { background: var(--ld-red); }
+body.ld .ld-stop.hot .ld-pin { animation: ld-pulse-red 1.6s infinite; }
+@keyframes ld-pulse-red { 0% { box-shadow: 0 0 0 0 rgba(193, 18, 31, .55); } 70% { box-shadow: 0 0 0 12px rgba(193, 18, 31, 0); } 100% { box-shadow: 0 0 0 0 rgba(193, 18, 31, 0); } }
+body.ld .ld-stop-ic { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center; }
+body.ld .ld-stop-ic .ic { width: 23px; height: 23px; }
+body.ld .ld-stop:nth-child(1) .ld-stop-ic { background: #E8EDF6; color: var(--ld-navy); }
+body.ld .ld-stop:nth-child(2) .ld-stop-ic { background: #FFF3D6; color: #8A5300; }
+body.ld .ld-stop:nth-child(3) .ld-stop-ic { background: #E6F5EC; color: #1F7A4A; }
+body.ld .ld-stop:nth-child(4) .ld-stop-ic { background: #FDECEC; color: var(--ld-red); }
+body.ld .ld-stop .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+body.ld .ld-stop-tag { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+body.ld .ld-stop.hot .ld-stop-tag { color: var(--ld-red); }
+body.ld .ld-stop b { font-size: 16px; font-weight: 800; color: var(--ld-navy); line-height: 1.25; }
+body.ld .ld-stop small { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+
+/* ---------- खालची टॅब पट्टी: नेव्ही + लाल गोळी ---------- */
+body.ld .tabbar { background: var(--ld-navy); border-top: 0; box-shadow: 0 -4px 16px rgba(20, 33, 61, .18); }
+body.ld .tab { color: #AEB8CF; }
+body.ld .tab .tab-ic { color: #AEB8CF; padding: 3px 14px; width: 51px; height: 29px; border-radius: 14px; box-sizing: border-box; margin-bottom: 2px; }
+body.ld .tab.on { color: #fff; }
+body.ld .tab.on .tab-ic { color: #fff; background: var(--ld-red); }
+body.ld .tab.on::before { display: none; }
+body.ld .tab-dot { background: var(--ld-gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  body.ld .ld-beacon i, body.ld .ld-stop.hot .ld-pin { animation: none; }
+}
+
+/* शीर्षभागातील मजकूर पांढरा (जुन्या फिकट रचनेच्या नियमांवर मात) */
+body.ld .top, body.ld .hhero { color: #fff; }
+body.ld .top h1, body.ld .hh-name, body.ld .hh-info b, body.ld .hh-greet h1 { color: #fff; }
+body.ld .top p, body.ld .hh-info p, body.ld .hh-greet p { color: #C9D3E6; }
+body.ld .top .icon-btn { color: #fff; background: rgba(255, 255, 255, .12); box-shadow: none; }
+body.ld .top .exam-chip, body.ld .hh-row .exam-chip { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: none; border: 1px solid rgba(255, 255, 255, .18); }
+body.ld .hh-row .streak { background: rgba(255, 255, 255, .14); color: #fff; box-shadow: none; }
+body.ld .streak .ic { color: var(--ld-gold); }
+body.ld .hs-btn { background: var(--ld-red); color: #fff; box-shadow: none; }
+body.ld .hh-dots i { background: rgba(255, 255, 255, .25); }
+body.ld .hh-dots i.on { background: var(--ld-gold); }
+body.ld .top.th { padding-bottom: 16px; border-radius: 0 0 24px 24px; }

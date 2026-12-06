@@ -3,6 +3,8 @@ import '@fontsource/mukta/600.css';
 import '@fontsource/mukta/700.css';
 import '@fontsource/mukta/800.css';
 import './style.css';
+import './laladiva-colors.css';
+import './laladiva.css';
 
 import { Capacitor } from '@capacitor/core';
 import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas } from './questions.js';
@@ -24,6 +26,9 @@ import { createMapGame } from './mapgame.js';
 import { createArcade } from './arcade.js';
 import { maybeAskReview, checkForUpdate } from './playstore.js';
 import { DISTRICTS, errText, scoreField } from './backend-common.js';
+import { isLD, setTheme, applyTheme, brandName, brandTag, logoHtml } from './theme.js';
+
+applyTheme();
 
 // ---------- मदतनीस ----------
 const MR = '०१२३४५६७८९';
@@ -706,7 +711,7 @@ function pickView() {
   const first = !store.get().exam;
   return `
   <header class="top tall">
-    <div class="brand"><div class="logo">स</div><div><h1>${APP.name}</h1><p>स्पर्धा परीक्षेचा रोजचा सराव</p></div></div>
+    <div class="brand">${logoHtml()}<div><h1>${brandName()}</h1><p>${brandTag()}</p></div></div>
   </header>
   <main class="wrap pick">
     <h2>${first ? 'तुम्ही कोणत्या परीक्षेची तयारी करत आहात?' : 'परीक्षा बदला'}</h2>
@@ -724,7 +729,7 @@ function pickView() {
 }
 
 // टॅबचे एकसारखे शीर्षक — लोगो + नाव + परीक्षा
-const tabHead = (title, chip = true) => `<header class="top slim th"><div class="logo sm">स</div><h1>${title}</h1>${chip ? examChip() : ''}</header>`;
+const tabHead = (title, chip = true) => `<header class="top slim th">${logoHtml('sm')}<h1>${title}</h1>${chip ? examChip() : ''}</header>`;
 function examChip() {
   const e = exam();
   return `<button class="exam-chip" data-act="tab" data-v="pick">${sic(e.id, 'sm')}<span class="ec-t">${e.short || e.name}</span><span>▾</span></button>`;
@@ -745,32 +750,10 @@ const GREET_LINES = [
 ];
 const greetLine = () => { const t = new Date(); return GREET_LINES[(t.getFullYear() * 400 + t.getMonth() * 31 + t.getDate()) % GREET_LINES.length]; };
 
-function homeView() {
-  const e = exam();
-  const d = store.dailyFor(e.id);
-  const doneToday = d.date === today();
-  const st = examStats(e);
-  const h = new Date().getHours();
-  const hello = h < 12 ? 'शुभ प्रभात' : h < 17 ? 'शुभ दुपार' : 'शुभ संध्याकाळ';
-  const nm = (player?.name || user?.name || '').split(' ')[0];
-  const n = nextFor(e.id);
-  const fill = n && n.left !== null && n.left >= 0 ? Math.max(6, Math.min(100, 100 - n.left * 0.8)) : 100;
-  const live = nikal.isLive();
-  return `
-  <header class="hhero">
-    <div class="hh-row">
-      <div class="logo">स</div><b class="hh-name">${APP.name}</b>${examChip()}
-      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
-    </div>
-    <div class="hh-slides" id="hh-slides">
-      <div class="hh-slide hh-greet">
-        <div class="grow">
-          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास!' : greetLine()}</h1>
-          <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
-        </div>
-        <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
-      </div>
-      ${isMpscGat(e.id) ? (() => {
+// मुख्य पानावरील स्वाइप कार्डे (दोन्ही रचनांसाठी). greet = पहिले स्वागत कार्ड (नवीन रचनेत नाही)
+function heroSlides(e, n, greet = '') {
+  return `    <div class="hh-slides" id="hh-slides">
+${greet}      ${isMpscGat(e.id) ? (() => {
         if (!patData && !patLoading) { patLoading = true; loadPat().then(() => { if (view === 'home') render(); }); }
         const t = patData?.tracks?.find((x) => x.id === `${e.id}-pre`);
         const top = t ? t.subj.slice(0, 3).map((x) => `${({ M: 'गणित', E: 'अर्थव्यवस्था', C: 'चालू घडामोडी', P: 'राज्यघटना', S: 'विज्ञान', H: 'इतिहास', G: 'भूगोल' })[x.c] || esc(x.t)} ~${mr(x.q)}`).join(' • ') : 'गणित • अर्थव्यवस्था • चालू घडामोडी';
@@ -808,7 +791,108 @@ function homeView() {
         <a class="hs-btn" href="https://instagram.com/sarav.mpsc.police" target="_blank" rel="noopener">${ic('phone', 'il')} @sarav.mpsc.police</a>
       </div>
     </div>
-    <div class="hh-dots" id="hh-dots"><i class="on"></i><i></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>
+    <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
+}
+
+// 🚨 लालदिवा रचना: मुख्य पान — अधिकारी नेव्ही शीर्ष, लाल ‘मिशन’ कार्ड, आणि ‘पदाचा मार्ग’ (४ टप्पे)
+function homeViewLD() {
+  const e = exam();
+  const d = store.dailyFor(e.id);
+  const doneToday = d.date === today();
+  const st = examStats(e);
+  const h = new Date().getHours();
+  const hello = h < 12 ? 'शुभ प्रभात' : h < 17 ? 'शुभ दुपार' : 'शुभ संध्याकाळ';
+  const nm = (player?.name || user?.name || '').split(' ')[0];
+  const n = nextFor(e.id);
+  const hasDate = n && n.left !== null && n.left >= 0;
+  const live = nikal.isLive();
+  const stop = (k, act, v, icon, tag, title, sub, hot) => `
+      <button class="ld-stop ${hot ? 'hot' : ''}" data-act="${act}"${v ? ` data-v="${v}"` : ''}>
+        <span class="ld-pin"><b>${mr(k)}</b></span>
+        <span class="ld-stop-ic">${ic(icon)}</span>
+        <span class="grow"><span class="ld-stop-tag">${tag}</span><b>${title}</b><small>${sub}</small></span>
+        <span class="arrow">›</span>
+      </button>`;
+  return `
+  <header class="hhero ldh">
+    <div class="hh-row">
+      ${logoHtml()}<b class="hh-name">${brandName()}</b>${examChip()}
+      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
+    </div>
+    <div class="ldh-hello">
+      <small>${hello}${nm ? `, ${esc(nm)}` : ''}!</small>
+      <h1>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास!' : greetLine()}</h1>
+    </div>
+    <div class="ldh-stats">
+      <div><b>${mr(store.streak())}</b><span>सलग दिवस</span></div>
+      <div><b>${mr(st.seen)}</b><span>प्रश्न सोडवले</span></div>
+      <div><b>${st.seen ? `${mr(st.acc)}%` : '—'}</b><span>अचूकता</span></div>
+    </div>
+${heroSlides(e, n)}
+  </header>
+  <main class="wrap hh-main ld-main">
+    <section class="ld-mission ${doneToday ? 'done' : ''}">
+      <span class="ld-beacon" aria-hidden="true"><i></i></span>
+      <div class="grow">
+        <span class="chip">${e.short || e.name} • आजचे मिशन</span>
+        <h2>आजची प्रश्नमंजुषा</h2>
+        <p>${doneToday
+          ? `आजचे गुण: <b>${mr(d.score)}/${mr(d.total)}</b> • उद्या नवीन प्रश्न`
+          : `${mr(QUIZ.PER_TEST)} प्रश्न • प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंगचे गुण`}</p>
+      </div>
+      <button class="btn light" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा' : 'सुरू करा'}</button>
+    </section>
+    <button class="ld-cd" data-act="ex-open" data-v="notice">
+      <span class="ld-cd-n">${hasDate ? `<b>${mr(n.left)}</b><small>दिवस</small>` : ic('cal')}</span>
+      <span class="grow"><small>पुढची परीक्षा • अपडेट्स</small>
+        <b>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : `${esc(e.short || e.name)} • तारीख अजून जाहीर नाही`}</b>
+        <span>${hasDate && n.date ? `${isoMr(n.date)} • नंतर निकाल` : 'परीक्षा व सूचना पाहा'}</span></span>
+      <span class="arrow">›</span>
+    </button>
+    <h3 class="sec">पदाचा मार्ग <small>लाल दिव्यापर्यंत ४ टप्पे</small></h3>
+    <section class="ld-road">
+      ${stop(1, 'tab', 'prac', 'target', 'रोज', 'रोजचा सराव', 'विषयानुसार धडे • चुकलेले पुन्हा')}
+      ${stop(2, 'tab', 'pyq', 'scroll', 'खरे पेपर', 'मागील प्रश्नपत्रिका', 'खरे पेपर • स्पष्टीकरणासह')}
+      ${stop(3, 'prep-open', '', 'clip', 'तयारी', 'अभ्यासक्रम व तयारी', 'अभ्यासक्रम • तयारीचा अंदाज')}
+      ${stop(4, 'tab', 'nikal', 'trophy', live ? '● LIVE' : 'परीक्षेनंतर', 'निकालापूर्वी निकाल', 'उत्तरे भरा → गुण, रँक, गुणपत्रक', live)}
+    </section>
+    ${prep.homeCard(st, store.testsFor(e.id))}
+    ${premiumBlock()}
+    ${user ? '' : `
+    <button class="join-strip" data-act="tab" data-v="auth">
+      <span class="js-ic">${ic('trophy')}</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
+    </button>`}
+    <p class="foot">नवीन प्रश्न नियमितपणे जोडले जातील.</p>
+  </main>
+  ${tabbar()}`;
+}
+
+function homeView() {
+  if (isLD()) return homeViewLD();
+  const e = exam();
+  const d = store.dailyFor(e.id);
+  const doneToday = d.date === today();
+  const st = examStats(e);
+  const h = new Date().getHours();
+  const hello = h < 12 ? 'शुभ प्रभात' : h < 17 ? 'शुभ दुपार' : 'शुभ संध्याकाळ';
+  const nm = (player?.name || user?.name || '').split(' ')[0];
+  const n = nextFor(e.id);
+  const fill = n && n.left !== null && n.left >= 0 ? Math.max(6, Math.min(100, 100 - n.left * 0.8)) : 100;
+  const live = nikal.isLive();
+  return `
+  <header class="hhero">
+    <div class="hh-row">
+      <div class="logo">स</div><b class="hh-name">${APP.name}</b>${examChip()}
+      <span class="grow"></span><div class="streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(store.streak())}</div>
+    </div>
+${heroSlides(e, n, `
+      <div class="hh-slide hh-greet">
+        <div class="grow">
+          <h1>${hello}${nm ? `, ${esc(nm)}` : ''}!<br>${doneToday ? '<em>आजचा सराव पूर्ण</em> — शाब्बास!' : greetLine()}</h1>
+          <p>सलग ${mr(store.streak())} दिवस • ${mr(st.seen)} प्रश्न${st.seen ? ` • ${mr(st.acc)}% अचूकता` : ''}</p>
+        </div>
+        <div class="hh-owl">${owl(doneToday ? 'excited' : 'happy')}</div>
+      </div>`)}
     <section class="daily hh-dq ${doneToday ? 'done' : ''}">
       <div>
         <span class="chip">${e.name} • रोज नवीन</span>
@@ -1272,6 +1356,7 @@ function meView() {
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
+      <button data-act="set-theme">${ic('sparkle', 'il')}<span class="grow"><b>ॲपची रचना</b><small>सध्या: ${isLD() ? 'लालदिवा (नवीन)' : 'सराव (जुनी)'} • बदलण्यासाठी टॅप करा</small></span><span class="arrow">›</span></button>
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
       ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
@@ -1280,7 +1365,7 @@ function meView() {
       <small>ही क्रिया परत घेता येणार नाही. आधी खात्री विचारली जाईल.</small>
       ${user ? '<button class="btn link danger" data-act="delete-account">खाते कायमचे हटवा</button>' : '<button class="btn link danger" data-act="reset">या फोनवरील प्रगती पुसून टाका</button>'}
     </section>
-    <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? `<b style="color:#C86A10">${ic('crown', 'il')} प्रीमियम सक्रिय</b><br>` : ''}‘सराव’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
+    <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? `<b style="color:#C86A10">${ic('crown', 'il')} प्रीमियम सक्रिय</b><br>` : ''}‘${brandName()}’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
     <div class="stack">
     </div>
 `}
@@ -2096,6 +2181,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'start': return startQuiz(el.dataset.mode, el.dataset.sid, el.dataset.lvl);
+    case 'set-theme': setTheme(isLD() ? 'sarav' : 'laladiva'); render(); toast(isLD() ? 'नवीन लालदिवा रचना सुरू' : 'जुनी सराव रचना सुरू'); return;
     case 'path': pathSid = el.dataset.sid; quiz = view === 'result' ? null : quiz; go('path'); return scrollToCurrent();
     case 'ans': return answer(Number(el.dataset.k));
     case 'next': return next();
@@ -2238,7 +2324,7 @@ function scrollToCurrent() {
 }
 
 async function shareScore() {
-  const text = `मी ‘${APP.name}’ अ‍ॅपवर ${examById[quiz.exam].name} – ${quiz.title} मध्ये ${mr(quiz.score)}/${mr(quiz.items.length)} गुण मिळवले! 🎯 तुम्हीपण सराव करा आणि रँकिंगमध्ये या.`;
+  const text = `मी ‘${brandName()}’ अ‍ॅपवर ${examById[quiz.exam].name} – ${quiz.title} मध्ये ${mr(quiz.score)}/${mr(quiz.items.length)} गुण मिळवले! 🎯 तुम्हीपण सराव करा आणि रँकिंगमध्ये या.`;
   try {
     if (Capacitor.isNativePlatform()) {
       const { Share } = await import('@capacitor/share');
