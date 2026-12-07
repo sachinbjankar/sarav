@@ -19,6 +19,7 @@ import { OWL_SVG, greeting, motto, owl, owlLine } from './mascot.js';
 const mascot = (mood) => (isLD() ? `<span class="gc-mood ${mood}">${mood === 'correct' ? i3d('trophy', 'sm') : i3d('clip', 'sm')}</span>` : owl(mood));
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
+import { createPlanner } from './planner.js';
 import { createPrep } from './prep.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
@@ -101,6 +102,9 @@ const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => xPool(sid),
 const typing = createTyping({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), tabbar: () => tabbar(), ads: () => maybeInterstitial(0, 180) });
 const mapgame = createMapGame({ go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk(), view: () => view });
 const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLevel(x), go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk() });
+const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, ic, i3d, exam: () => exam(), examBase: (e) => examBase(e), subj, subjectStats: (sid) => subjectStats(sid),
+  pyqFor: (eid) => pyqFor(eid), pyqStats: () => pyqStats(), noticesFor: (id) => noticesFor(id), hasCa: () => !!caCur(), PER_TEST: QUIZ.PER_TEST,
+  go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
@@ -619,6 +623,7 @@ async function back() {
   else if (view === 'ca') go('home');
   else if (view === 'pyq-topic' || view === 'pyq-search') go('pyq');
   else if (view === 'pyq-detail') go(pyqFrom === 'home' ? 'home' : 'pyq');
+  else if (view === 'plan') { if (planner.cancelSetup()) render(); else go('home'); }
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
@@ -691,12 +696,12 @@ function toast(msg) {
 }
 
 function tabbar() {
-  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
+  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', plan: 'home', exams: 'home', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
-  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab" data-act="next-task" aria-label="पुढचे काम सुरू करा">${ic('play')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
+  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab" data-act="fab-menu" aria-label="सुरू करा — सर्व पर्याय">${ic('play')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -719,9 +724,9 @@ function examStats(e) {
 function pickView() {
   const first = !store.get().exam;
   return `
-  <header class="top tall">
+  ${isLD() ? `<header class="gh-hd gh-brand">${logoHtml('sm')}<div class="grow"><h1>गुलाल</h1><p class="gh-msg">चला, यशाचा गुलाल उधळूया!</p></div></header>` : `<header class="top tall">
     <div class="brand">${logoHtml()}<div><h1>${brandName()}</h1><p>${brandTag()}</p></div></div>
-  </header>
+  </header>`}
   <main class="wrap pick">
     <h2>${first ? 'तुम्ही कोणत्या परीक्षेची तयारी करत आहात?' : 'परीक्षा बदला'}</h2>
     <p class="muted">प्रत्येक परीक्षेचे विषय, आजची प्रश्नमंजुषा व रँकिंग वेगळे आहे. नंतर कधीही बदलता येईल. (परीक्षेचे स्वरूप अधिकृत जाहिरातीनुसार बदलू शकते.)</p>
@@ -738,7 +743,9 @@ function pickView() {
 }
 
 // टॅबचे एकसारखे शीर्षक — लोगो + नाव + परीक्षा
-const tabHead = (title, chip = true) => `<header class="top slim th">${logoHtml('sm')}<h1>${title}</h1>${chip ? examChip() : ''}${isLD() ? bellBtn() : ''}</header>`;
+const tabHead = (title, chip = true) => (isLD()
+  ? `<header class="gh-hd"><div class="grow"><h1>${title}</h1>${chip ? `<p><button class="gh-ex" data-act="tab" data-v="pick">${esc(exam().short || exam().name)} ▾</button></p>` : ''}</div>${bellBtn()}</header>`
+  : `<header class="top slim th">${logoHtml('sm')}<h1>${title}</h1>${chip ? examChip() : ''}</header>`);
 // गुलाल: ‘परीक्षा व सूचना’ आता खालच्या पट्टीत नाही — प्रत्येक शीर्षकात घंटा
 function bellBtn() {
   const n = nextFor(exam()?.id);
@@ -811,20 +818,6 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
 
 // 🎨 गुलाल मुख्य पान ‘आजचा अभ्यास’: तारीख-गोळ्या, आजच्या कामांची कार्डे (3D चिन्हे + रंगीत चिप्स), सर्व विभाग
 const ghChip = (t, c) => `<span class="gh-tg ${c}">${t}</span>`;
-// आजचा सुचवलेला मागील पेपर: न सोडवलेला सर्वात नवीन (अंदाज-पेपर वगळून)
-function ghPaper(e) {
-  const st = pyqStats();
-  const mine = pyqFor(e.id).filter((p) => !p.model).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const p = mine.find((x) => !st[x.id]) || mine[0];
-  return p ? { p, s: st[p.id] } : null;
-}
-// कमकुवत विषय: किमान ५ प्रश्न सोडवलेल्यांपैकी सर्वात कमी अचूकता; नाहीतर अजून न सुरू केलेला विषय
-function ghWeak(e) {
-  const rows = examBase(e).filter((sid) => subj[sid]).map((sid) => ({ sid, ...subjectStats(sid) })).filter((r) => r.total);
-  const seen = rows.filter((r) => r.seen >= 5).sort((a, b) => a.acc - b.acc);
-  if (seen.length && seen[0].acc < 70) return { ...seen[0], weak: true };
-  return rows.find((r) => !r.seen) || seen[0] || rows[0] || null;
-}
 function homeViewLD() {
   const e = exam();
   const d = store.dailyFor(e.id);
@@ -837,54 +830,37 @@ function homeViewLD() {
   const live = nikal.isLive();
   const m = prep.meter();
   const streak = store.streak();
-  // या आठवड्याच्या तारीख-गोळ्या (सोमवार–रविवार); सराव केलेल्या दिवशी हिरवा ठिपका
-  const days = store.get().days || {};
-  const now = new Date(); const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const pills = ['सोम', 'मंगळ', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'].map((k, i) => {
-    const dt = new Date(mon); dt.setDate(mon.getDate() + i); const key = ymd(dt);
-    const did = (days[key]?.n || 0) > 0; const isT = key === today();
-    return `<span class="gh-dp ${isT ? 'on' : ''}"><b>${mr(dt.getDate())}</b><small>${k}</small>${did ? '<i></i>' : ''}</span>`;
-  }).join('');
-  // आजची कामे
   const tpl = mockTemplate();
   const wk = isoWeek(); const ms = mockStats()[`${wk.y}-${wk.w}`];
-  const pp = ghPaper(e); const wkS = ghWeak(e);
+  const leftW = 7 - ((new Date().getDay() + 6) % 7);
   const mins = Math.round((QUIZ.PER_TEST * QUIZ.SECONDS_PER_Q) / 60);
-  const task = (act, icon, title, sub, chips, done) => `
-    <button class="gh-it ${done ? 'done' : ''}" ${act}>
-      <span class="gh-r">${i3d(icon)}<span class="grow"><b>${title}</b><small>${sub}</small></span><span class="gh-go">${done ? ic('ok') : ic('chev')}</span></span>
-      <span class="gh-tags">${chips}</span>
-    </button>`;
-  const tasks = [
-    task('data-act="start" data-mode="daily"', 'target', 'दैनिक प्रश्नमंजुषा', doneToday ? 'आजची पूर्ण • उद्या नवीन प्रश्न' : `${mr(QUIZ.PER_TEST)} प्रश्न • सुमारे ${mr(mins)} मिनिटे`,
-      doneToday ? ghChip(`✓ ${mr(d.score)}/${mr(d.total)} झाले`, 'p4') + ghChip('पुन्हा सोडवा', 'p2') : ghChip(`${mr(QUIZ.PER_TEST)} प्रश्न`, 'p1') + ghChip(`प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} से.`, 'p2') + ghChip('रँकिंग गुण', 'p3'), doneToday),
-    pp ? task(`data-act="pyq-start" data-id="${pp.p.id}"`, 'paper', mrT(esc(pp.p.short || pp.p.title)), pp.s ? `सर्वोत्तम ${mr(pp.s.best)}/${mr(pp.p.count)} • पुन्हा सराव करा` : 'मागील पेपर • अजून सोडवला नाही',
-      ghChip(`${mr(pp.p.count)} प्रश्न`, 'p1') + ghChip(`${mr(pp.p.mins)} मि.`, 'p2') + (pp.p.neg ? ghChip(`−${mr(pp.p.neg)} वजा`, 'p3') : ''), false) : '',
-    wkS ? task(`data-act="path" data-sid="${wkS.sid}"`, 'books', `${esc(subj[wkS.sid].name)}${wkS.weak ? ' — कमकुवत विषय' : ''}`, wkS.weak ? 'छोटा सराव करून अचूकता वाढवा' : wkS.seen ? 'पुढचा धडा सुरू करा' : 'अजून सुरू केला नाही',
-      (wkS.acc !== null && wkS.seen ? ghChip(`अचूकता ${mr(wkS.acc)}%`, wkS.acc < 50 ? 'p1' : 'p3') : ghChip('नवीन विषय', 'p5')) + ghChip(`${mr(wkS.total)} प्रश्न`, 'p2'), false) : '',
-    task('data-act="wm-start"', 'watch', 'साप्ताहिक LIVE टेस्ट', ms ? `दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : `${weekRangeMr()} • रविवार रात्रीपर्यंत`,
-      tpl ? ghChip('● LIVE', 'p1') + ghChip(`${mr(tpl.count)} प्रश्न`, 'p5') + ghChip(`${mr(tpl.mins)} मि.`, 'p2') : ghChip('लोड होत आहे…', 'p2'), !!ms),
-  ].join('');
   const tile = (act, icon, t, sub) => `<button class="gh-tile" ${act}>${i3d(icon)}<b>${t}</b><small>${sub}</small></button>`;
   return `
-  <header class="gh-hd">
-    <div class="grow"><h1>आजचा अभ्यास</h1>
-      <p>${hello}${nm ? ` ${esc(nm)}` : ''} • <button class="gh-ex" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${esc(e.short || e.name)} ▾</button></p></div>
+  <header class="gh-hd gh-brand">
+    ${logoHtml('sm')}<div class="grow"><h1>गुलाल</h1><p class="gh-msg">चला, यशाचा गुलाल उधळूया!</p></div>
     ${streak ? `<span class="gh-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</span>` : ''}
     ${bellBtn()}
   </header>
   <main class="wrap gh-main">
-    <div class="gh-dates" aria-label="या आठवड्याचा सराव">${pills}</div>
-    <div class="gh-sh"><b>आजचे काम</b><button class="gh-plus" data-act="tab" data-v="prac" aria-label="अधिक सराव">+</button></div>
-    ${tasks}
+    <p class="gh-hi">${hello}${nm ? ` <b>${esc(nm)}</b>` : ''} • <button class="gh-ex" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${esc(e.short || e.name)} ▾</button></p>
+    ${planner.datePills('pl-day')}
+    <button class="gh-row gh-row-q ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
+      <span class="gh-rico">${i3d('target')}</span>
+      <span class="grow"><small>आजचे मिशन</small><b>दैनिक प्रश्नमंजुषा</b><em>${doneToday ? `✓ आजचे गुण ${mr(d.score)}/${mr(d.total)} • उद्या नवीन` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मि. • रँकिंग गुण`}</em></span>
+      <span class="gh-rgo">${doneToday ? 'पुन्हा' : 'सुरू करा'}</span>
+    </button>
+    <button class="gh-row gh-row-l" data-act="wm-start"${tpl ? '' : ' disabled'}>
+      <span class="gh-rico">${i3d('watch')}</span>
+      <span class="grow"><small class="lv">● LIVE • ${ms ? `✓ दिली • ${mr(ms.best)}/${mr(ms.total)}` : leftW === 1 ? 'आज रात्री १२ पर्यंत!' : `रविवारपर्यंत • ${mr(leftW)} दिवस`}</small><b>साप्ताहिक LIVE टेस्ट</b><em>${tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि.${tpl.neg ? ` • −${mr(tpl.neg)}` : ''}` : 'पेपर लोड होत आहे…'}</em></span>
+      <span class="gh-rgo">${ms ? 'पुन्हा' : 'आता द्या'}</span>
+    </button>
+    ${planner.homeCard()}
     <div class="gh-sh"><b>सर्व विभाग</b></div>
-    <section class="gh-tiles">
+    <section class="gh-tiles gh-tiles4">
       ${tile('data-act="tab" data-v="pyq"', 'paper', 'मागील पेपर', 'खरे पेपर')}
       ${tile('data-act="tab" data-v="nikal"', 'trophy', 'निकालापूर्वी निकाल', live ? '● LIVE' : 'परीक्षेनंतर')}
-      ${tile('data-act="tab" data-v="prac"', 'books', 'विषयवार सराव', 'धडे व पातळ्या')}
-      ${tile('data-act="prep-open"', 'clip', m.firm ? `तयारी ${mr(m.score)}%` : 'माझी तयारी', m.firm ? 'गुलाल मीटर' : `${mr(m.need)} प्रश्नांनंतर`)}
-      ${tile('data-act="tab" data-v="exams"', 'cal', hasDate ? `${mr(n.left)} दिवस बाकी` : 'परीक्षा व सूचना', 'तारखा व सूचना')}
-      ${tile('data-act="tab" data-v="saved"', 'star', 'जतन केलेले', 'तुमचे प्रश्न')}
+      ${tile('data-act="tab" data-v="prac"', 'books', 'विषयवार सराव', 'धडे')}
+      ${tile('data-act="prep-open"', 'clip', m.firm ? `तयारी ${mr(m.score)}%` : 'माझी तयारी', m.firm ? 'मीटर' : 'अंदाज')}
     </section>
     ${premiumBlock()}
     ${user ? '' : `
@@ -896,17 +872,38 @@ function homeViewLD() {
   ${tabbar()}`;
 }
 
-// मधले ▶ बटण: आजचे पुढचे काम — आधी दैनिक प्रश्नमंजुषा, मग मागील पेपर, मग कमकुवत विषय
-function nextTask() {
+// ▶ मधले बटण: खालून उघडणारी पर्याय-यादी — वर प्लॅनरनुसार पुढचे काम, खाली सर्व वैशिष्ट्ये
+function fabSheet() {
+  const nt = planner.nextTask();
   const e = exam();
-  const d = store.dailyFor(e.id);
-  if (d.date !== today()) return startQuiz('daily');
-  const pp = ghPaper(e);
-  if (pp && !pp.s) { pyqSel = pp.p.id; return go('pyq-detail'); }
-  const w = ghWeak(e);
-  if (w) { pathSid = w.sid; return go('path'); }
-  return go('prac');
+  const doneToday = store.dailyFor(e.id).date === today();
+  const top = nt ? { act: nt.act, t: nt.t, sub: 'पुढचे काम (प्लॅनरनुसार)', icon: nt.icon }
+    : !doneToday ? { act: 'data-act="start" data-mode="daily"', t: 'दैनिक प्रश्नमंजुषा', sub: 'आजचे मिशन', icon: 'target' }
+    : { act: 'data-act="pl-open"', t: planner.has() ? 'आजचे सर्व काम पूर्ण! 🎉' : 'माझा प्लॅन बनवा', sub: planner.has() ? 'प्लॅनर पाहा' : '३० सेकंदांत रोजचा अभ्यास-प्लॅन', icon: 'cal' };
+  const F = [
+    ['data-act="start" data-mode="daily"', 'target', '#FDE4EE', 'दैनिक प्रश्नमंजुषा'],
+    ['data-act="wm-start"', 'watch', '#EFE7FC', 'LIVE टेस्ट'],
+    ['data-act="tab" data-v="pyq"', 'paper', '#FFF0D6', 'मागील पेपर'],
+    ['data-act="start" data-mode="mixed"', 'books', '#E3EEFF', 'मिश्र सराव'],
+    ['data-act="start" data-mode="wrong"', 'redo', '#FDE4EE', 'चुकलेले प्रश्न'],
+    ['data-act="pl-open"', 'cal', '#E2F5EA', 'माझा प्लॅनर'],
+    ['data-act="tab" data-v="nikal"', 'trophy', '#FFF0D6', 'निकालापूर्वी निकाल'],
+    ['data-act="mock-info"', 'clip', '#E3EEFF', 'सराव पेपर'],
+    ['data-act="tab" data-v="saved"', 'star', '#FFF0D6', 'जतन केलेले'],
+    ['data-act="ca-open"', 'news', '#E2F5EA', 'चालू घडामोडी'],
+    ['data-act="ar-open"', 'game', '#EFE7FC', 'खेळा व शिका'],
+    ['data-act="ty-home"', 'keys', '#E3EEFF', 'टायपिंग सराव'],
+  ];
+  return `<div class="gh-sbg" data-act="fab-close"></div>
+  <div class="gh-sheet" role="dialog" aria-label="काय सुरू करायचे?">
+    <i class="gh-grab"></i>
+    <button class="gh-next" ${top.act}>${i3d(top.icon)}<span class="grow"><small>${top.sub}</small><b>${top.t}</b></span><span class="gh-ngo">सुरू</span></button>
+    <b class="gh-st">काय सुरू करायचे?</b>
+    <div class="gh-fgrid">${F.map(([a, icn, bg, t]) => `<button class="gh-ft" ${a}><span style="background:${bg}">${i3d(icn)}</span><b>${t}</b></button>`).join('')}</div>
+  </div>
+  <button class="gh-fab gh-fab-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>`;
 }
+function openFab() { modalRoot.innerHTML = `<div class="gh-sheet-root">${fabSheet()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
 
 // 👋 पहिल्यांदा उघडल्यावर स्वागत पान (गुलाल रचना)
 const WELCOME_KEY = 'gulal.welcomed';
@@ -2233,6 +2230,13 @@ function premiumBlock() {
   if (isMpscGat(exam()?.id) && patCard()) rows.push(['pat-open', 'g2', 'scope', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
   rows.push(['tr-open', 'g3', 'brain', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
   rows.push(['ar-open', 'g4', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
+  if (isLD()) {
+    const IC3 = { news: 'news', scope: 'target', brain: 'star', game: 'game' };
+    return `<section class="pz-mini">
+    <div class="pz-mh"><span class="pz-cr">${ic('crown')}</span><b class="grow">गुलाल प्रीमियम</b>${PRO()}</div>
+    <div class="pz-mrow">${rows.map(([act, , icn, t, , tag]) => `<button class="pz-mi" data-act="${act}">${i3d(IC3[icn] || 'star')}<b>${t}</b>${tag ? `<em>${tag}</em>` : ''}</button>`).join('')}</div>
+  </section>`;
+  }
   return `<section class="pz-box">
     <div class="pz-h"><span class="pz-cr">${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम</b><small>${refDaysLeft() && !permPremium() ? `आमंत्रणातून सक्रिय • ${mr(refDaysLeft())} दिवस बाकी` : 'टॉपर्ससाठी खास विभाग'}</small></span>${PRO()}</div>
     <div class="pz-list">${rows.map(([act, g, icn, t, sub, tag]) => `<button class="pz-row" data-act="${act}"><span class="pz-ic ${g}">${ic(icn)}</span><span class="grow"><b>${t}</b><small>${sub}</small></span>${tag ? `<em>${tag}</em>` : ''}<span class="pz-ar">›</span></button>`).join('')}</div>
@@ -2294,7 +2298,7 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
-  views['pyq-detail'] = pyqDetailView;
+  views['pyq-detail'] = pyqDetailView; views.plan = planner.view;
   if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
   app.innerHTML = (views[view] || homeView)();
   { const tb = !!app.querySelector('.tabbar'); document.body.classList.toggle('tabs', tb); setAdAboveTabs(tb); }
@@ -2305,6 +2309,7 @@ function render(keepAnim = false) {
 // ---------- क्लिक ----------
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'auth-form') { e.preventDefault(); submitAuth(); }
+  else if (planner.submit(e.target)) e.preventDefault();
 });
 
 document.addEventListener('click', async (e) => {
@@ -2319,6 +2324,9 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'modal-no') { if (e.target === el) closeModal(false); return; }
   if (el.classList.contains('disabled')) return;
+  if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
+  if (act === 'fab-menu') return openFab();
+  if (act.startsWith('pl-') && await planner.click(act, el)) return;
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
   if (act.startsWith('ty-') && await typing.click(act, el)) return;
   if (act.startsWith('mg-') && await mapgame.click(act, el)) return;
@@ -2421,7 +2429,6 @@ document.addEventListener('click', async (e) => {
       pyqKind = el.dataset.k;
       render();
       break;
-    case 'next-task': return nextTask();
     case 'welcome-go': try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) { /* ठीक */ } return render();
     case 'pyq-go': {
       const p = pyqMeta(pyqSel);
@@ -2527,7 +2534,7 @@ async function maybeAskNotify() {
   refreshNotify();
 }
 document.addEventListener('change', async (ev) => {
-  const t = ev.target; if (!t.matches?.('.nt-sw')) return;
+  const t = ev.target; if (planner.change(t)) return; if (!t.matches?.('.nt-sw')) return;
   updateSetting(t.dataset.nt, t.checked);
   if (t.dataset.nt === 'on' && t.checked && isNative() && (await permissionState()) !== 'granted') await askPermission();
   await refreshNotify(); render();

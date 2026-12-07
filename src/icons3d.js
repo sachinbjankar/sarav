@@ -68,6 +68,27 @@ const ICONS = {
     <circle cx="32" cy="32" r="22" fill="url(#d3a)"/>
     <path d="M42 26 A12 12 0 1 0 43 37" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M36 22 L45 25 L42 33 Z" fill="#fff"/>
     <path d="M17 25 A16 16 0 0 1 24 16" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  // चालू घडामोडी: वर्तमानपत्र
+  news: `<defs>${G('n3a', '#5FD39A', '#18A35E')}${G('n3b', '#FFFFFF', '#EEF6F1')}</defs>${SH}
+    <rect x="10" y="10" width="40" height="44" rx="7" fill="url(#n3a)"/><rect x="14" y="14" width="32" height="36" rx="4" fill="url(#n3b)"/>
+    <rect x="18" y="19" width="24" height="6" rx="2" fill="#18A35E"/><rect x="18" y="29" width="11" height="10" rx="2" fill="#FFB400"/>
+    <rect x="32" y="29" width="10" height="3" rx="1.5" fill="#C5DDD0"/><rect x="32" y="35" width="10" height="3" rx="1.5" fill="#C5DDD0"/><rect x="18" y="42" width="24" height="3" rx="1.5" fill="#C5DDD0"/>
+    <path d="M50 22 h6 a3 3 0 0 1 3 3 v22 a6 6 0 0 1 -6 6 h-3z" fill="#139152"/><path d="M14 16 l6 -1" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>`,
+
+  // खेळा व शिका: गेम कंट्रोलर
+  game: `<defs>${G('g3a', '#A98BFF', '#6B3FD6')}</defs>${SH}
+    <path d="M14 22 h36 a10 10 0 0 1 10 11 l-2 12 a6 6 0 0 1 -10 3 l-6 -6 h-20 l-6 6 a6 6 0 0 1 -10 -3 l-2 -12 a10 10 0 0 1 10 -11z" fill="url(#g3a)"/>
+    <rect x="17" y="30" width="4" height="12" rx="2" fill="#fff"/><rect x="13" y="34" width="12" height="4" rx="2" fill="#fff"/>
+    <circle cx="44" cy="31" r="3.2" fill="#FFB400"/><circle cx="50" cy="37" r="3.2" fill="#FF5C8A"/>
+    <path d="M18 25 h10" stroke="#fff" stroke-opacity=".55" stroke-width="2.6" stroke-linecap="round"/>`,
+
+  // टायपिंग: कीबोर्ड
+  keys: `<defs>${G('y3a', '#7DB4FF', '#2F6BE0')}${G('y3b', '#FFFFFF', '#E6EEFB')}</defs>${SH}
+    <rect x="6" y="18" width="52" height="32" rx="8" fill="url(#y3a)"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<rect x="${11 + i * 9}" y="23" width="7" height="6" rx="1.6" fill="url(#y3b)"/>`).join('')}
+    ${[0, 1, 2, 3, 4].map((i) => `<rect x="${11 + i * 9}" y="32" width="7" height="6" rx="1.6" fill="url(#y3b)"/>`).join('')}
+    <rect x="18" y="41" width="28" height="5" rx="2" fill="#FFB400"/>
+    <path d="M10 21 h10" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>`,
 };
 
 export const i3d = (name, cls = '') => `<span class="i3d ${cls}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg></span>`;

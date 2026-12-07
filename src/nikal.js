@@ -81,7 +81,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     if (top) {
       const st = stateOf(top);
       if (st.k === 'open') { sub = `${esc(top.short)} • उत्तरे भरा व रँक पाहा`; right = '<span class="nk-live">LIVE</span>'; }
-      else if (st.k === 'today') sub = `${esc(top.short)} • आज परीक्षा! शुभेच्छा 💪`;
+      else if (st.k === 'today') sub = `${esc(top.short)} • आज परीक्षा! शुभेच्छा!`;
       else if (st.k === 'waiting' || st.k === 'soon') sub = `${esc(top.short)} • रँक तपासणी लवकरच`;
       else { sub = `${esc(top.short)} • परीक्षेला`; right = `<span class="nk-mini" data-cdmini="${st.examAt}"></span>`; }
     }
@@ -93,20 +93,20 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
 
   function examCard(x) {
     const st = stateOf(x);
-    const sharable = st.examAt ? `<button class="btn ghost sm" data-act="nk-tell" data-id="${x.id}">📤 मित्रांना सांगा</button>` : '';
+    const sharable = st.examAt ? `<button class="btn ghost sm" data-act="nk-tell" data-id="${x.id}">${ic('share', 'il')} मित्रांना सांगा</button>` : '';
     let body = '';
     if (st.k === 'upcoming') body = `<small class="nk-lbl">परीक्षेला उरलेला वेळ</small>${cdBox(st.examAt)}
-      <p class="nk-when">📅 परीक्षा: <b>${dateMr(st.examAt)}</b><br>📝 उत्तरे भरणे सुरू: <b>${dateMr(st.openAt)}</b> (परीक्षेनंतर ${mr(x.openAfterDays ?? 2)} दिवसांनी)</p>
-      <button class="btn disabled">🔒 परीक्षेनंतर उघडेल</button>${sharable}`;
-    else if (st.k === 'today') body = `<p class="nk-today">आज परीक्षा! सर्वांना शुभेच्छा 💪</p><small class="nk-lbl">उत्तरे भरणे सुरू होण्यास</small>${cdBox(st.openAt)}
-      <p class="nk-when">पेपर झाल्यावर तुमची उत्तरे लक्षात ठेवा / प्रश्नपत्रिका जपून ठेवा 📄</p>${sharable}`;
+      <p class="nk-when">${ic('cal', 'il')} परीक्षा: <b>${dateMr(st.examAt)}</b><br>${ic('pencil', 'il')} उत्तरे भरणे सुरू: <b>${dateMr(st.openAt)}</b> (परीक्षेनंतर ${mr(x.openAfterDays ?? 2)} दिवसांनी)</p>
+      <button class="btn disabled">${ic('lock', 'il')} परीक्षेनंतर उघडेल</button>${sharable}`;
+    else if (st.k === 'today') body = `<p class="nk-today">आज परीक्षा! सर्वांना शुभेच्छा!</p><small class="nk-lbl">उत्तरे भरणे सुरू होण्यास</small>${cdBox(st.openAt)}
+      <p class="nk-when">पेपर झाल्यावर तुमची उत्तरे लक्षात ठेवा / प्रश्नपत्रिका जपून ठेवा.</p>${sharable}`;
     else if (st.k === 'waiting') body = `<small class="nk-lbl">प्रश्नपत्रिका व उत्तरतालिका तयार होत आहे… उत्तरे भरणे सुरू होण्यास</small>${cdBox(st.openAt)}${sharable}`;
     else if (st.k === 'soon') body = '<p class="nk-when">⏳ प्रश्नपत्रिका थोड्याच वेळात उपलब्ध होईल. पुन्हा तपासा.</p>';
-    else if (st.k === 'tba') body = `<p class="nk-when">🗓️ ${esc(st.note)}<br>तारीख जाहीर झाल्यावर येथे काउंटडाउन सुरू होईल.</p>`;
+    else if (st.k === 'tba') body = `<p class="nk-when">${ic('cal', 'il')} ${esc(st.note)}<br>तारीख जाहीर झाल्यावर येथे काउंटडाउन सुरू होईल.</p>`;
     else {
       const d = loadDraft(x.id);
-      body = `<p class="nk-when">${st.status === 'final' ? '✅ आयोगाची अंतिम उत्तरतालिका' : '🟠 तात्पुरती उत्तरतालिका — अंतिम आल्यावर गुण आपोआप अपडेट'}</p>
-        <button class="btn primary" data-act="nk-open" data-id="${x.id}">${d?.submitted ? '🏆 माझा निकाल पाहा' : d ? '✏️ उत्तरे भरणे सुरू ठेवा' : '📝 उत्तरे भरा व रँक पाहा'}</button>`;
+      body = `<p class="nk-when">${st.status === 'final' ? `${ic('ok', 'il')} आयोगाची अंतिम उत्तरतालिका` : `${ic('clock', 'il')} तात्पुरती उत्तरतालिका — अंतिम आल्यावर गुण आपोआप अपडेट`}</p>
+        <button class="btn primary" data-act="nk-open" data-id="${x.id}">${d?.submitted ? `${ic('trophy', 'il')} माझा निकाल पाहा` : d ? `${ic('pencil', 'il')} उत्तरे भरणे सुरू ठेवा` : `${ic('pencil', 'il')} उत्तरे भरा व रँक पाहा`}</button>`;
     }
     const badge = { open: '<span class="nb hot">LIVE</span>', today: '<span class="nb warn">आज</span>', upcoming: '<span class="nb ok">आगामी</span>', waiting: '<span class="nb warn">लवकरच</span>', soon: '<span class="nb warn">लवकरच</span>', tba: '<span class="nb">तारीख अनिश्चित</span>' }[st.k];
     return `<section class="nk-exam ${st.k}"><div class="nk-exam-top">${badge}</div><b class="nk-title">${mrD(esc(x.title))}</b>${body}</section>`;
@@ -125,7 +125,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
         <ol><li>परीक्षेनंतर २ दिवसांत येथे प्रश्नपत्रिका उपलब्ध होईल</li><li>तुम्ही परीक्षेत दिलेली उत्तरे भरा (५ मिनिटे)</li><li>तुमचे गुण व सर्व विद्यार्थ्यांमधील रँक लगेच पाहा</li></ol>
       </section>
       ${list.map(examCard).join('') || '<p class="muted">आगामी परीक्षा लवकरच येथे दिसतील.</p>'}
-      ${sample ? `<button class="nk-sample" data-act="nk-open" data-id="${sample.id}">👀 हे कसे काम करते? नमुना पाहा (${mrD(esc(sample.short.replace('नमुना: ', '')))})</button>` : ''}
+      ${sample ? `<button class="nk-sample" data-act="nk-open" data-id="${sample.id}">${ic('help', 'il')} हे कसे काम करते? नमुना पाहा (${mrD(esc(sample.short.replace('नमुना: ', '')))})</button>` : ''}
       <p class="muted small n-disc">हा फक्त अंदाज आहे. रँक ‘गुलाल’ वापरणाऱ्या विद्यार्थ्यांमधील आहे; अधिकृत निकाल व कट-ऑफ आयोगच जाहीर करेल. परीक्षांच्या तारखा आयोगाच्या सूचनांनुसार.</p>
     </main>${tabbar()}`;
   }
@@ -192,7 +192,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     cur.ans = r.ans; saveDraft();
     const g = document.getElementById('nk-grid'); if (g) g.innerHTML = gridCells(key);
     const m = document.getElementById('nk-type-msg');
-    if (m) m.innerHTML = r.bad ? `⚠️ ${mr(r.bad)} चुकीचे अंक (५–९) — फक्त ०–४ वापरा` : r.extra ? `⚠️ ${mr(r.extra)} अंक जास्त आहेत — फक्त पहिले ${mr(cur.data.count)} धरले` : `✅ ${mr(r.typed)}/${mr(cur.data.count)} प्रश्न भरले`;
+    if (m) m.innerHTML = r.bad ? `${ic('warn', 'il')} ${mr(r.bad)} चुकीचे अंक (५–९) — फक्त ०–४ वापरा` : r.extra ? `${ic('warn', 'il')} ${mr(r.extra)} अंक जास्त आहेत — फक्त पहिले ${mr(cur.data.count)} धरले` : `${ic('ok', 'il')} ${mr(r.typed)}/${mr(cur.data.count)} प्रश्न भरले`;
     const bar = document.querySelector('.nk-bar b'); if (bar) bar.textContent = mr(r.ans.filter((a) => a !== null).length);
   }
   document.addEventListener('input', (e) => {
@@ -232,19 +232,19 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
         <div class="nk-info">
           <label>नाव <input id="nk-name" type="text" maxlength="40" placeholder="उमेदवाराचे नाव (ऐच्छिक)" value="${esc(cur.info?.name || '')}"></label>
           <label>बैठक क्रमांक <input id="nk-seat" type="text" inputmode="text" maxlength="20" placeholder="Seat No. (ऐच्छिक)" value="${esc(cur.info?.seat || '')}"></label>
-          <small class="muted">🔒 ही माहिती फक्त तुमच्या गुणपत्रकावर दिसते; फोनवरच राहते.</small>
+          <small class="muted">${ic('lock', 'il')} ही माहिती फक्त तुमच्या गुणपत्रकावर दिसते; फोनवरच राहते.</small>
         </div>
         <div class="nk-modes">
-          <button class="${mode === 'tap' ? 'on' : ''}" data-act="nk-mode" data-m="tap">👆 टॅप करा</button>
+          <button class="${mode === 'tap' ? 'on' : ''}" data-act="nk-mode" data-m="tap">टॅप करा</button>
           <button class="${mode === 'type' ? 'on' : ''}" data-act="nk-mode" data-m="type">⌨️ झटपट टाइप</button>
-          <button class="soon" data-act="nk-mode" data-m="scan">📷 स्कॅन <small>लवकरच</small></button>
+          <button class="soon" data-act="nk-mode" data-m="scan">स्कॅन <small>लवकरच</small></button>
         </div>
         ${mode === 'tap' ? `<label class="nk-toggle"><input type="checkbox" data-act="nk-showq" ${cur.showQ ? 'checked' : ''}> प्रश्नही दाखवा</label>
         <small class="muted">प्रत्येक प्रश्नासाठी तुम्ही परीक्षेत निवडलेला पर्याय दाबा. उत्तर दिले नसल्यास ‘सोडला’.</small>` : ''}
       </section>
       ${mode === 'type' ? typeBox(key) : rows}
     </main>
-    <div class="nk-bar"><span><b>${mr(filled)}</b>/${mr(data.count)} भरले</span><button class="btn primary" data-act="nk-submit">निकाल पाहा 🏆</button></div>`;
+    <div class="nk-bar"><span><b>${mr(filled)}</b>/${mr(data.count)} भरले</span><button class="btn primary" data-act="nk-submit">निकाल पाहा</button></div>`;
   }
 
   function setAns(i, k) {
@@ -320,7 +320,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
       const mx = Math.max(...st.hist, 1);
       const myBin = Math.min(st.hist.length - 1, Math.max(0, Math.floor(pct * st.hist.length)));
       rank = `<section class="nr-card nr-rank">
-        <div class="nr-sec-h"><span>🏅 तुमचा रँक</span>${st.demo ? '<em class="nr-demo">डेमो आकडे</em>' : ''}</div>
+        <div class="nr-sec-h"><span>${ic('medal', 'il')} तुमचा रँक</span>${st.demo ? '<em class="nr-demo">डेमो आकडे</em>' : ''}</div>
         <div class="nr-rank-big"><b>#${mr(st.rank.toLocaleString('en-IN'))}</b><span>एकूण ${mr(st.total.toLocaleString('en-IN'))} विद्यार्थ्यांपैकी</span></div>
         <div class="nr-ahead"><div class="nr-ahead-bar"><i style="width:${ahead}%"></i></div>
           <p>तुम्ही <b>${mr(ahead)}%</b> विद्यार्थ्यांपेक्षा पुढे आहात</p></div>
@@ -342,7 +342,7 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
     const today = new Date();
     return `
     <header class="nr-head">
-      <div class="nr-head-row"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><b>🏆 माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? '✔ अंतिम उत्तरतालिका' : '⏳ तात्पुरती उत्तरतालिका'}</em></div>
+      <div class="nr-head-row"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><b>माझा निकाल</b><span class="grow"></span><em>${data.status === 'final' ? 'अंतिम उत्तरतालिका' : 'तात्पुरती उत्तरतालिका'}</em></div>
       <p class="nr-head-kick">निकालापूर्वी निकाल</p>
       <h2>${mrD(esc(meta.title))}</h2>
       <p class="nr-who">${info.name ? esc(info.name) + ' • ' : ''}${info.seat ? 'बैठक क्र. ' + esc(info.seat) + ' • ' : ''}संच ${esc(cur.series)}</p>
