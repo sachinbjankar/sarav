@@ -89,6 +89,12 @@ const ICONS = {
     ${[0, 1, 2, 3, 4].map((i) => `<rect x="${11 + i * 9}" y="32" width="7" height="6" rx="1.6" fill="url(#y3b)"/>`).join('')}
     <rect x="18" y="41" width="28" height="5" rx="2" fill="#FFB400"/>
     <path d="M10 21 h10" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>`,
+  // ज्ञान रील्स: फोनवर प्ले बटण
+  reel: `<defs>${G('rl3a', '#FF7AA8', '#D6246E')}${G('rl3b', '#FFFFFF', '#FDE8F0')}</defs>${SH}
+    <rect x="16" y="6" width="32" height="52" rx="8" fill="url(#rl3a)"/><rect x="19" y="11" width="26" height="40" rx="4" fill="url(#rl3b)"/>
+    <path d="M28 23 l12 8 -12 8z" fill="#D6246E"/><rect x="28" y="53.5" width="8" height="2" rx="1" fill="#fff" opacity=".8"/>
+    <circle cx="49" cy="14" r="7" fill="#FFB400"/><path d="M46.5 14 h5 M49 11.5 v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M21 14 h8" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>`,
 };
 
 export const i3d = (name, cls = '') => `<span class="i3d ${cls}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg></span>`;

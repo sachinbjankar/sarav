@@ -11,6 +11,7 @@ db.players ||= {};    // uid → player
 db.progress ||= {};
 db.session ||= null;
 db.nikal ||= {};
+db.reels ||= null;    // डेमो रील्स (नमुना) — पहिल्यांदा भरल्या जातात
 db.refs ||= {};       // refereeUid → { by, at, dev }  (आमंत्रण दावे)      // examId → { id → score } (फक्त या फोनवर)
 const save = () => { try { localStorage.setItem(K, JSON.stringify(db)); } catch (_) { /* ignore */ } };
 
@@ -122,10 +123,32 @@ export const backend = {
     const list = await this.leaderboard(exam, period);
     return list.filter((x) => x.pts > pts).length + 1;
   },
-};
 
-function erf(x) { // Abramowitz–Stegun
-  const t = 1 / (1 + 0.3275911 * Math.abs(x));
-  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-  return x >= 0 ? y : -y;
+  // ---- 🎬 ज्ञान रील्स (डेमो: याच ब्राउझरमध्ये; नमुना रील्स काल्पनिक) ----
+  async isAdmin() { return !!db.session; },   // डेमोमध्ये लॉगिन केलेला कोणीही ‘मंजुरी’ पाहू शकतो
+  async reelsFeed() { await wait(); return reelsDb().filter((r) => r.status === 'ok').sort((a, b) => b.at - a.at); },
+  async reelsMine() { return db.session ? reelsDb().filter((r) => r.uid === db.session).sort((a, b) => b.at - a.at) : []; },
+  async reelsQueue() { const all = reelsDb(); return { pending: all.filter((r) => r.status === 'pending'), reported: all.filter((r) => r.status === 'ok' && r.reports > 0) }; },
+  async reelAdd({ yt, title, line, subj, name }) {
+    await wait(); if (!db.session) fail('auth-required');
+    reelsDb().push({ id: 'r' + Date.now().toString(36), uid: db.session, name, yt, title, line, subj, status: 'pending', likes: 0, reports: 0, at: Date.now() }); save();
+  },
+  async reelLike(id, on) { const r = reelsDb().find((x) => x.id === id); if (r) { r.likes = Math.max(0, r.likes + (on ? 1 : -1)); save(); } },
+  async reelReport(id) { const r = reelsDb().find((x) => x.id === id); if (r) { r.reports += 1; save(); } },
+  async reelSet(id, status) { const r = reelsDb().find((x) => x.id === id); if (r) { if (status === 'clear') r.reports = 0; else r.status = status; save(); } },
+  async reelDelete(id) { db.reels = reelsDb().filter((x) => x.id !== id); save(); },
+};
+function reelsDb() {
+  if (!db.reels) {
+    const now = Date.now(), h = 3600000;
+    db.reels = [
+      ['मराठा साम्राज्य: ५ महत्त्वाच्या लढाया', 'गट-ब पूर्वसाठी एका मिनिटात', 'itihas', '@raj.mpsc', 1240],
+      ['कलम ३७० ते ३७२ — ३० सेकंदात', 'राज्यघटनेचे महत्त्वाचे कलम', 'rajyaghatana', '@police.vijay', 860],
+      ['महाराष्ट्रातील नद्या — लक्षात ठेवण्याची ट्रिक', 'उगम ते संगम एका ट्रिकमध्ये', 'bhugol', '@talathi.tai', 530],
+      ['सरळव्याज-चक्रवाढ व्याज शॉर्टकट', 'गणिताचे २ सूत्र, १० सेकंद', 'ganit', '@ganit.guru', 410],
+      ['नोव्हेंबर २०२६ — टॉप ५ चालू घडामोडी', 'या महिन्याचे महत्त्वाचे विषय', 'chalu', '@ca.daily', 300],
+    ].map(([title, line, subj, name, likes], i) => ({ id: `demo${i}`, uid: `demo${i}`, name, yt: '', title, line, subj, status: 'ok', likes, reports: 0, at: now - (i + 1) * 5 * h, demo: true }));
+    save();
+  }
+  return db.reels;
 }

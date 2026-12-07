@@ -3,6 +3,9 @@
 //   players/{uid}  सार्वजनिक: { name, dist, tot, tests, last, lastExam, t_<exam>, w<week>_<exam> }  ← रँकिंगसाठी
 //   nikal/{exam}/entries/{uid}  { score, at }                                             ← निकालापूर्वी निकाल
 //   users/{uid}    खासगी:     { progress: {...}, updatedAt }                                       ← फक्त त्या व्यक्तीला दिसते
+//   reels/{id}     ज्ञान रील्स: { uid, name, yt, title, line, subj, status: pending|ok|no, likes, reports, at }
+//     reels/{id}/likes/{uid}, reels/{id}/reports/{uid}   ← प्रत्येकी एकदाच
+//   admins/{uid}   (Firebase console मधून हाताने) — रील्स मंजूर करणारे
 import { initializeApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -10,7 +13,7 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit, getDocs,
-  getCountFromServer, increment, serverTimestamp,
+  getCountFromServer, increment, serverTimestamp, writeBatch, addDoc,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { firebaseConfig } from './config.js';
@@ -50,6 +53,7 @@ export const backend = {
     await deleteDoc(doc(db, 'players', u.uid));
     await deleteDoc(doc(db, 'users', u.uid));
     try { await deleteDoc(doc(db, 'refcodes', codeFor(u.uid))); } catch (_) { /* नसेल */ }
+    try { const mine = await getDocs(query(collection(db, 'reels'), where('uid', '==', u.uid))); await Promise.all(mine.docs.map((d) => deleteDoc(d.ref))); } catch (_) { /* नसेल */ }
     await deleteUser(u);
   },
 
@@ -126,4 +130,50 @@ export const backend = {
     const c = await getCountFromServer(query(collection(db, 'players'), where(f, '>', pts)));
     return c.data().count + 1;
   },
+
+  // ---- 🎬 ज्ञान रील्स (फक्त YouTube Shorts दुवे; व्हिडिओ आपल्याकडे साठवले जात नाहीत) ----
+  async isAdmin() {
+    const u = auth.currentUser; if (!u) return false;
+    try { return (await getDoc(doc(db, 'admins', u.uid))).exists(); } catch (_) { return false; }
+  },
+  async reelsFeed() {
+    const snap = await getDocs(query(collection(db, 'reels'), where('status', '==', 'ok'), limit(150)));
+    return snap.docs.map(reelOf).sort((a, b) => b.at - a.at);
+  },
+  async reelsMine() {
+    const u = auth.currentUser; if (!u) return [];
+    const snap = await getDocs(query(collection(db, 'reels'), where('uid', '==', u.uid), limit(50)));
+    return snap.docs.map(reelOf).sort((a, b) => b.at - a.at);
+  },
+  async reelsQueue() {
+    const [p, r] = await Promise.all([
+      getDocs(query(collection(db, 'reels'), where('status', '==', 'pending'), limit(100))),
+      getDocs(query(collection(db, 'reels'), where('reports', '>', 0), limit(100))),
+    ]);
+    return { pending: p.docs.map(reelOf).sort((a, b) => a.at - b.at), reported: r.docs.map(reelOf).filter((x) => x.status === 'ok').sort((a, b) => b.reports - a.reports) };
+  },
+  async reelAdd({ yt, title, line, subj, name }) {
+    const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });
+    await addDoc(collection(db, 'reels'), { uid: u.uid, name, yt, title, line, subj, status: 'pending', likes: 0, reports: 0, at: serverTimestamp() });
+  },
+  async reelLike(id, on) {
+    const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });
+    const b = writeBatch(db);
+    const l = doc(db, 'reels', id, 'likes', u.uid);
+    if (on) b.set(l, { at: serverTimestamp() }); else b.delete(l);
+    b.update(doc(db, 'reels', id), { likes: increment(on ? 1 : -1) });
+    await b.commit();
+  },
+  async reelReport(id, why) {
+    const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });
+    const r = doc(db, 'reels', id, 'reports', u.uid);
+    if ((await getDoc(r)).exists()) return;
+    const b = writeBatch(db);
+    b.set(r, { why, at: serverTimestamp() });
+    b.update(doc(db, 'reels', id), { reports: increment(1) });
+    await b.commit();
+  },
+  async reelSet(id, status) { await updateDoc(doc(db, 'reels', id), status === 'clear' ? { reports: 0 } : { status }); },
+  async reelDelete(id) { await deleteDoc(doc(db, 'reels', id)); },
 };
+const reelOf = (d) => { const x = d.data(); return { id: d.id, ...x, at: x.at?.toMillis?.() || Date.now() }; };

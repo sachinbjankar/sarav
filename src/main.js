@@ -20,6 +20,7 @@ const mascot = (mood) => (isLD() ? `<span class="gc-mood ${mood}">${mood === 'co
 import { createNikal } from './nikal.js';
 import { createTyping } from './typing.js';
 import { createPlanner } from './planner.js';
+import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
@@ -105,6 +106,9 @@ const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLe
 const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, ic, i3d, exam: () => exam(), examBase: (e) => examBase(e), subj, subjectStats: (sid) => subjectStats(sid),
   pyqFor: (eid) => pyqFor(eid), pyqStats: () => pyqStats(), noticesFor: (id) => noticesFor(id), hasCa: () => !!caCur(), PER_TEST: QUIZ.PER_TEST,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view, confirmBox: (...a) => confirmBox(...a) });
+const reels = createReels({ backend, esc, mr, ic, i3d, user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
+  go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), confirmBox: (...a) => confirmBox(...a),
+  shareText: (t) => shareText(t), appUrl: () => inviteUrl(user ? codeFor(user.uid) : '') });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
@@ -284,6 +288,13 @@ const wrongQuestions = (e) => {
 };
 
 let sylId = null;
+async function shareText(text) {
+  try {
+    if (Capacitor.isNativePlatform()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); }
+    else if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast('संदेश कॉपी झाला — WhatsApp वर पेस्ट करा'); }
+  } catch (_) { /* रद्द */ }
+}
 // ---------- 🎁 मित्रांना आमंत्रण ----------
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=in.sachivapps.sarav';
 async function shareInvite() {
@@ -593,7 +604,8 @@ backend.onAuth(async (u) => {
       flushScores();
     } catch (_) { /* ऑफलाइन */ }
   }
-  if (['me', 'rank', 'auth', 'home'].includes(view)) {
+  await reels.refreshAdmin();
+  if (['me', 'rank', 'auth', 'home', 'reel-add'].includes(view)) {
     if (view === 'auth' && u) go('me'); else render();
   }
 });
@@ -624,6 +636,9 @@ async function back() {
   else if (view === 'pyq-topic' || view === 'pyq-search') go('pyq');
   else if (view === 'pyq-detail') go(pyqFrom === 'home' ? 'home' : 'pyq');
   else if (view === 'plan') { if (planner.cancelSetup()) render(); else go('home'); }
+  else if (view === 'reels') go('home');
+  else if (view === 'reel-add') go('reels');
+  else if (view === 'reel-admin') go('me');
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
@@ -696,7 +711,7 @@ function toast(msg) {
 }
 
 function tabbar() {
-  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', plan: 'home', exams: 'home', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
+  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', plan: 'home', exams: 'home', reels: 'home', 'reel-add': 'home', 'reel-admin': 'me', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
@@ -855,6 +870,7 @@ function homeViewLD() {
       <span class="gh-rgo">${ms ? 'पुन्हा' : 'आता द्या'}</span>
     </button>
     ${planner.homeCard()}
+    ${reels.homeStrip()}
     <div class="gh-sh"><b>सर्व विभाग</b></div>
     <section class="gh-tiles gh-tiles4">
       ${tile('data-act="tab" data-v="pyq"', 'paper', 'मागील पेपर', 'खरे पेपर')}
@@ -889,7 +905,7 @@ function fabSheet() {
     ['data-act="pl-open"', 'cal', '#E2F5EA', 'माझा प्लॅनर'],
     ['data-act="tab" data-v="nikal"', 'trophy', '#FFF0D6', 'निकालापूर्वी निकाल'],
     ['data-act="mock-info"', 'clip', '#E3EEFF', 'सराव पेपर'],
-    ['data-act="tab" data-v="saved"', 'star', '#FFF0D6', 'जतन केलेले'],
+    ['data-act="rl-feed"', 'reel', '#FDE4EE', 'ज्ञान रील्स'],
     ['data-act="ca-open"', 'news', '#E2F5EA', 'चालू घडामोडी'],
     ['data-act="ar-open"', 'game', '#EFE7FC', 'खेळा व शिका'],
     ['data-act="ty-home"', 'keys', '#E3EEFF', 'टायपिंग सराव'],
@@ -1498,6 +1514,7 @@ function meView() {
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
+      ${reels.meRow()}
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
       ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
@@ -2297,18 +2314,23 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
-  views['pyq-detail'] = pyqDetailView; views.plan = planner.view;
+  views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views);
+  if (view !== 'reels') reels.stop();
   if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
   app.innerHTML = (views[view] || homeView)();
   { const tb = !!app.querySelector('.tabbar'); document.body.classList.toggle('tabs', tb); setAdAboveTabs(tb); }
   if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
+  if (view === 'reels') reels.bind();
 }
+
+document.addEventListener('input', (e) => { reels.input(e.target); });
 
 // ---------- क्लिक ----------
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'auth-form') { e.preventDefault(); submitAuth(); }
   else if (planner.submit(e.target)) e.preventDefault();
+  else if (e.target.id === 'rl-form') { e.preventDefault(); reels.submit(e.target); }
 });
 
 document.addEventListener('click', async (e) => {
@@ -2326,6 +2348,7 @@ document.addEventListener('click', async (e) => {
   if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
   if (act === 'fab-menu') return openFab();
   if (act.startsWith('pl-') && await planner.click(act, el)) return;
+  if (act.startsWith('rl-') && await reels.click(act, el)) return;
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
   if (act.startsWith('ty-') && await typing.click(act, el)) return;
   if (act.startsWith('mg-') && await mapgame.click(act, el)) return;
