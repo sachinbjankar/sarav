@@ -695,6 +695,7 @@ function tabbar() {
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
+  if (isLD()) return `<nav class="tabbar tabbar5 ga-tabbar">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="ga-fab" data-act="start" data-mode="daily" aria-label="आजची प्रश्नमंजुषा">${ic('zap', 'tab-ic')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -801,7 +802,7 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
     <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
 }
 
-// 🎨 गुलाल ‘रंगपंचमी’ रचना: मुख्य पान — वर परीक्षा निवड, आठवड्याची रंगपट्टी, LIVE टेस्ट, रंगीत बेंटो
+// 🎨 गुलाल ‘उत्सव’ रचना (A): गुलाबी गुलाल शीर्ष, तरंगते ‘आजचे’ कार्ड, ४ रंगीत टाइल्स, मध्यभागी + बटण
 function homeViewLD() {
   const e = exam();
   const d = store.dailyFor(e.id);
@@ -814,52 +815,42 @@ function homeViewLD() {
   const hasDate = n && n.left !== null && n.left >= 0;
   const live = nikal.isLive();
   const m = prep.meter();
-  // आठवड्याची रंगपट्टी (सोमवार ते रविवार) — सराव केलेल्या दिवशी रंगीत ठिपका
-  const days = store.get().days || {};
-  const now = new Date(); const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const DOT = ['#FF4F8B', '#FFB300', '#7B2FF7', '#18B26B', '#FF8A00', '#2F6BE0', '#D6266F'];
-  const week = ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'].map((k, i) => {
-    const dt = new Date(mon); dt.setDate(mon.getDate() + i); const key = ymd(dt);
-    const did = (days[key]?.n || 0) > 0; const isT = key === today();
-    return `<span class="gw-d ${isT ? 'today' : ''}"><small>${k}</small><b>${mr(dt.getDate())}</b><i style="${did ? `background:${DOT[i]}` : ''}"></i></span>`;
-  }).join('');
-  const fresh = !st.seen && !store.streak();
   const streak = store.streak();
+  const tot = d.total || QUIZ.PER_TEST; const sc = doneToday ? d.score : 0;
+  const tile = (act, v, icon, cls, title, sub) => `<button class="ga-t ${cls}" data-act="${act}"${v ? ` data-v="${v}"` : ''}><span class="ga-em">${ic(icon)}</span><span><b>${title}</b><small>${sub}</small></span></button>`;
   return `
-  <header class="gc-top">
-    ${logoHtml('sm')}<div class="gc-brand"><b class="gl-word">${brandName()}</b><small>${brandTag()}</small></div>
-    <span class="grow"></span>
-    ${streak ? `<div class="gc-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</div>` : ''}
-    <button class="gc-av" data-act="tab" data-v="me" aria-label="मी">${nm ? esc(nm[0]) : ic('user', 'il')}</button>
-  </header>
-  <main class="wrap gc-main">
-    <div class="gc-hrow">
-      <p class="gc-hello">${hello}${nm ? `, <b>${esc(nm)}</b>` : ''}</p>
-      <button class="gc-exam" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${sic(e.id, 'sm')}<span>${esc(e.short || e.name)}</span><em>▾</em></button>
+  <header class="ga-hd">
+    <i class="ga-blob b1"></i><i class="ga-blob b2"></i><i class="ga-blob b3"></i>
+    <div class="ga-brand">
+      ${logoHtml('sm')}<div class="ga-bn"><b>${brandName()}</b><small>${brandTag()}</small></div>
+      <span class="grow"></span>
+      ${streak ? `<span class="ga-pill">${ic('flame', 'il')} ${mr(streak)}</span>` : ''}
+      <button class="ga-av" data-act="tab" data-v="me" aria-label="मी">${nm ? esc(nm[0]) : ic('user', 'il')}</button>
     </div>
-    <h1 class="gc-hi">${fresh ? 'पहिला रंग <em>आज भरा!</em>' : doneToday ? 'आजचा सराव <em>पूर्ण!</em>' : `आज <em>${mr(QUIZ.PER_TEST)} प्रश्न</em> बाकी!`}</h1>
-    <div class="gc-week" aria-label="या आठवड्याचा सराव">${week}</div>
-    <button class="gc-daily ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
-      <i class="gb-dot d1"></i><i class="gb-dot d2"></i><i class="gb-dot d3"></i>
-      <span class="grow">
-        <small>आजचे मिशन</small>
-        <b>दैनिक प्रश्नमंजुषा</b>
-        <span class="gd-meta">${doneToday ? `आजचे गुण ${mr(d.score)}/${mr(d.total)} • उद्या नवीन प्रश्न` : `${mr(QUIZ.PER_TEST)} प्रश्न • प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंग गुण`}</span>
-        <span class="gb-go">${doneToday ? 'पुन्हा सोडवा' : 'सुरू करा'} ▸</span>
-      </span>
-      ${i3d('target', 'xl')}
+    <button class="ga-exam" data-act="tab" data-v="pick">${esc(e.name)} ▾</button>
+    <p class="ga-hello">${hello}${nm ? `, ${esc(nm)}` : ''}!</p>
+    <h1>आज सराव, उद्या<br>निवडीचा गुलाल!</h1>
+  </header>
+  <main class="wrap ga-main">
+    <button class="ga-today ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
+      <span class="ga-ring" style="--p:${tot ? sc / tot : 0}"><b>${mr(sc)}/${mr(tot)}</b></span>
+      <span class="grow"><b>आजची प्रश्नमंजुषा</b><small>${doneToday ? 'आजचा सराव पूर्ण — उद्या नवीन प्रश्न' : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंग`}</small></span>
+      <span class="ga-go">${doneToday ? 'पुन्हा' : 'सुरू'} ▸</span>
     </button>
 ${liveCard()}
-    <section class="gc-bento">
-      <button class="gb amber" data-act="tab" data-v="pyq">${i3d('paper')}<b>मागील पेपर</b><small>खरे पेपर • स्पष्टीकरण</small></button>
-      <button class="gb violet" data-act="tab" data-v="prac">${i3d('books')}<b>विषयवार सराव</b><small>${st.seen ? `${mr(st.seen)} प्रश्न सोडवले` : 'आजपासून सुरुवात'}</small></button>
-      <button class="gb green" data-act="prep-open">${i3d('clip')}<b>${m.firm ? `तयारी ${mr(m.score)}%` : 'माझी तयारी'}</b><small>${m.firm ? 'गुलाल मीटर' : `${mr(m.need)} प्रश्नांनंतर अंदाज`}</small></button>
-      <button class="gb rose" data-act="ex-open" data-v="notice">${i3d('cal')}<b>${hasDate ? `${mr(n.left)} दिवस बाकी` : 'परीक्षा व सूचना'}</b><small>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारखा व सूचना'}</small></button>
-      <button class="gb wide ink" data-act="tab" data-v="nikal">${i3d('trophy')}
-        <span class="grow"><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></span>
-        <span class="gb-tag ${live ? 'live' : ''}">${live ? '● LIVE' : 'परीक्षेनंतर'}</span></button>
+    <h3 class="ga-sec">तुमची तयारी</h3>
+    <section class="ga-grid">
+      ${tile('tab', 'prac', 'target', 'pink', 'विषयवार सराव', st.seen ? `${mr(st.seen)} सोडवले • चुकलेले पुन्हा` : 'आजपासून सुरुवात')}
+      ${tile('tab', 'pyq', 'scroll', 'orange', 'मागील पेपर', 'स्पष्टीकरणासह')}
+      ${tile('prep-open', '', 'clip', 'purple', 'अभ्यासक्रम व तयारी', m.firm ? `तयारी ${mr(m.score)}%` : 'तयारीचा अंदाज')}
+      ${tile('tab', 'nikal', 'trophy', 'yellow', 'निकालापूर्वी निकाल', live ? '● LIVE' : 'परीक्षेनंतर')}
     </section>
-    <h3 class="sec gc-sec">नवीन व सूचना</h3>
+    <button class="ga-cd" data-act="ex-open" data-v="notice">
+      <span class="n">${hasDate ? mr(n.left) : '—'}</span>
+      <span class="grow"><small>${hasDate ? 'दिवस बाकी' : 'परीक्षा'}</small><b>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारखा व सूचना पाहा'}</b></span>
+      <span class="arrow">›</span>
+    </button>
+    <h3 class="ga-sec">नवीन व सूचना</h3>
     <section class="gl-slides">
 ${heroSlides(e, n)}
     </section>
@@ -1118,16 +1109,16 @@ function glSubjBars() {
   return `<div class="gc-bars">${rows.map(([sid, b], i) => { const p = Math.round((b.r / b.n) * 100); return `<div class="gc-bar"><i style="background:${C[i]}"></i><span class="t">${esc(subj[sid]?.name || sid)}</span><span class="b"><u style="width:${Math.max(p, 3)}%;background:${C[i]}"></u></span><span class="v">${mr(b.r)}/${mr(b.n)}</span></div>`; }).join('')}</div>`;
 }
 
-// गुलाल रचना: निकालाचे ‘रंग उधळला’ शीर्ष (६०%+ = उधळला)
+// गुलाल ‘उत्सव’ रचना: निकालाचे गुलाबी शीर्ष — ६०%+ = ‘उधळा गुलाल!’
 function glTicket(pct, total, min, sec) {
   const ok = pct >= 60;
-  const P = [['-30px', '30px', 90, '#FF4F8B', 0.22], ['78%', '6px', 110, '#FFB300', 0.22], ['86%', '150px', 56, '#7B2FF7', 0.18], ['-14px', '170px', 46, '#18B26B', 0.18],
-    ['12%', '24px', 10, '#FF4F8B', 0.85], ['90%', '110px', 8, '#7B2FF7', 0.85], ['22%', '130px', 7, '#FFB300', 0.9], ['72%', '86px', 12, '#18B26B', 0.6], ['50%', '8px', 8, '#FF8A00', 0.8]];
-  return `<div class="gc-res ${ok ? '' : 'low'}">
-      ${P.map(([x, y, r, c, o]) => `<i style="left:${x};top:${y};width:${r}px;height:${r}px;background:${c};opacity:${o}"></i>`).join('')}
-      <div class="gc-score">${mr(quiz.score)}<small>/${mr(total)}</small></div>
-      <h2>${ok ? 'रंग <em>उधळला!</em>' : 'रंग <em>अजून बाकी!</em>'}</h2>
-      <p>${esc(quiz.title)} • ${mr(pct)}% अचूकता • ${mr(min)}:${mr(String(sec).padStart(2, '0'))} मिनिटे</p>
+  const P = [[8, 30, 14, '#FFD54F', 0.9], [84, 22, 10, '#fff', 0.8], [12, 62, 8, '#fff', 0.7], [80, 58, 16, '#FFB300', 0.8], [64, 8, 6, '#fff', 0.9], [4, 46, 10, '#FF8A00', 0.8], [90, 82, 120, '#7B1FA2', 0.15], [-10, 70, 100, '#fff', 0.08]];
+  return `<div class="ga-res ${ok ? '' : 'low'}">
+      ${P.map(([x, y, r, c, o]) => `<i style="left:${x}%;top:${y}%;width:${r}px;height:${r}px;background:${c};opacity:${o}"></i>`).join('')}
+      <div class="ga-big"><div><b>${mr(quiz.score)}</b><small>${mr(total)} पैकी</small></div></div>
+      <h2>${ok ? 'उधळा गुलाल! 🎉' : 'पुढच्या वेळी गुलाल नक्की!'}</h2>
+      <p>${esc(quiz.title)} • ${mr(pct)}% अचूकता</p>
+      <div class="ga-st3"><div><b>${mr(pct)}%</b>अचूकता</div><div><b>${mr(min)}:${mr(String(sec).padStart(2, '0'))}</b>वेळ</div><div><b>${mr(store.streak())}🔥</b>सलग दिवस</div></div>
     </div>`;
 }
 
