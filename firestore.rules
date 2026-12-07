@@ -80,7 +80,7 @@ service cloud.firestore {
       allow read: if isMe(uid);
     }
 
-    // 🎬 ज्ञान रील्स: फक्त YouTube Shorts दुवा + माहिती. नवीन रील ‘pending’ — admin मंजूर केल्यावरच सर्वांना दिसते.
+    // 🎬 ज्ञान रील्स: फक्त YouTube Shorts / Instagram Reels दुवा + माहिती. नवीन रील ‘pending’ — admin मंजूर केल्यावरच सर्वांना दिसते.
     // admins/{uid} हे दस्तऐवज फक्त Firebase console मधून हाताने तयार करायचे.
     function isAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function str(v, a, b) { return v is string && v.size() >= a && v.size() <= b; }
@@ -91,14 +91,19 @@ service cloud.firestore {
       allow read: if resource.data.status == 'ok' || isAdmin()
         || (request.auth != null && resource.data.uid == request.auth.uid);
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'yt', 'title', 'line', 'subj', 'status', 'likes', 'reports', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'yt', 'ig', 'by', 'title', 'line', 'subj', 'status', 'likes', 'reports', 'at'])
         && request.resource.data.uid == request.auth.uid
-        && str(request.resource.data.yt, 11, 11)
+        // YouTube (११ अक्षरी ID) किंवा Instagram (shortcode) — दोनपैकी एकच
+        && (('yt' in request.resource.data && !('ig' in request.resource.data) && str(request.resource.data.yt, 11, 11))
+            || ('ig' in request.resource.data && !('yt' in request.resource.data) && str(request.resource.data.ig, 5, 40)))
+        // मूळ creator चे श्रेय फक्त admin देतो (इतरांच्या रील्स टाकताना)
+        && (!('by' in request.resource.data) || (isAdmin() && str(request.resource.data.by, 2, 40)))
         && str(request.resource.data.title, 3, 90)
         && str(request.resource.data.line, 0, 120)
         && str(request.resource.data.subj, 2, 20)
         && str(request.resource.data.name, 2, 30)
-        && request.resource.data.status == 'pending'
+        // सामान्य विद्यार्थी: तपासणीसाठी; admin: लगेच प्रसिद्ध
+        && (request.resource.data.status == 'pending' || (isAdmin() && request.resource.data.status == 'ok'))
         && request.resource.data.likes == 0 && request.resource.data.reports == 0
         && request.resource.data.at == request.time;
       // like: फक्त likes ±1, आणि त्याच वेळी स्वतःचा likes/{uid} दस्तऐवज तयार/हटवला पाहिजे

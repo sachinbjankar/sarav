@@ -129,9 +129,9 @@ export const backend = {
   async reelsFeed() { await wait(); return reelsDb().filter((r) => r.status === 'ok').sort((a, b) => b.at - a.at); },
   async reelsMine() { return db.session ? reelsDb().filter((r) => r.uid === db.session).sort((a, b) => b.at - a.at) : []; },
   async reelsQueue() { const all = reelsDb(); return { pending: all.filter((r) => r.status === 'pending'), reported: all.filter((r) => r.status === 'ok' && r.reports > 0) }; },
-  async reelAdd({ yt, title, line, subj, name }) {
+  async reelAdd({ yt, ig, title, line, subj, name, by, live }) {
     await wait(); if (!db.session) fail('auth-required');
-    reelsDb().push({ id: 'r' + Date.now().toString(36), uid: db.session, name, yt, title, line, subj, status: 'pending', likes: 0, reports: 0, at: Date.now() }); save();
+    reelsDb().push({ id: 'r' + Date.now().toString(36), uid: db.session, name, yt: yt || '', ig: ig || '', by: by || '', title, line, subj, status: live ? 'ok' : 'pending', likes: 0, reports: 0, at: Date.now() }); save();
   },
   async reelLike(id, on) { const r = reelsDb().find((x) => x.id === id); if (r) { r.likes = Math.max(0, r.likes + (on ? 1 : -1)); save(); } },
   async reelReport(id) { const r = reelsDb().find((x) => x.id === id); if (r) { r.reports += 1; save(); } },

@@ -3,7 +3,7 @@
 //   players/{uid}  सार्वजनिक: { name, dist, tot, tests, last, lastExam, t_<exam>, w<week>_<exam> }  ← रँकिंगसाठी
 //   nikal/{exam}/entries/{uid}  { score, at }                                             ← निकालापूर्वी निकाल
 //   users/{uid}    खासगी:     { progress: {...}, updatedAt }                                       ← फक्त त्या व्यक्तीला दिसते
-//   reels/{id}     ज्ञान रील्स: { uid, name, yt, title, line, subj, status: pending|ok|no, likes, reports, at }
+//   reels/{id}     ज्ञान रील्स: { uid, name, yt | ig, by?, title, line, subj, status: pending|ok|no, likes, reports, at }
 //     reels/{id}/likes/{uid}, reels/{id}/reports/{uid}   ← प्रत्येकी एकदाच
 //   admins/{uid}   (Firebase console मधून हाताने) — रील्स मंजूर करणारे
 import { initializeApp } from 'firebase/app';
@@ -152,9 +152,12 @@ export const backend = {
     ]);
     return { pending: p.docs.map(reelOf).sort((a, b) => a.at - b.at), reported: r.docs.map(reelOf).filter((x) => x.status === 'ok').sort((a, b) => b.reports - a.reports) };
   },
-  async reelAdd({ yt, title, line, subj, name }) {
+  async reelAdd({ yt, ig, title, line, subj, name, by, live }) {
     const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });
-    await addDoc(collection(db, 'reels'), { uid: u.uid, name, yt, title, line, subj, status: 'pending', likes: 0, reports: 0, at: serverTimestamp() });
+    const d = { uid: u.uid, name, title, line, subj, status: live ? 'ok' : 'pending', likes: 0, reports: 0, at: serverTimestamp() };
+    if (yt) d.yt = yt; else d.ig = ig;
+    if (by) d.by = by;
+    await addDoc(collection(db, 'reels'), d);
   },
   async reelLike(id, on) {
     const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });

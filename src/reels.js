@@ -1,4 +1,4 @@
-// 🎬 ज्ञान रील्स — विद्यार्थी आपल्या YouTube Shorts चे दुवे शेअर करतात; ॲप ते Instagram सारख्या उभ्या फीडमध्ये दाखवते.
+// 🎬 ज्ञान रील्स — विद्यार्थी आपल्या YouTube Shorts / Instagram Reels चे दुवे शेअर करतात (admin इतर creators च्या रील्स श्रेयासह टाकू शकतो); ॲप ते Instagram सारख्या उभ्या फीडमध्ये दाखवते.
 // व्हिडिओ आपल्याकडे साठवले जात नाहीत (मोफत Firebase प्लॅन पुरेसा): फक्त दुवा, शीर्षक, विषय.
 // नवीन रील आधी ‘तपासणीसाठी’ — admin मंजूर केल्यावरच सर्वांना दिसते. Google Play UGC नियमांसाठी:
 // नियम स्वीकारल्याशिवाय रील टाकता येत नाही, प्रत्येक रीलवर ‘तक्रार करा’ व ‘ब्लॉक करा’; ३+ तक्रारी आलेली रील आपोआप लपते.
@@ -19,7 +19,7 @@ const HIDE_AT = 3;          // इतक्या तक्रारी आल�
 const REASONS = ['चुकीची माहिती', 'अभ्यासाशी संबंधित नाही', 'अयोग्य / आक्षेपार्ह', 'दुसऱ्याचा व्हिडिओ कॉपी'];
 const RULES = [
   'फक्त अभ्यासाशी संबंधित व्हिडिओ — MPSC, पोलीस भरती, तलाठी इ. परीक्षांसाठी उपयुक्त.',
-  'स्वतः बनवलेला व्हिडिओच शेअर करा. कोचिंग क्लास किंवा दुसऱ्याचा व्हिडिओ कॉपी करू नका.',
+  'स्वतः बनवलेला व्हिडिओच शेअर करा (YouTube Short किंवा Instagram Reel). कोचिंग क्लास किंवा दुसऱ्याचा व्हिडिओ कॉपी करू नका.',
   'अश्लील, द्वेषपूर्ण, राजकीय प्रचार, अफवा किंवा कोणाचीही बदनामी करणारा मजकूर नको.',
   'जाहिरात, पैसे मागणे, फोन नंबर किंवा इतर ॲप/टेलिग्रामचे दुवे नकोत.',
   'प्रत्येक रील आधी तपासली जाते; नियम मोडल्यास रील काढली जाईल व खाते ब्लॉक होऊ शकते.',
@@ -32,8 +32,22 @@ export function ytId(s) {
   const m = t.match(/(?:youtube\.com\/(?:shorts\/|watch\?(?:.*&)?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/) || t.match(/^([A-Za-z0-9_-]{11})$/);
   return m ? m[1] : '';
 }
+// Instagram रील/पोस्ट दुव्यातून shortcode
+export function igId(s) {
+  const m = String(s || '').trim().match(/instagram\.com\/(?:[A-Za-z0-9._]+\/)?(?:reel|reels|p|tv)\/([A-Za-z0-9_-]{5,40})/);
+  return m ? m[1] : '';
+}
+// दुव्यातून { src, id }
+export function parseLink(s) { const y = ytId(s); if (y) return { src: 'yt', id: y }; const g = igId(s); return g ? { src: 'ig', id: g } : null; }
 const thumbUrl = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-const watchUrl = (id) => `https://youtube.com/shorts/${id}`;
+const ytWatch = (id) => `https://youtube.com/shorts/${id}`;
+const igWatch = (id) => `https://www.instagram.com/reel/${id}/`;
+const hasVid = (r) => !!(r.yt || r.ig);
+const srcName = (r) => (r.ig ? 'Instagram' : 'YouTube');
+const watchOf = (r) => (r.ig ? igWatch(r.ig) : ytWatch(r.yt));
+const embedOf = (r) => (r.ig ? `https://www.instagram.com/reel/${r.ig}/embed/`
+  : `https://www.youtube-nocookie.com/embed/${r.yt}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${r.yt}`);
+const watchUrl = ytWatch;
 
 export function createReels(x) {
   const { backend, esc, mr, ic, i3d } = x;
@@ -70,7 +84,7 @@ export function createReels(x) {
     const s = SUBJ[r.subj] || SUBJ.tips;
     const img = r.yt ? `<img src="${thumbUrl(r.yt)}" alt="" loading="lazy" onerror="this.remove()">` : '';
     return `<span class="rl-poster ${big ? 'big' : ''}" style="background:linear-gradient(165deg,${s.a},${s.b})">${img}
-      <i class="rl-shade"></i>${!r.yt || !big ? `<b class="rl-pt">${esc(r.title)}</b>` : ''}</span>`;
+      <i class="rl-shade"></i>${!r.yt || !big ? `<b class="rl-pt">${esc(r.title)}</b>` : ''}${r.ig ? '<span class="rl-src ig">Instagram</span>' : ''}</span>`;
   }
 
   // ---- मुख्य पानावरील पट्टी ----
@@ -113,8 +127,8 @@ export function createReels(x) {
     const me = x.user()?.uid === r.uid;
     return `<section class="rl-item" data-id="${esc(r.id)}">
       <div class="rl-media">
-        ${on && r.yt && !x.native() ? `<div class="rl-web">${poster(r, true)}<div class="rl-webm"><b>येथे व्हिडिओ चालत नाही</b><p>हे वेब पूर्वावलोकन आहे — फोनवरील गुलाल ॲपमध्ये रील येथेच चालेल.</p><a class="gd-btn" href="${watchUrl(r.yt)}" target="_blank" rel="noopener">${ic('play')} YouTube वर पाहा</a></div></div>`
-        : on && r.yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${r.yt}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${r.yt}" title="${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+        ${on && hasVid(r) && !x.native() ? `<div class="rl-web">${poster(r, true)}<div class="rl-webm"><b>येथे व्हिडिओ चालत नाही</b><p>हे वेब पूर्वावलोकन आहे — फोनवरील गुलाल ॲपमध्ये रील येथेच चालेल.</p><a class="gd-btn" href="${watchOf(r)}" target="_blank" rel="noopener">${ic('play')} ${srcName(r)} वर पाहा</a></div></div>`
+        : on && hasVid(r) ? `<iframe class="${r.ig ? 'ig' : ''}" src="${embedOf(r)}" title="${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen scrolling="no"></iframe>`
           : `<button class="rl-hit" data-act="rl-play" data-id="${esc(r.id)}" aria-label="चालू करा">${poster(r, true)}<span class="rl-pb">${ic('play')}</span></button>`}
       </div>
       <div class="rl-side">
@@ -124,7 +138,8 @@ export function createReels(x) {
         <button data-act="rl-more" data-id="${esc(r.id)}" aria-label="अधिक">⋮</button>
       </div>
       <div class="rl-cap">
-        <span class="rl-who"><i style="background:${s.a}">${esc((r.name || '?').replace('@', '').slice(0, 1))}</i><b>${esc(r.name)}</b>${me ? '<em>तुमची</em>' : ''}${r.yt ? `<a href="${watchUrl(r.yt)}" target="_blank" rel="noopener">YouTube ${ic('ext')}</a>` : ''}</span>
+        <span class="rl-who"><i style="background:${s.a}">${esc((r.name || '?').replace('@', '').slice(0, 1))}</i><b>${esc(r.name)}</b>${me ? '<em>तुमची</em>' : ''}${hasVid(r) ? `<a href="${watchOf(r)}" target="_blank" rel="noopener">${srcName(r)} ${ic('ext')}</a>` : ''}</span>
+        ${r.by ? `<span class="rl-by">मूळ creator: <b>${esc(r.by)}</b></span>` : ''}
         <b class="rl-title">${esc(r.title)}</b>
         ${r.line ? `<p>${esc(r.line)}</p>` : ''}
         <span class="rl-tag" style="background:${s.a}">${s.t}</span>
@@ -163,10 +178,13 @@ export function createReels(x) {
     ${head('रील जोडा', 'तुमचा YouTube Short शेअर करा')}
     <main class="wrap gh-main rl-add">
       <form id="rl-form" autocomplete="off">
-        <h3>१. YouTube Shorts दुवा</h3>
-        <label class="rl-in">${ic('play')}<input id="rl-link" inputmode="url" placeholder="youtube.com/shorts/…" required></label>
+        <h3>१. YouTube Shorts किंवा Instagram Reel दुवा</h3>
+        <label class="rl-in">${ic('play')}<input id="rl-link" inputmode="url" placeholder="youtube.com/shorts/… किंवा instagram.com/reel/…" required></label>
         <div id="rl-prev" class="rl-prev" hidden></div>
-        <p class="rl-hint">YouTube ॲपमध्ये तुमच्या Short वर ‘शेअर’ → ‘लिंक कॉपी करा’ → येथे पेस्ट करा.</p>
+        <p class="rl-hint">YouTube / Instagram ॲपमध्ये रीलवर ‘शेअर’ → ‘लिंक कॉपी करा’ → येथे पेस्ट करा.</p>
+        ${admin ? `<h3>मूळ creator <small>(दुसऱ्याची रील असल्यास — श्रेय दिसेल)</small></h3>
+        <input id="rl-by" class="rl-field" maxlength="40" placeholder="उदा. @mpsc_creator">
+        <p class="rl-hint admin">${ic('shield')} तुम्ही admin आहात — तुमची रील तपासणीशिवाय लगेच सर्वांना दिसेल, नाव ‘गुलाल टीम’.</p>` : ''}
         <h3>२. शीर्षक</h3>
         <input id="rl-title" class="rl-field" maxlength="90" placeholder="उदा. मराठा साम्राज्य: ५ महत्त्वाच्या लढाया" required>
         <h3>३. विषय</h3>
@@ -174,8 +192,8 @@ export function createReels(x) {
         <h3>४. एका ओळीत माहिती <small>(ऐच्छिक)</small></h3>
         <input id="rl-line" class="rl-field" maxlength="120" placeholder="उदा. गट-ब पूर्वसाठी महत्त्वाच्या लढाया एका मिनिटात">
         <label class="rl-terms"><input type="checkbox" id="rl-terms" ${termsOk ? 'checked' : ''}><span>मी <button type="button" class="rl-tl" data-act="rl-rules">रील्सचे नियम</button> वाचले व मान्य करतो/करते: फक्त अभ्यासाचे, स्वतःचे व्हिडिओ.</span></label>
-        <button class="gd-btn" ${busy ? 'disabled' : ''}>${busy ? 'पाठवत आहे…' : 'तपासणीसाठी पाठवा'}</button>
-        <p class="pl-foot">मंजूर झाल्यावर सर्वांना दिसेल (साधारण २४ तासांत).</p>
+        <button class="gd-btn" ${busy ? 'disabled' : ''}>${busy ? 'पाठवत आहे…' : admin ? 'लगेच प्रसिद्ध करा' : 'तपासणीसाठी पाठवा'}</button>
+        <p class="pl-foot">${admin ? 'सार्वजनिक रील्सच फक्त ॲपमध्ये चालतात (Instagram वरील खाजगी खाते/embed बंद असल्यास चालणार नाही).' : 'मंजूर झाल्यावर सर्वांना दिसेल (साधारण २४ तासांत).'}</p>
       </form>
       ${mine && mine.length ? `<h3>माझ्या रील्स</h3>${mine.map((r) => `<div class="rl-row">${poster(r)}<span class="grow"><b>${esc(r.title)}</b><span class="gh-tg ${st[r.status]?.[1] || 'p2'}">${st[r.status]?.[0] || ''}</span>${r.status === 'ok' ? ` <small>${mr(r.likes || 0)} ❤</small>` : ''}</span><button class="rl-x" data-act="rl-del" data-id="${esc(r.id)}" aria-label="हटवा">${ic('trash')}</button></div>`).join('')}` : ''}
       ${blocked.length ? `<h3>ब्लॉक केलेले</h3>${blocked.map((b) => `<div class="rl-row"><span class="grow"><b>${esc(b.name)}</b><small>यांच्या रील्स तुम्हाला दिसत नाहीत</small></span><button class="btn ghost" data-act="rl-unblock" data-uid="${esc(b.uid)}">अनब्लॉक</button></div>`).join('')}` : ''}
@@ -189,7 +207,7 @@ export function createReels(x) {
     if (!queue) { backend.reelsQueue().then((q) => { queue = q; if (x.view() === 'reel-admin') x.render(); }).catch(() => { queue = { pending: [], reported: [] }; x.render(); }); }
     const row = (r, rep) => `<div class="rl-arow">
       <div class="rl-arow-t">${poster(r)}<span class="grow"><b>${esc(r.title)}</b><small>${esc(r.name)} • ${(SUBJ[r.subj] || SUBJ.tips).t}${rep ? ` • <b class="red">${mr(r.reports)} तक्रारी</b>` : ''}</small>${r.line ? `<small>${esc(r.line)}</small>` : ''}</span></div>
-      <div class="rl-abtn">${r.yt ? `<a class="btn ghost" href="${watchUrl(r.yt)}" target="_blank" rel="noopener">${ic('play', 'il')} पाहा</a>` : ''}
+      <div class="rl-abtn">${hasVid(r) ? `<a class="btn ghost" href="${watchOf(r)}" target="_blank" rel="noopener">${ic('play', 'il')} पाहा</a>` : ''}
         ${rep ? `<button class="btn ghost" data-act="rl-set" data-id="${esc(r.id)}" data-v="clear">ठीक आहे</button><button class="btn danger" data-act="rl-set" data-id="${esc(r.id)}" data-v="no">लपवा</button>`
           : `<button class="btn danger" data-act="rl-set" data-id="${esc(r.id)}" data-v="no">${ic('x', 'il')} नाकारा</button><button class="btn primary" data-act="rl-set" data-id="${esc(r.id)}" data-v="ok">${ic('check', 'il')} मंजूर</button>`}</div>
     </div>`;
@@ -220,7 +238,7 @@ export function createReels(x) {
   const needLogin = () => { x.toast('यासाठी खाते लागते — मी → खाते'); };
 
   async function share(r) {
-    const text = `📚 ${r.title}${r.line ? `\n${r.line}` : ''}\n${r.yt ? `▶ ${watchUrl(r.yt)}\n` : ''}\n‘गुलाल’ ॲपमध्ये अशा अनेक ज्ञान रील्स 👇\n${x.appUrl()}`;
+    const text = `📚 ${r.title}${r.line ? `\n${r.line}` : ''}\n${hasVid(r) ? `▶ ${watchOf(r)}\n` : ''}${r.by ? `श्रेय: ${r.by}\n` : ''}\n‘गुलाल’ ॲपमध्ये अशा अनेक ज्ञान रील्स 👇\n${x.appUrl()}`;
     await x.shareText(text);
   }
 
@@ -232,7 +250,7 @@ export function createReels(x) {
       case 'rl-filter': filter = el.dataset.v; playing = ''; x.render(); document.getElementById('rl-feed')?.scrollTo(0, 0); return true;
       case 'rl-play': {
         const r = reelBy(id); if (!r) return true;
-        if (!r.yt) { x.toast('नमुना रील — खऱ्या ॲपमध्ये येथे व्हिडिओ चालेल'); return true; }
+        if (!hasVid(r)) { x.toast('नमुना रील — खऱ्या ॲपमध्ये येथे व्हिडिओ चालेल'); return true; }
         const prev = playing; playing = id; if (prev) rerenderItem(prev); rerenderItem(id); return true;
       }
       case 'rl-like': {
@@ -256,7 +274,7 @@ export function createReels(x) {
         const me = x.user()?.uid === r.uid;
         sheet(`<b class="gh-st">${esc(r.title)}</b>
           <button class="rl-opt" data-act="rl-share" data-id="${esc(id)}">${ic('share')} WhatsApp / मित्रांना शेअर करा</button>
-          ${r.yt ? `<a class="rl-opt" href="${watchUrl(r.yt)}" target="_blank" rel="noopener">${ic('ext')} YouTube वर उघडा</a>` : ''}
+          ${hasVid(r) ? `<a class="rl-opt" href="${watchOf(r)}" target="_blank" rel="noopener">${ic('ext')} ${srcName(r)} वर उघडा</a>` : ''}
           ${me ? `<button class="rl-opt red" data-act="rl-del" data-id="${esc(id)}">${ic('trash')} माझी रील हटवा</button>`
             : `<button class="rl-opt red" data-act="rl-report" data-id="${esc(id)}">${ic('flag')} तक्रार करा</button>
                <button class="rl-opt red" data-act="rl-block" data-id="${esc(id)}">${ic('ban')} ${esc(r.name)} ला ब्लॉक करा</button>`}
@@ -313,13 +331,16 @@ export function createReels(x) {
   // दुवा पेस्ट केल्यावर पूर्वावलोकन + YouTube वरून शीर्षक (मिळाल्यास)
   async function input(el) {
     if (el.id !== 'rl-link') return false;
-    const id = ytId(el.value); const box = document.getElementById('rl-prev');
+    const lk = parseLink(el.value); const box = document.getElementById('rl-prev');
     if (!box) return true;
-    if (!id) { box.hidden = !el.value.trim(); box.innerHTML = el.value.trim() ? `<span class="rl-bad">${ic('warn')} हा YouTube दुवा वाटत नाही</span>` : ''; return true; }
+    if (!lk) { box.hidden = !el.value.trim(); box.innerHTML = el.value.trim() ? `<span class="rl-bad">${ic('warn')} हा YouTube Shorts / Instagram Reel दुवा वाटत नाही</span>` : ''; return true; }
     box.hidden = false;
-    box.innerHTML = `<span class="rl-thumb"><img src="${thumbUrl(id)}" alt="" onerror="this.remove()">${ic('play')}</span><span class="grow"><b>व्हिडिओ सापडला ✓</b><small>youtube.com/shorts/${id}</small></span>`;
+    const id = lk.id;
+    box.innerHTML = lk.src === 'ig'
+      ? `<span class="rl-thumb ig">${ic('play')}</span><span class="grow"><b>Instagram रील सापडली ✓</b><small>instagram.com/reel/${id}</small></span>`
+      : `<span class="rl-thumb"><img src="${thumbUrl(id)}" alt="" onerror="this.remove()">${ic('play')}</span><span class="grow"><b>YouTube व्हिडिओ सापडला ✓</b><small>youtube.com/shorts/${id}</small></span>`;
     const t = document.getElementById('rl-title');
-    if (t && !t.value.trim()) {
+    if (lk.src === 'yt' && t && !t.value.trim()) {
       try {
         const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
         const j = await (await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(id))}`, { signal: ctl.signal })).json();
@@ -330,10 +351,11 @@ export function createReels(x) {
   }
   async function submit(form) {
     if (form.id !== 'rl-form') return false;
-    const yt = ytId(document.getElementById('rl-link')?.value);
+    const lk = parseLink(document.getElementById('rl-link')?.value);
+    const by = (document.getElementById('rl-by')?.value || '').trim().slice(0, 40);
     const title = (document.getElementById('rl-title')?.value || '').trim();
     const line = (document.getElementById('rl-line')?.value || '').trim();
-    if (!yt) { x.toast('YouTube Shorts चा योग्य दुवा पेस्ट करा'); return true; }
+    if (!lk) { x.toast('YouTube Shorts किंवा Instagram Reel चा योग्य दुवा पेस्ट करा'); return true; }
     if (title.length < 3) { x.toast('शीर्षक लिहा'); return true; }
     if (/https?:|www\.|youtu\.?be|\.com/i.test(title)) { x.toast('शीर्षकात दुवा नको — व्हिडिओ कशाबद्दल आहे ते लिहा'); document.getElementById('rl-title')?.focus(); return true; }
     if (!addSubj) { x.toast('विषय निवडा'); return true; }
@@ -342,8 +364,9 @@ export function createReels(x) {
     const nm = (x.playerName() || 'विद्यार्थी').slice(0, 30);
     busy = true; x.render();
     try {
-      await backend.reelAdd({ yt, title, line, subj: addSubj, name: nm.length >= 2 ? nm : 'विद्यार्थी' });
-      x.toast('रील तपासणीसाठी पाठवली ✓ मंजूर झाल्यावर सर्वांना दिसेल'); addSubj = ''; mine = null;
+      await backend.reelAdd({ [lk.src]: lk.id, title, line, subj: addSubj, name: admin ? 'गुलाल टीम' : (nm.length >= 2 ? nm : 'विद्यार्थी'), by: admin ? by : '', live: admin });
+      x.toast(admin ? 'रील प्रसिद्ध झाली ✓ आता सर्वांना दिसेल' : 'रील तपासणीसाठी पाठवली ✓ मंजूर झाल्यावर सर्वांना दिसेल'); addSubj = ''; mine = null; if (admin) feed = null;
+      const f = document.getElementById('rl-form'); f?.reset();
     } catch (e) { x.toast(e?.code === 'auth-required' ? 'आधी लॉगिन करा' : 'पाठवता आली नाही — पुन्हा प्रयत्न करा'); }
     busy = false; x.render();
     return true;

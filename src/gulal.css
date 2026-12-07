@@ -752,3 +752,11 @@ body.ld .rl-abtn .btn.danger { color: #C62828; border: 1.5px solid #F3C9C9; back
 .rl-webm p { font-size: 14px; opacity: .9; margin: 6px 0 14px; }
 .rl-webm .gd-btn { text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .rl-webm .gd-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.rl-media iframe.ig { background: #fff; }
+.rl-src { position: absolute; top: 8px; right: 8px; font-size: 10.5px; font-weight: 800; color: #fff; padding: 2px 7px; border-radius: 6px; }
+.rl-src.ig { background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
+.rl-by { display: block; font-size: 12.5px; opacity: .9; margin-top: 4px; }
+body.ld .rl-thumb.ig { background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF); }
+body.ld .rl-hint.admin { display: flex; align-items: center; gap: 6px; color: #137A48; font-weight: 600; }
+body.ld .rl-hint.admin svg { width: 16px; height: 16px; flex: none; }
+.rl-poster.big .rl-src { display: none; }
