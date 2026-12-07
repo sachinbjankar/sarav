@@ -113,7 +113,8 @@ export function createReels(x) {
     const me = x.user()?.uid === r.uid;
     return `<section class="rl-item" data-id="${esc(r.id)}">
       <div class="rl-media">
-        ${on && r.yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${r.yt}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${r.yt}" title="${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+        ${on && r.yt && !x.native() ? `<div class="rl-web">${poster(r, true)}<div class="rl-webm"><b>येथे व्हिडिओ चालत नाही</b><p>हे वेब पूर्वावलोकन आहे — फोनवरील गुलाल ॲपमध्ये रील येथेच चालेल.</p><a class="gd-btn" href="${watchUrl(r.yt)}" target="_blank" rel="noopener">${ic('play')} YouTube वर पाहा</a></div></div>`
+        : on && r.yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${r.yt}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${r.yt}" title="${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
           : `<button class="rl-hit" data-act="rl-play" data-id="${esc(r.id)}" aria-label="चालू करा">${poster(r, true)}<span class="rl-pb">${ic('play')}</span></button>`}
       </div>
       <div class="rl-side">
@@ -334,6 +335,7 @@ export function createReels(x) {
     const line = (document.getElementById('rl-line')?.value || '').trim();
     if (!yt) { x.toast('YouTube Shorts चा योग्य दुवा पेस्ट करा'); return true; }
     if (title.length < 3) { x.toast('शीर्षक लिहा'); return true; }
+    if (/https?:|www\.|youtu\.?be|\.com/i.test(title)) { x.toast('शीर्षकात दुवा नको — व्हिडिओ कशाबद्दल आहे ते लिहा'); document.getElementById('rl-title')?.focus(); return true; }
     if (!addSubj) { x.toast('विषय निवडा'); return true; }
     if (!document.getElementById('rl-terms')?.checked) { x.toast('आधी रील्सचे नियम मान्य करा'); return true; }
     S('gulal.reelTerms', true);

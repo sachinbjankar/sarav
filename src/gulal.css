@@ -746,3 +746,9 @@ body.ld .rl-abtn > * { flex: 1; height: 42px; display: inline-flex; align-items:
 .rl-poster.big .rl-pt { position: absolute; left: 0; right: 0; top: 18%; padding: 0 64px 0 24px; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
 body.ld .rl-abtn .btn.primary { background: var(--mg); border-color: var(--mg); color: #fff; }
 body.ld .rl-abtn .btn.danger { color: #C62828; border: 1.5px solid #F3C9C9; background: #fff; }
+.rl-web { position: absolute; inset: 0; }
+.rl-webm { position: absolute; left: 20px; right: 70px; top: 50%; transform: translateY(-50%); background: rgba(0, 0, 0, .6); backdrop-filter: blur(6px); color: #fff; border-radius: 20px; padding: 18px; text-align: center; }
+.rl-webm b { font-family: 'Baloo 2', 'Mukta', sans-serif; font-size: 18px; }
+.rl-webm p { font-size: 14px; opacity: .9; margin: 6px 0 14px; }
+.rl-webm .gd-btn { text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rl-webm .gd-btn svg { width: 18px; height: 18px; fill: currentColor; }

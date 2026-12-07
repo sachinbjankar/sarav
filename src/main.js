@@ -108,7 +108,7 @@ const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, 
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view, confirmBox: (...a) => confirmBox(...a) });
 const reels = createReels({ backend, esc, mr, ic, i3d, user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), confirmBox: (...a) => confirmBox(...a),
-  shareText: (t) => shareText(t), appUrl: () => inviteUrl(user ? codeFor(user.uid) : '') });
+  shareText: (t) => shareText(t), appUrl: () => inviteUrl(user ? codeFor(user.uid) : ''), native: () => Capacitor.isNativePlatform() });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
