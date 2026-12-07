@@ -609,3 +609,11 @@ body.ld .pl-ring > b { position: absolute !important; inset: 0; display: grid !i
 body.ld .pl-sum .pl-ring > b { color: #fff; font-size: 14px !important; }
 #modal-root .gh-next { background: linear-gradient(135deg, #D6246E, #A8165A) !important; color: #fff !important; }
 #modal-root .gh-next b, #modal-root .gh-next small { color: #fff !important; }
+/* प्लॅनर: नव्याने सुरू / पुसा */
+body.ld .pl-danger { margin: 22px 0 8px; padding: 14px; border: 1.5px dashed #F0C3D6; border-radius: 18px; background: #FFFBFC; }
+body.ld .pl-danger > b { display: block; font-family: 'Baloo 2', 'Mukta', sans-serif; font-size: 16px; margin: 0 2px 8px; color: var(--gc-ink); }
+body.ld .pl-rbtn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; font: inherit; color: var(--gc-ink); cursor: pointer; }
+body.ld .pl-rbtn > svg { width: 20px; height: 20px; flex: none; color: var(--mg); }
+body.ld .pl-rbtn b { display: block; font-size: 15px; }
+body.ld .pl-rbtn small { display: block; font-size: 12.5px; color: #6A6480; }
+body.ld .pl-rbtn.red > svg, body.ld .pl-rbtn.red b { color: #C62828; }

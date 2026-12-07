@@ -223,6 +223,11 @@ export function createPlanner(x) {
       <div class="pl-row4">${Object.entries(SLOT_NAMES).map(([k, t]) => `<button class="pl-opt ${s.slots.includes(k) ? 'on' : ''}" data-act="pl-s-slot" data-v="${k}"><b>${t}</b><small>${hm(SLOTS[k][1])} पासून</small></button>`).join('')}</div>
       <button class="gd-btn pl-make" data-act="pl-make">${has() ? 'प्लॅन अपडेट करा' : 'माझा प्लॅन बनवा'}</button>
       <p class="pl-foot">कमकुवत विषय, मागील पेपर व परीक्षेचा पॅटर्न पाहून प्लॅन आपोआप तयार होईल. कधीही बदलता येईल.</p>
+      ${has() ? `<section class="pl-danger">
+        <b>प्लॅन नव्याने सुरू करायचा?</b>
+        <button class="pl-rbtn" data-act="pl-restart">${ic('redo')}<span class="grow"><b>आजपासून नव्याने सुरू करा</b><small>वरील उत्तरे ठेवून टप्पे व दिवस पुन्हा पहिल्यापासून</small></span></button>
+        <button class="pl-rbtn red" data-act="pl-clear">${ic('trash')}<span class="grow"><b>प्लॅन पूर्ण पुसा</b><small>सर्व ✓, माझी कामे व प्लॅन काढले जातील</small></span></button>
+      </section>` : ''}
     </main>`;
   }
   function dayView() {
@@ -353,6 +358,15 @@ export function createPlanner(x) {
         if (!on && isDone({ ...t, id: '__' }, d)) { x.toast('हे काम ॲपमध्ये पूर्ण झाले आहे'); return true; }
         tickTo(d, id, on); x.render(); return true;
       }
+      case 'pl-restart': {
+        if (!(await x.confirmBox('प्लॅन आजपासून नव्याने सुरू होईल. आधीच्या दिवसांचे ✓ व तुमची कामे पुसली जातील. पुढे जायचे?', 'हो, नव्याने सुरू करा', 'नको'))) return true;
+        plan = { ...plan, start: today(), ticks: {}, custom: {}, date: setup ? setup.date : plan.date, title: setup?.title || plan.title, hours: setup?.hours || plan.hours, slots: setup?.slots || plan.slots };
+        save(); setup = null; sel = ''; tab = 'day'; x.toast('प्लॅन आजपासून नव्याने सुरू'); x.render(); window.scrollTo(0, 0); return true;
+      }
+      case 'pl-clear': {
+        if (!(await x.confirmBox('तुमचा प्लॅन, सर्व ✓ आणि तुम्ही जोडलेली कामे पुसली जातील. हे परत आणता येणार नाही. नक्की?', 'हो, पुसा', 'नको'))) return true;
+        clear(); x.toast('प्लॅन पुसला'); x.go('home'); return true;
+      }
       case 'pl-add': addOpen = true; x.render(); setTimeout(() => document.getElementById('pl-add-t')?.focus(), 50); return true;
       case 'pl-add-x': addOpen = false; x.render(); return true;
       case 'pl-del': { const d = sel || today(); plan.custom[d] = (plan.custom[d] || []).filter((c) => c.id !== el.dataset.id); save(); x.render(); return true; }
@@ -378,5 +392,6 @@ export function createPlanner(x) {
     if (el.id === 'pl-date' && setup) { setup.date = el.value; setup.title = setup.title && examTarget()?.date === el.value ? setup.title : 'माझी परीक्षा'; x.render(); return true; }
     return false;
   }
-  return { view, homeCard, nextTask, datePills, click, submit, change, has, reset: () => { setup = null; addOpen = false; }, backTarget: () => (setup && has() ? null : 'home'), cancelSetup: () => { if (setup && has()) { setup = null; return true; } return false; } };
+  function clear() { plan = null; setup = null; sel = ''; tab = 'day'; addOpen = false; try { localStorage.removeItem(KEY); } catch (_) { /* ठीक */ } }
+  return { clear, view, homeCard, nextTask, datePills, click, submit, change, has, reset: () => { setup = null; addOpen = false; }, backTarget: () => (setup && has() ? null : 'home'), cancelSetup: () => { if (setup && has()) { setup = null; return true; } return false; } };
 }

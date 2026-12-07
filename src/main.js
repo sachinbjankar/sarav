@@ -104,7 +104,7 @@ const mapgame = createMapGame({ go: (v) => go(v), render: () => render(), toast:
 const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLevel(x), go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), premiumOk: () => premiumOk() });
 const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, ic, i3d, exam: () => exam(), examBase: (e) => examBase(e), subj, subjectStats: (sid) => subjectStats(sid),
   pyqFor: (eid) => pyqFor(eid), pyqStats: () => pyqStats(), noticesFor: (id) => noticesFor(id), hasCa: () => !!caCur(), PER_TEST: QUIZ.PER_TEST,
-  go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view });
+  go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view, confirmBox: (...a) => confirmBox(...a) });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
 // ---------- विषय व प्रश्नसंच ----------
@@ -1498,7 +1498,6 @@ function meView() {
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
-      <button data-act="set-theme">${ic('sparkle', 'il')}<span class="grow"><b>ॲपची रचना</b><small>सध्या: ${isLD() ? 'रंगपंचमी (नवीन)' : 'जुनी रचना'} • बदलण्यासाठी टॅप करा</small></span><span class="arrow">›</span></button>
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
       ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
@@ -2340,7 +2339,6 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'start': return startQuiz(el.dataset.mode, el.dataset.sid, el.dataset.lvl);
-    case 'set-theme': setTheme(isLD() ? 'sarav' : 'gulal'); render(); toast(isLD() ? 'नवीन रंगपंचमी रचना सुरू' : 'जुनी रचना सुरू'); return;
     case 'path': pathSid = el.dataset.sid; quiz = view === 'result' ? null : quiz; go('path'); return scrollToCurrent();
     case 'ans': return answer(Number(el.dataset.k));
     case 'next': return next();
@@ -2480,7 +2478,7 @@ document.addEventListener('click', async (e) => {
     case 'delete-account': return deleteAccount();
     case 'reset':
       if (await confirmBox('या फोनवरील सर्व प्रगती, जतन केलेले प्रश्न आणि सलग दिवस पुसले जातील. नक्की?', 'हो, पुसा', 'नको')) {
-        store.reset(); render(); toast('प्रगती पुसली');
+        store.reset(); planner.clear(); render(); toast('प्रगती पुसली');
       }
   }
 });

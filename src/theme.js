@@ -1,4 +1,4 @@
-// ॲपची रचना: 'gulal' (नवीन ‘रंगपंचमी’ रचना, मूळ) किंवा 'sarav' (जुनी रचना, मी → सेटिंग्जमधून निवडता येते).
+// ॲपची रचना: फक्त ‘गुलाल’ — डिसें. 2026 पासून जुनी ‘सराव’ रचना निवडता येत नाही (जुने सेटिंग असले तरी नवीनच रचना).
 // दोन्ही रचना एकाच माहितीवर चालतात; फक्त रंग, लोगो व मांडणी बदलते.
 // नवीन रचनेसाठी body वर 'ld' वर्ग लागतो (आधीच्या लालदिवा रचनेपासूनचे नाव; CSS मध्ये body.ld).
 import { APP } from './config.js';
@@ -6,7 +6,8 @@ import { APP } from './config.js';
 const KEY = 'app-theme';
 
 export function themeName() {
-  try { return localStorage.getItem(KEY) === 'sarav' ? 'sarav' : 'gulal'; } catch { return 'gulal'; }
+  void KEY;
+  return 'gulal';
 }
 export const isLD = () => themeName() === 'gulal';
 

@@ -7,7 +7,7 @@ import {
   Castle, Map, Scale, IndianRupee, FlaskConical, PenLine, Calculator, Divide, Puzzle, Languages, Leaf,
   Award, Earth, Bell, TriangleAlert, Pin, Timer, Check, X, Megaphone, Smartphone, Send, Zap, Telescope,
   Keyboard, Medal, Flag, ChevronRight, Repeat, CircleHelp, Recycle, Pencil, PartyPopper, Mountain,
-  Library, CaseSensitive, ListChecks, ChevronLeft, Circle, CircleCheck, Clock, Play,
+  Library, CaseSensitive, ListChecks, ChevronLeft, Circle, CircleCheck, Clock, Play, Trash2,
 } from 'lucide';
 
 const SET = {
@@ -20,7 +20,7 @@ const SET = {
   penline: PenLine, calc: Calculator, divide: Divide, puzzle: Puzzle, lang: Languages, leaf: Leaf,
   award: Award, earth: Earth, bell: Bell, warn: TriangleAlert, pin: Pin, timer: Timer, check: Check,
   x: X, mega: Megaphone, phone: Smartphone, send: Send, zap: Zap, scope: Telescope, keys: Keyboard,
-  play: Play, medal: Medal, flag: Flag, chev: ChevronRight, repeat: Repeat, help: CircleHelp, recycle: Recycle,
+  play: Play, trash: Trash2, medal: Medal, flag: Flag, chev: ChevronRight, repeat: Repeat, help: CircleHelp, recycle: Recycle,
   pencil: Pencil, party: PartyPopper, mountain: Mountain, library: Library, abc: CaseSensitive,
   list: ListChecks, back: ChevronLeft, circle: Circle, ok: CircleCheck, clock: Clock,
 };
