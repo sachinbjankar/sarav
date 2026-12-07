@@ -8,7 +8,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_sarav",
-      "iconColor": "#F28C28"
+      "iconColor": "#D6246E"
     }
   }
 }

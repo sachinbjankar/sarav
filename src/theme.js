@@ -27,14 +27,12 @@ export const brandName = () => (isLD() ? 'गुलाल' : APP.name);
 export const TAGLINE = 'सरकारी नोकरीचा खरा साथी';
 export const brandTag = () => (isLD() ? TAGLINE : 'स्पर्धा परीक्षेचा रोजचा सराव');
 
-// लोगो: ताटातील गुलालाचा ढीग व उधळलेली पूड (विजय रचना)
+// लोगो: गुलाबी चौकोनात पांढरी टिक वर जाणाऱ्या झेंडू-पिवळ्या बाणात (अंतिम, डिसेंबर 2026)
+// रंग: गुलाल मॅजेंटा #D6246E • झेंडू #FFB400 • पांढरी टिक
 export const GULAL_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
-<rect width="100" height="100" rx="28" fill="#FFF1F6"/>
-<circle cx="30" cy="26" r="5" fill="#FF7A00"/><circle cx="50" cy="16" r="6" fill="#E3176B"/><circle cx="70" cy="24" r="4.5" fill="#B5179E"/>
-<circle cx="40" cy="12" r="3" fill="#FFB300"/><circle cx="62" cy="11" r="3" fill="#FF5C8A"/><circle cx="22" cy="40" r="3" fill="#B5179E"/><circle cx="78" cy="38" r="3.5" fill="#FF7A00"/>
-<path d="M22 66 Q30 34 50 32 Q70 34 78 66 Z" fill="#E3176B"/>
-<path d="M36 50 Q44 38 52 38" stroke="#fff" stroke-opacity=".45" stroke-width="4" fill="none" stroke-linecap="round"/>
-<ellipse cx="50" cy="70" rx="38" ry="10" fill="#FFB300"/><ellipse cx="50" cy="67" rx="30" ry="6" fill="#FFD54F"/>
+<rect width="100" height="100" rx="23" fill="#D6246E"/>
+<path d="M22 53 L41 71 L64 48" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M57.8 36.4 L81.2 28.9 L75.7 54 Z" fill="#FFB400" stroke="#FFB400" stroke-width="3" stroke-linejoin="round"/>
 </svg>`;
 
 /** लोगो: नवीन रचनेत गुलाल, जुन्या रचनेत ‘स’. */
