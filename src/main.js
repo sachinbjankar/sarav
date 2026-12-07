@@ -618,6 +618,7 @@ async function back() {
   else if (view === 'prep') go('home');
   else if (view === 'ca') go('home');
   else if (view === 'pyq-topic' || view === 'pyq-search') go('pyq');
+  else if (view === 'pyq-detail') go(pyqFrom === 'home' ? 'home' : 'pyq');
   else if (view === 'path') go('prac');
   else if (view === 'saved' || view === 'rank') go('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
@@ -690,11 +691,12 @@ function toast(msg) {
 }
 
 function tabbar() {
-  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
+  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
+  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab" data-act="next-task" aria-label="पुढचे काम सुरू करा">${ic('play')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -736,7 +738,13 @@ function pickView() {
 }
 
 // टॅबचे एकसारखे शीर्षक — लोगो + नाव + परीक्षा
-const tabHead = (title, chip = true) => `<header class="top slim th">${logoHtml('sm')}<h1>${title}</h1>${chip ? examChip() : ''}</header>`;
+const tabHead = (title, chip = true) => `<header class="top slim th">${logoHtml('sm')}<h1>${title}</h1>${chip ? examChip() : ''}${isLD() ? bellBtn() : ''}</header>`;
+// गुलाल: ‘परीक्षा व सूचना’ आता खालच्या पट्टीत नाही — प्रत्येक शीर्षकात घंटा
+function bellBtn() {
+  const n = nextFor(exam()?.id);
+  const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
+  return `<button class="gh-bell ${view === 'exams' ? 'on' : ''}" data-act="tab" data-v="exams" aria-label="परीक्षा व सूचना">${ic('bell')}${dot ? '<i></i>' : ''}</button>`;
+}
 function examChip() {
   const e = exam();
   return `<button class="exam-chip" data-act="tab" data-v="pick">${sic(e.id, 'sm')}<span class="ec-t">${e.short || e.name}</span><span>▾</span></button>`;
@@ -801,12 +809,26 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
     <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
 }
 
-// 🎨 गुलाल ‘रंगपंचमी’ रचना: मुख्य पान — वर परीक्षा निवड, आठवड्याची रंगपट्टी, LIVE टेस्ट, रंगीत बेंटो
+// 🎨 गुलाल मुख्य पान ‘आजचा अभ्यास’: तारीख-गोळ्या, आजच्या कामांची कार्डे (3D चिन्हे + रंगीत चिप्स), सर्व विभाग
+const ghChip = (t, c) => `<span class="gh-tg ${c}">${t}</span>`;
+// आजचा सुचवलेला मागील पेपर: न सोडवलेला सर्वात नवीन (अंदाज-पेपर वगळून)
+function ghPaper(e) {
+  const st = pyqStats();
+  const mine = pyqFor(e.id).filter((p) => !p.model).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const p = mine.find((x) => !st[x.id]) || mine[0];
+  return p ? { p, s: st[p.id] } : null;
+}
+// कमकुवत विषय: किमान ५ प्रश्न सोडवलेल्यांपैकी सर्वात कमी अचूकता; नाहीतर अजून न सुरू केलेला विषय
+function ghWeak(e) {
+  const rows = examBase(e).filter((sid) => subj[sid]).map((sid) => ({ sid, ...subjectStats(sid) })).filter((r) => r.total);
+  const seen = rows.filter((r) => r.seen >= 5).sort((a, b) => a.acc - b.acc);
+  if (seen.length && seen[0].acc < 70) return { ...seen[0], weak: true };
+  return rows.find((r) => !r.seen) || seen[0] || rows[0] || null;
+}
 function homeViewLD() {
   const e = exam();
   const d = store.dailyFor(e.id);
   const doneToday = d.date === today();
-  const st = examStats(e);
   const h = new Date().getHours();
   const hello = h < 12 ? 'शुभ प्रभात' : h < 17 ? 'नमस्कार' : 'शुभ संध्याकाळ';
   const nm = (player?.name || user?.name || '').split(' ')[0];
@@ -814,54 +836,55 @@ function homeViewLD() {
   const hasDate = n && n.left !== null && n.left >= 0;
   const live = nikal.isLive();
   const m = prep.meter();
-  // आठवड्याची रंगपट्टी (सोमवार ते रविवार) — सराव केलेल्या दिवशी रंगीत ठिपका
+  const streak = store.streak();
+  // या आठवड्याच्या तारीख-गोळ्या (सोमवार–रविवार); सराव केलेल्या दिवशी हिरवा ठिपका
   const days = store.get().days || {};
   const now = new Date(); const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const DOT = ['#FF4F8B', '#FFB300', '#7B2FF7', '#18B26B', '#FF8A00', '#2F6BE0', '#D6266F'];
-  const week = ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'].map((k, i) => {
+  const pills = ['सोम', 'मंगळ', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'].map((k, i) => {
     const dt = new Date(mon); dt.setDate(mon.getDate() + i); const key = ymd(dt);
     const did = (days[key]?.n || 0) > 0; const isT = key === today();
-    return `<span class="gw-d ${isT ? 'today' : ''}"><small>${k}</small><b>${mr(dt.getDate())}</b><i style="${did ? `background:${DOT[i]}` : ''}"></i></span>`;
+    return `<span class="gh-dp ${isT ? 'on' : ''}"><b>${mr(dt.getDate())}</b><small>${k}</small>${did ? '<i></i>' : ''}</span>`;
   }).join('');
-  const fresh = !st.seen && !store.streak();
-  const streak = store.streak();
+  // आजची कामे
+  const tpl = mockTemplate();
+  const wk = isoWeek(); const ms = mockStats()[`${wk.y}-${wk.w}`];
+  const pp = ghPaper(e); const wkS = ghWeak(e);
+  const mins = Math.round((QUIZ.PER_TEST * QUIZ.SECONDS_PER_Q) / 60);
+  const task = (act, icon, title, sub, chips, done) => `
+    <button class="gh-it ${done ? 'done' : ''}" ${act}>
+      <span class="gh-r">${i3d(icon)}<span class="grow"><b>${title}</b><small>${sub}</small></span><span class="gh-go">${done ? ic('ok') : ic('chev')}</span></span>
+      <span class="gh-tags">${chips}</span>
+    </button>`;
+  const tasks = [
+    task('data-act="start" data-mode="daily"', 'target', 'दैनिक प्रश्नमंजुषा', doneToday ? 'आजची पूर्ण • उद्या नवीन प्रश्न' : `${mr(QUIZ.PER_TEST)} प्रश्न • सुमारे ${mr(mins)} मिनिटे`,
+      doneToday ? ghChip(`✓ ${mr(d.score)}/${mr(d.total)} झाले`, 'p4') + ghChip('पुन्हा सोडवा', 'p2') : ghChip(`${mr(QUIZ.PER_TEST)} प्रश्न`, 'p1') + ghChip(`प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} से.`, 'p2') + ghChip('रँकिंग गुण', 'p3'), doneToday),
+    pp ? task(`data-act="pyq-start" data-id="${pp.p.id}"`, 'paper', mrT(esc(pp.p.short || pp.p.title)), pp.s ? `सर्वोत्तम ${mr(pp.s.best)}/${mr(pp.p.count)} • पुन्हा सराव करा` : 'मागील पेपर • अजून सोडवला नाही',
+      ghChip(`${mr(pp.p.count)} प्रश्न`, 'p1') + ghChip(`${mr(pp.p.mins)} मि.`, 'p2') + (pp.p.neg ? ghChip(`−${mr(pp.p.neg)} वजा`, 'p3') : ''), false) : '',
+    wkS ? task(`data-act="path" data-sid="${wkS.sid}"`, 'books', `${esc(subj[wkS.sid].name)}${wkS.weak ? ' — कमकुवत विषय' : ''}`, wkS.weak ? 'छोटा सराव करून अचूकता वाढवा' : wkS.seen ? 'पुढचा धडा सुरू करा' : 'अजून सुरू केला नाही',
+      (wkS.acc !== null && wkS.seen ? ghChip(`अचूकता ${mr(wkS.acc)}%`, wkS.acc < 50 ? 'p1' : 'p3') : ghChip('नवीन विषय', 'p5')) + ghChip(`${mr(wkS.total)} प्रश्न`, 'p2'), false) : '',
+    task('data-act="wm-start"', 'watch', 'साप्ताहिक LIVE टेस्ट', ms ? `दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : `${weekRangeMr()} • रविवार रात्रीपर्यंत`,
+      tpl ? ghChip('● LIVE', 'p1') + ghChip(`${mr(tpl.count)} प्रश्न`, 'p5') + ghChip(`${mr(tpl.mins)} मि.`, 'p2') : ghChip('लोड होत आहे…', 'p2'), !!ms),
+  ].join('');
+  const tile = (act, icon, t, sub) => `<button class="gh-tile" ${act}>${i3d(icon)}<b>${t}</b><small>${sub}</small></button>`;
   return `
-  <header class="gc-top">
-    ${logoHtml('sm')}<div class="gc-brand"><b class="gl-word">${brandName()}</b><small>${brandTag()}</small></div>
-    <span class="grow"></span>
-    ${streak ? `<div class="gc-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</div>` : ''}
-    <button class="gc-av" data-act="tab" data-v="me" aria-label="मी">${nm ? esc(nm[0]) : ic('user', 'il')}</button>
+  <header class="gh-hd">
+    <div class="grow"><h1>आजचा अभ्यास</h1>
+      <p>${hello}${nm ? ` ${esc(nm)}` : ''} • <button class="gh-ex" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${esc(e.short || e.name)} ▾</button></p></div>
+    ${streak ? `<span class="gh-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</span>` : ''}
+    ${bellBtn()}
   </header>
-  <main class="wrap gc-main">
-    <div class="gc-hrow">
-      <p class="gc-hello">${hello}${nm ? `, <b>${esc(nm)}</b>` : ''}</p>
-      <button class="gc-exam" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${sic(e.id, 'sm')}<span>${esc(e.short || e.name)}</span><em>▾</em></button>
-    </div>
-    <h1 class="gc-hi">${fresh ? 'पहिला रंग <em>आज भरा!</em>' : doneToday ? 'आजचा सराव <em>पूर्ण!</em>' : `आज <em>${mr(QUIZ.PER_TEST)} प्रश्न</em> बाकी!`}</h1>
-    <div class="gc-week" aria-label="या आठवड्याचा सराव">${week}</div>
-    <button class="gc-daily ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
-      <i class="gb-dot d1"></i><i class="gb-dot d2"></i><i class="gb-dot d3"></i>
-      <span class="grow">
-        <small>आजचे मिशन</small>
-        <b>दैनिक प्रश्नमंजुषा</b>
-        <span class="gd-meta">${doneToday ? `आजचे गुण ${mr(d.score)}/${mr(d.total)} • उद्या नवीन प्रश्न` : `${mr(QUIZ.PER_TEST)} प्रश्न • प्रत्येकी ${mr(QUIZ.SECONDS_PER_Q)} सेकंद • रँकिंग गुण`}</span>
-        <span class="gb-go">${doneToday ? 'पुन्हा सोडवा' : 'सुरू करा'} ▸</span>
-      </span>
-      ${i3d('target', 'xl')}
-    </button>
-${liveCard()}
-    <section class="gc-bento">
-      <button class="gb amber" data-act="tab" data-v="pyq">${i3d('paper')}<b>मागील पेपर</b><small>खरे पेपर • स्पष्टीकरण</small></button>
-      <button class="gb violet" data-act="tab" data-v="prac">${i3d('books')}<b>विषयवार सराव</b><small>${st.seen ? `${mr(st.seen)} प्रश्न सोडवले` : 'आजपासून सुरुवात'}</small></button>
-      <button class="gb green" data-act="prep-open">${i3d('clip')}<b>${m.firm ? `तयारी ${mr(m.score)}%` : 'माझी तयारी'}</b><small>${m.firm ? 'गुलाल मीटर' : `${mr(m.need)} प्रश्नांनंतर अंदाज`}</small></button>
-      <button class="gb rose" data-act="ex-open" data-v="notice">${i3d('cal')}<b>${hasDate ? `${mr(n.left)} दिवस बाकी` : 'परीक्षा व सूचना'}</b><small>${hasDate ? esc(n.title.replace(/^MPSC\s*/, '').replace(/\s*\(.*\)\s*$/, '')) : 'तारखा व सूचना'}</small></button>
-      <button class="gb wide ink" data-act="tab" data-v="nikal">${i3d('trophy')}
-        <span class="grow"><b>निकालापूर्वी निकाल</b><small>उत्तरे भरा → गुण, रँक, गुणपत्रक</small></span>
-        <span class="gb-tag ${live ? 'live' : ''}">${live ? '● LIVE' : 'परीक्षेनंतर'}</span></button>
-    </section>
-    <h3 class="sec gc-sec">नवीन व सूचना</h3>
-    <section class="gl-slides">
-${heroSlides(e, n)}
+  <main class="wrap gh-main">
+    <div class="gh-dates" aria-label="या आठवड्याचा सराव">${pills}</div>
+    <div class="gh-sh"><b>आजचे काम</b><button class="gh-plus" data-act="tab" data-v="prac" aria-label="अधिक सराव">+</button></div>
+    ${tasks}
+    <div class="gh-sh"><b>सर्व विभाग</b></div>
+    <section class="gh-tiles">
+      ${tile('data-act="tab" data-v="pyq"', 'paper', 'मागील पेपर', 'खरे पेपर')}
+      ${tile('data-act="tab" data-v="nikal"', 'trophy', 'निकालापूर्वी निकाल', live ? '● LIVE' : 'परीक्षेनंतर')}
+      ${tile('data-act="tab" data-v="prac"', 'books', 'विषयवार सराव', 'धडे व पातळ्या')}
+      ${tile('data-act="prep-open"', 'clip', m.firm ? `तयारी ${mr(m.score)}%` : 'माझी तयारी', m.firm ? 'गुलाल मीटर' : `${mr(m.need)} प्रश्नांनंतर`)}
+      ${tile('data-act="tab" data-v="exams"', 'cal', hasDate ? `${mr(n.left)} दिवस बाकी` : 'परीक्षा व सूचना', 'तारखा व सूचना')}
+      ${tile('data-act="tab" data-v="saved"', 'star', 'जतन केलेले', 'तुमचे प्रश्न')}
     </section>
     ${premiumBlock()}
     ${user ? '' : `
@@ -869,6 +892,73 @@ ${heroSlides(e, n)}
       <span class="js-ic">${ic('trophy')}</span><span class="grow"><b>${backend.kind === 'mock' ? 'तुमचे नाव जोडा' : 'रँकिंगमध्ये नाव झळकवा'}</b><small>${backend.kind === 'mock' ? 'रँकिंगमध्ये तुमचे नाव दिसेल' : 'खाते तयार करा — प्रगती सुरक्षित राहील'}</small></span><span class="arrow">›</span>
     </button>`}
     <p class="foot">${brandName()} — ${brandTag()}</p>
+  </main>
+  ${tabbar()}`;
+}
+
+// मधले ▶ बटण: आजचे पुढचे काम — आधी दैनिक प्रश्नमंजुषा, मग मागील पेपर, मग कमकुवत विषय
+function nextTask() {
+  const e = exam();
+  const d = store.dailyFor(e.id);
+  if (d.date !== today()) return startQuiz('daily');
+  const pp = ghPaper(e);
+  if (pp && !pp.s) { pyqSel = pp.p.id; return go('pyq-detail'); }
+  const w = ghWeak(e);
+  if (w) { pathSid = w.sid; return go('path'); }
+  return go('prac');
+}
+
+// 👋 पहिल्यांदा उघडल्यावर स्वागत पान (गुलाल रचना)
+const WELCOME_KEY = 'gulal.welcomed';
+const welcomed = () => { try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch (_) { return true; } };
+function welcomeView() {
+  return `
+  <main class="gw-wel">
+    <div class="gw-brand">${logoHtml('sm')}<b>गुलाल</b></div>
+    <div class="gw-art" aria-hidden="true">
+      <i class="gw-glow"></i>
+      <span class="gw-i a">${i3d('cal')}</span><span class="gw-i b">${i3d('books')}</span><span class="gw-i c">${i3d('trophy')}</span>
+      <span class="gw-i d">${i3d('target')}</span><span class="gw-i e">${i3d('star')}</span>
+      <i class="gw-c c1"></i><i class="gw-c c2"></i><i class="gw-c c3"></i>
+    </div>
+    <div class="gw-card">
+      <h1>सरकारी नोकरीचा<br>खरा साथी</h1>
+      <p>MPSC, पोलीस भरती, तलाठी — खरे मागील पेपर, रोजची प्रश्नमंजुषा आणि परीक्षेनंतर लगेच निकाल.</p>
+      <button class="gw-go" data-act="welcome-go" aria-label="सुरू करा">${ic('chev')}</button>
+    </div>
+  </main>`;
+}
+
+// 📄 मागील पेपरचा तपशील (गुलाल रचना) — मोड निवड यादीऐवजी पूर्ण पान
+let pyqSel = null;
+let pyqFrom = 'pyq';
+function pyqDetailView() {
+  const p = pyqMeta(pyqSel);
+  if (!p) return pyqView();
+  const s2 = pyqStats()[p.id];
+  const en = (p.langs || []).includes('en');
+  const grp = pyqGroupsOf(p).map((g) => ({ grb: 'MPSC गट-ब', grc: 'MPSC गट-क' })[g] || (PYQ_GROUPS.find((x) => x.id === g)?.name || '')).join(' • ');
+  return `
+  <header class="gh-hd gh-hd2">
+    <button class="gh-back" data-act="back" aria-label="मागे">${ic('back')}</button>
+    <div class="grow"><h1>मागील पेपर</h1></div>
+    ${bellBtn()}
+  </header>
+  <main class="wrap gh-main gd-main">
+    <div class="gd-art"><span class="gd-tag">${esc(grp)}</span>
+      <span class="gd-i a">${i3d('paper')}</span><span class="gd-i b">${i3d('watch')}</span><span class="gd-i c">${i3d('star')}</span></div>
+    <h2 class="gd-t">${mrT(esc(p.title))}</h2>
+    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : 'आयोगाचा खरा पेपर • उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.'}${p.date ? ` परीक्षा: ${isoMr(p.date)}.` : ''}</p>
+    <div class="gd-stats">
+      <div class="gd-s">${i3d('clip')}<span><b>${mr(p.count)} प्रश्न</b><small class="mg">${s2 ? `सर्वोत्तम ${mr(s2.best)}` : 'अजून सोडवला नाही'}</small></span></div>
+      <div class="gd-s">${i3d('watch')}<span><b>${mr(p.mins)} मिनिटे</b><small class="gd">${s2 ? `${mr(s2.n)} वेळा सोडवला` : 'परीक्षेसारखी वेळ'}</small></span></div>
+    </div>
+    <div class="gd-chips">${p.neg ? ghChip(`−${mr(p.neg)} वजा`, 'p1') : ghChip('वजा गुण नाहीत', 'p4')}${ghChip(en ? 'मराठी / English' : 'मराठी', 'p2')}${ghChip('स्पष्टीकरणासह', 'p3')}</div>
+    ${en ? `<div class="seg mode-lang gd-lang">
+      <button class="${pyqLang === 'mr' ? 'on' : ''}" data-act="pyq-lang" data-v="mr">मराठी</button>
+      <button class="${pyqLang === 'en' ? 'on' : ''}" data-act="pyq-lang" data-v="en">English</button></div>` : ''}
+    <button class="gd-btn" data-act="pyq-go" data-m="exam">${ic('play', 'il')} परीक्षा मोडमध्ये सोडवा</button>
+    <button class="gd-btn2" data-act="pyq-go" data-m="learn">${ic('bulb', 'il')} स्पष्टीकरण मोड <small>वेळेचे बंधन नाही • लगेच उत्तर</small></button>
   </main>
   ${tabbar()}`;
 }
@@ -1112,17 +1202,18 @@ function quizView(animate = true) {
 function glSubjBars() {
   const by = {};
   quiz.items.forEach((it, k) => { const sid = it.q.s; if (!sid) return; const b = (by[sid] ||= { n: 0, r: 0 }); b.n += 1; if (quiz.answers[k]?.ok) b.r += 1; });
-  const rows = Object.entries(by).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+  // सर्व विषय (कमकुवत आधी) — बेरीज एकूण प्रश्नांइतकी; ०% ला रिकामी पट्टी
+  const rows = Object.entries(by).sort((a, b) => a[1].r / a[1].n - b[1].r / b[1].n || b[1].n - a[1].n);
   if (rows.length < 2) return '';
-  const C = ['#FF4F8B', '#FFB300', '#7B2FF7', '#18B26B', '#FF8A00', '#2F6BE0'];
-  return `<div class="gc-bars">${rows.map(([sid, b], i) => { const p = Math.round((b.r / b.n) * 100); return `<div class="gc-bar"><i style="background:${C[i]}"></i><span class="t">${esc(subj[sid]?.name || sid)}</span><span class="b"><u style="width:${Math.max(p, 3)}%;background:${C[i]}"></u></span><span class="v">${mr(b.r)}/${mr(b.n)}</span></div>`; }).join('')}</div>`;
+  const col = (p) => (p >= 70 ? '#159A5B' : p >= 40 ? '#E08A00' : '#D93B3B');
+  return `<div class="gc-bars">${rows.map(([sid, b]) => { const p = Math.round((b.r / b.n) * 100); return `<div class="gc-bar"><i style="background:${col(p)}"></i><span class="t">${esc(subj[sid]?.name || sid)}</span><span class="b"><u style="width:${p}%;background:${col(p)}"></u></span><span class="v">${mr(b.r)}/${mr(b.n)}</span></div>`; }).join('')}</div>`;
 }
 
 // गुलाल रचना: निकालाचे ‘रंग उधळला’ शीर्ष (६०%+ = उधळला)
 function glTicket(pct, total, min, sec) {
   const ok = pct >= 60;
-  const P = [['-30px', '30px', 90, '#FF4F8B', 0.22], ['78%', '6px', 110, '#FFB300', 0.22], ['86%', '150px', 56, '#7B2FF7', 0.18], ['-14px', '170px', 46, '#18B26B', 0.18],
-    ['12%', '24px', 10, '#FF4F8B', 0.85], ['90%', '110px', 8, '#7B2FF7', 0.85], ['22%', '130px', 7, '#FFB300', 0.9], ['72%', '86px', 12, '#18B26B', 0.6], ['50%', '8px', 8, '#FF8A00', 0.8]];
+  const P = [['-30px', '30px', 90, '#D6246E', 0.22], ['78%', '6px', 110, '#FFB300', 0.22], ['86%', '150px', 56, '#7B2FF7', 0.18], ['-14px', '170px', 46, '#18B26B', 0.18],
+    ['12%', '24px', 10, '#D6246E', 0.85], ['90%', '110px', 8, '#7B2FF7', 0.85], ['22%', '130px', 7, '#FFB300', 0.9], ['72%', '86px', 12, '#18B26B', 0.6], ['50%', '8px', 8, '#FF8A00', 0.8]];
   return `<div class="gc-res ${ok ? '' : 'low'}">
       ${P.map(([x, y, r, c, o]) => `<i style="left:${x};top:${y};width:${r}px;height:${r}px;background:${c};opacity:${o}"></i>`).join('')}
       <div class="gc-score">${mr(quiz.score)}<small>/${mr(total)}</small></div>
@@ -2203,6 +2294,8 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
+  views['pyq-detail'] = pyqDetailView;
+  if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
   app.innerHTML = (views[view] || homeView)();
   { const tb = !!app.querySelector('.tabbar'); document.body.classList.toggle('tabs', tb); setAdAboveTabs(tb); }
   if (view === 'home') bindHeroSlides();
@@ -2328,10 +2421,19 @@ document.addEventListener('click', async (e) => {
       pyqKind = el.dataset.k;
       render();
       break;
+    case 'next-task': return nextTask();
+    case 'welcome-go': try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) { /* ठीक */ } return render();
+    case 'pyq-go': {
+      const p = pyqMeta(pyqSel);
+      if (!p) return;
+      if (p.model && !premiumOk()) { toast('अंदाज-पेपर प्रीमियम सदस्यांसाठी आहे'); return; }
+      return startPyq(p.id, el.dataset.m === 'learn', (p.langs || []).includes('en') ? pyqLang : 'mr');
+    }
     case 'pyq-start': {
       const p = pyqMeta(el.dataset.id);
       if (!p) return;
       if (p.model && !premiumOk()) { toast('अंदाज-पेपर प्रीमियम सदस्यांसाठी आहे'); return; }
+      if (isLD()) { pyqSel = p.id; pyqFrom = view; return go('pyq-detail'); }
       const m = await chooseMode(esc(p.title), `${mr(p.count)} प्रश्न • ${mr(p.mins)} मिनिटे${p.neg ? ` • चुकीच्या उत्तराला ${mr(p.neg)} गुण वजा` : ''} • निकाल व उत्तरे शेवटी`, (p.langs || []).includes('en'));
       if (m === 'exam' || m === 'learn') startPyq(p.id, m === 'learn', (p.langs || []).includes('en') ? pyqLang : 'mr');
       return;
