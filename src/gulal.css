@@ -760,3 +760,8 @@ body.ld .rl-thumb.ig { background: linear-gradient(45deg, #F58529, #DD2A7B, #813
 body.ld .rl-hint.admin { display: flex; align-items: center; gap: 6px; color: #137A48; font-weight: 600; }
 body.ld .rl-hint.admin svg { width: 16px; height: 16px; flex: none; }
 .rl-poster.big .rl-src { display: none; }
+
+/* 🎬 रंग — मधले बटण आता ज्ञान रील्स उघडते (Instagram प्रमाणे); सर्व पर्याय Home › सर्व विभाग › ‘सर्व ›’ मध्ये */
+body.ld .gh-fab.gh-rang { position: relative; }
+body.ld .gh-fab.gh-rang svg { fill: none; margin-left: 0; width: 24px; height: 24px; }
+body.ld .gh-fab.gh-rang.on { background: #B01C5A; }

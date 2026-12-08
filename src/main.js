@@ -711,12 +711,12 @@ function toast(msg) {
 }
 
 function tabbar() {
-  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', plan: 'home', exams: 'home', reels: 'home', 'reel-add': 'home', 'reel-admin': 'me', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
+  const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', plan: 'home', exams: 'home', reels: 'reels', 'reel-add': 'reels', 'reel-admin': 'me', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
-  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab" data-act="fab-menu" aria-label="सुरू करा — सर्व पर्याय">${ic('play')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
+  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab gh-rang${owner === 'reels' ? ' on' : ''}" data-act="rl-feed" aria-label="रंग — ज्ञान रील्स">${ic('reel')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -871,7 +871,7 @@ function homeViewLD() {
     </button>
     ${planner.homeCard()}
     ${reels.homeStrip()}
-    <div class="gh-sh"><b>सर्व विभाग</b></div>
+    <div class="gh-sh"><b>सर्व विभाग</b><button class="gh-link" data-act="fab-menu">सर्व ›</button></div>
     <section class="gh-tiles gh-tiles4">
       ${tile('data-act="tab" data-v="pyq"', 'paper', 'मागील पेपर', 'खरे पेपर')}
       ${tile('data-act="tab" data-v="nikal"', 'trophy', 'निकालापूर्वी निकाल', live ? '● LIVE' : 'परीक्षेनंतर')}
@@ -905,7 +905,6 @@ function fabSheet() {
     ['data-act="pl-open"', 'cal', '#E2F5EA', 'माझा प्लॅनर'],
     ['data-act="tab" data-v="nikal"', 'trophy', '#FFF0D6', 'निकालापूर्वी निकाल'],
     ['data-act="mock-info"', 'clip', '#E3EEFF', 'सराव पेपर'],
-    ['data-act="rl-feed"', 'reel', '#FDE4EE', 'ज्ञान रील्स'],
     ['data-act="ca-open"', 'news', '#E2F5EA', 'चालू घडामोडी'],
     ['data-act="ar-open"', 'game', '#EFE7FC', 'खेळा व शिका'],
     ['data-act="ty-home"', 'keys', '#E3EEFF', 'टायपिंग सराव'],

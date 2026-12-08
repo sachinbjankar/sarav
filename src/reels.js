@@ -69,7 +69,7 @@ export function createReels(x) {
   const visible = () => (filter === 'saved' ? saved : (feed || []))
     .filter((r) => !isBlocked(r.uid) && (r.reports || 0) < HIDE_AT && (filter === 'all' || filter === 'saved' || r.subj === filter));
   const reelBy = (id) => (feed || []).find((r) => r.id === id) || saved.find((r) => r.id === id) || (mine || []).find((r) => r.id === id) || (queue?.pending || []).concat(queue?.reported || []).find((r) => r.id === id);
-  const demoNote = () => (backend.kind === 'mock' ? '<p class="rl-demo">नमुना रील्स — खऱ्या ॲपमध्ये विद्यार्थ्यांच्या रील्स दिसतील.</p>' : '');
+  const demoNote = () => (backend.kind === 'mock' ? '<p class="rl-demo">नमुना रील्स — खऱ्या ॲपमध्ये गुलाल टीमच्या रील्स दिसतील.</p>' : '');
 
   async function load(force) {
     if (loading || (feed && !force)) return;
@@ -99,7 +99,7 @@ export function createReels(x) {
     const all = (feed || []).filter((r) => !isBlocked(r.uid) && (r.reports || 0) < HIDE_AT).slice(0, 8);
     const use = list.length ? list : all;
     return `
-    <div class="gh-sh"><b>ज्ञान रील्स</b><button class="gh-link" data-act="rl-feed">सर्व ›</button></div>
+    <div class="gh-sh"><b>रंग • ज्ञान रील्स</b><button class="gh-link" data-act="rl-feed">सर्व ›</button></div>
     <div class="rl-strip">
       ${use.map((r) => `<button class="rl-card" data-act="rl-open" data-id="${esc(r.id)}">${poster(r)}<span class="rl-cm"><b>${esc(r.name)}</b><small>${mr(r.likes || 0)} ${ic('heart')}</small></span></button>`).join('')}
       ${admin ? `<button class="rl-card rl-new" data-act="rl-add"><span>${ic('plus')}</span><b>नवीन रील टाका</b><small>YouTube / Instagram दुवा</small></button>` : ''}
@@ -116,7 +116,7 @@ export function createReels(x) {
     <main class="rl-feed" id="rl-feed">
       <header class="rl-top">
         <button class="rl-back" data-act="back" aria-label="मागे">${ic('back')}</button>
-        <b>रील्स</b>
+        <b>रंग</b>
         <div class="rl-chips">${chips.map(([k, t]) => `<button class="${filter === k ? 'on' : ''}" data-act="rl-filter" data-v="${k}">${t}</button>`).join('')}</div>
         ${admin ? `<button class="rl-plus" data-act="rl-add" aria-label="रील जोडा">${ic('plus')}</button>` : ''}
       </header>
@@ -177,8 +177,8 @@ export function createReels(x) {
     <main class="wrap gh-main rl-add"><div class="rl-login">${i3d('star')}<b>रील टाकण्यासाठी खाते लागते</b><p>रील्स पाहण्यासाठी खाते लागत नाही. पण रील टाकण्यासाठी खाते लागते — म्हणजे कोणी पोस्ट केली ते कळते.</p><button class="gd-btn" data-act="tab" data-v="auth">खाते तयार करा / लॉगिन</button></div></main>
     ${x.tabbar()}`;
     if (!admin) return `
-    ${head('रील्स', 'गुलाल टीमच्या ज्ञान रील्स')}
-    <main class="wrap gh-main rl-add"><div class="rl-login">${i3d('star')}<b>रील्स फक्त गुलाल टीम टाकते</b><p>नवीन रील्ससाठी ‘रील्स’ फीड पाहत राहा.</p><button class="gd-btn" data-act="rl-feed">रील्स पाहा</button></div></main>
+    ${head('रंग', 'गुलाल टीमच्या ज्ञान रील्स')}
+    <main class="wrap gh-main rl-add"><div class="rl-login">${i3d('star')}<b>रील्स फक्त गुलाल टीम टाकते</b><p>नवीन रील्ससाठी ‘रंग’ पाहत राहा.</p><button class="gd-btn" data-act="rl-feed">रंग पाहा</button></div></main>
     ${x.tabbar()}`;
     if (!mine) { backend.reelsMine().then((m) => { mine = m; if (x.view() === 'reel-add') x.render(); }).catch(() => { mine = []; }); }
     const termsOk = L('gulal.reelTerms', false);
