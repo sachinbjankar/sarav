@@ -73,7 +73,11 @@ export function createReels(x) {
   async function load(force) {
     if (loading || (feed && !force)) return;
     loading = true; err = '';
-    try { feed = await backend.reelsFeed(); } catch (e) { err = 'रील्स लोड झाल्या नाहीत — इंटरनेट तपासा'; feed = feed || []; }
+    // मोफत Firebase (Spark) मध्ये दिवसाला ५०,००० reads — म्हणून फीड ३ तास फोनवरच जतन; ‘सर्व ›’ किंवा admin बदलानंतरच नवीन आणतो
+    const c = L('gulal.reelCache', null);
+    if (!force && c && Date.now() - c.t < 3 * 3600e3 && Array.isArray(c.list)) { feed = c.list; loading = false; return; }
+    try { feed = await backend.reelsFeed(); S('gulal.reelCache', { t: Date.now(), list: feed }); }
+    catch (e) { err = 'रील्स लोड झाल्या नाहीत — इंटरनेट तपासा'; feed = feed || (c && c.list) || []; }
     loading = false;
     const v = x.view(); if (v === 'reels' || v === 'home') x.render();
   }
@@ -128,7 +132,7 @@ export function createReels(x) {
     return `<section class="rl-item" data-id="${esc(r.id)}">
       <div class="rl-media">
         ${on && hasVid(r) && !x.native() ? `<div class="rl-web">${poster(r, true)}<div class="rl-webm"><b>येथे व्हिडिओ चालत नाही</b><p>हे वेब पूर्वावलोकन आहे — फोनवरील गुलाल ॲपमध्ये रील येथेच चालेल.</p><a class="gd-btn" href="${watchOf(r)}" target="_blank" rel="noopener">${ic('play')} ${srcName(r)} वर पाहा</a></div></div>`
-        : on && hasVid(r) ? `<iframe class="${r.ig ? 'ig' : ''}" src="${embedOf(r)}" title="${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen scrolling="no"></iframe>`
+        : on && hasVid(r) ? `<iframe class="${r.ig ? 'ig' : ''}" src="${embedOf(r)}" title="${esc(r.title)}" allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" referrerpolicy="strict-origin" allowfullscreen scrolling="no"></iframe>`
           : `<button class="rl-hit" data-act="rl-play" data-id="${esc(r.id)}" aria-label="चालू करा">${poster(r, true)}<span class="rl-pb">${ic('play')}</span></button>`}
       </div>
       <div class="rl-side">
@@ -245,7 +249,7 @@ export function createReels(x) {
   async function click(act, el) {
     const id = el.dataset.id;
     switch (act) {
-      case 'rl-feed': filter = 'all'; playing = ''; x.go('reels'); load(true); return true;
+      case 'rl-feed': filter = 'all'; playing = ''; x.go('reels'); load(); return true;
       case 'rl-open': filter = 'all'; playing = ''; startAt = id; x.go('reels'); return true;
       case 'rl-filter': filter = el.dataset.v; playing = ''; x.render(); document.getElementById('rl-feed')?.scrollTo(0, 0); return true;
       case 'rl-play': {
@@ -311,7 +315,7 @@ export function createReels(x) {
       case 'rl-rules-ok': S('gulal.reelTerms', true); { const c = document.getElementById('rl-terms'); if (c) c.checked = true; } return true;
       case 'rl-del': {
         if (!(await x.confirmBox('ही रील कायमची हटवायची?', 'हो, हटवा', 'नको'))) return true;
-        try { await backend.reelDelete(id); feed = (feed || []).filter((r) => r.id !== id); mine = (mine || []).filter((r) => r.id !== id); saved = saved.filter((r) => r.id !== id); S('gulal.reelSaved', saved); x.toast('रील हटवली'); x.render(); }
+        try { await backend.reelDelete(id); feed = (feed || []).filter((r) => r.id !== id); S('gulal.reelCache', null); mine = (mine || []).filter((r) => r.id !== id); saved = saved.filter((r) => r.id !== id); S('gulal.reelSaved', saved); x.toast('रील हटवली'); x.render(); }
         catch (_) { x.toast('हटवता आली नाही — पुन्हा प्रयत्न करा'); }
         return true;
       }
@@ -320,7 +324,7 @@ export function createReels(x) {
         try {
           await backend.reelSet(id, el.dataset.v);
           x.toast({ ok: 'मंजूर — आता सर्वांना दिसेल', no: 'रील लपवली', clear: 'तक्रारी काढल्या' }[el.dataset.v]);
-          queue = null; feed = null; if (x.view() === 'reels') load(true); x.render();
+          queue = null; feed = null; S('gulal.reelCache', null); if (x.view() === 'reels') load(true); x.render();
         } catch (_) { x.toast('बदल झाला नाही — admin खाते तपासा'); }
         return true;
       }

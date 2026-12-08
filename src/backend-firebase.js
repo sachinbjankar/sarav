@@ -137,7 +137,10 @@ export const backend = {
     try { return (await getDoc(doc(db, 'admins', u.uid))).exists(); } catch (_) { return false; }
   },
   async reelsFeed() {
-    const snap = await getDocs(query(collection(db, 'reels'), where('status', '==', 'ok'), limit(150)));
+    // नवीन आधी, फक्त ४० (reads वाचवण्यासाठी). (status, at) index नसेल तर जुन्या पद्धतीने — index तयार केल्यावर आपोआप नवीन पद्धत
+    let snap;
+    try { snap = await getDocs(query(collection(db, 'reels'), where('status', '==', 'ok'), orderBy('at', 'desc'), limit(40))); }
+    catch (e) { if (e?.code !== 'failed-precondition') throw e; console.warn('reels index हवा:', e.message); snap = await getDocs(query(collection(db, 'reels'), where('status', '==', 'ok'), limit(60))); }
     return snap.docs.map(reelOf).sort((a, b) => b.at - a.at);
   },
   async reelsMine() {
