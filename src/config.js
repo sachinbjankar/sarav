@@ -24,16 +24,16 @@ export const APP = {
   privacyUrl: 'https://sachinbjankar.github.io/sarav/privacy.html',
 };
 
-// Firebase (खाते व रँकिंगसाठी). console.firebase.google.com → प्रकल्प "Sarav" → Web app ची config येथे टाका.
+// Firebase (खाते व रँकिंगसाठी). console.firebase.google.com → प्रकल्प "Gulal" (gulal-b6de9, sachiv.app@gmail.com) → Web app ची config येथे टाका.
 // apiKey रिकामी असेल तर अ‍ॅप "डेमो" मोडमध्ये चालते (खाती व रँकिंग फक्त त्याच फोनवर).
 // या values गुप्त पासवर्ड नाहीत; माहितीचे संरक्षण firestore.rules करतात.
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyCKFByxwxhKmwSkxBM2ry_jFU3qmZGG6Bk',
+  authDomain: 'gulal-b6de9.firebaseapp.com',
+  projectId: 'gulal-b6de9',
+  storageBucket: 'gulal-b6de9.firebasestorage.app',
+  messagingSenderId: '7431675193',
+  appId: '1:7431675193:web:11c4475bc2ab81136b5ce8',
 };
 
 // रँकिंग: प्रत्येक बरोबर उत्तराला किती गुण
