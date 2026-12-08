@@ -1,4 +1,5 @@
-// 🎬 ज्ञान रील्स — विद्यार्थी आपल्या YouTube Shorts / Instagram Reels चे दुवे शेअर करतात (admin इतर creators च्या रील्स श्रेयासह टाकू शकतो); ॲप ते Instagram सारख्या उभ्या फीडमध्ये दाखवते.
+// 🎬 ज्ञान रील्स — फक्त गुलाल टीम (admin) YouTube Shorts / Instagram Reels चे दुवे टाकते; विद्यार्थी फक्त पाहतात, like/जतन/शेअर करतात.
+// (जुना विद्यार्थी-पोस्ट कोड तसाच ठेवला आहे, पण admin शिवाय ‘रील जोडा’ दिसत नाही व Firestore नियमही फक्त admin ला परवानगी देतात.)
 // व्हिडिओ आपल्याकडे साठवले जात नाहीत (मोफत Firebase प्लॅन पुरेसा): फक्त दुवा, शीर्षक, विषय.
 // नवीन रील आधी ‘तपासणीसाठी’ — admin मंजूर केल्यावरच सर्वांना दिसते. Google Play UGC नियमांसाठी:
 // नियम स्वीकारल्याशिवाय रील टाकता येत नाही, प्रत्येक रीलवर ‘तक्रार करा’ व ‘ब्लॉक करा’; ३+ तक्रारी आलेली रील आपोआप लपते.
@@ -101,7 +102,7 @@ export function createReels(x) {
     <div class="gh-sh"><b>ज्ञान रील्स</b><button class="gh-link" data-act="rl-feed">सर्व ›</button></div>
     <div class="rl-strip">
       ${use.map((r) => `<button class="rl-card" data-act="rl-open" data-id="${esc(r.id)}">${poster(r)}<span class="rl-cm"><b>${esc(r.name)}</b><small>${mr(r.likes || 0)} ${ic('heart')}</small></span></button>`).join('')}
-      <button class="rl-card rl-new" data-act="rl-add"><span>${ic('plus')}</span><b>तुमची रील टाका</b><small>YouTube Shorts दुवा</small></button>
+      ${admin ? `<button class="rl-card rl-new" data-act="rl-add"><span>${ic('plus')}</span><b>नवीन रील टाका</b><small>YouTube / Instagram दुवा</small></button>` : ''}
     </div>`;
   }
 
@@ -117,10 +118,10 @@ export function createReels(x) {
         <button class="rl-back" data-act="back" aria-label="मागे">${ic('back')}</button>
         <b>रील्स</b>
         <div class="rl-chips">${chips.map(([k, t]) => `<button class="${filter === k ? 'on' : ''}" data-act="rl-filter" data-v="${k}">${t}</button>`).join('')}</div>
-        <button class="rl-plus" data-act="rl-add" aria-label="रील जोडा">${ic('plus')}</button>
+        ${admin ? `<button class="rl-plus" data-act="rl-add" aria-label="रील जोडा">${ic('plus')}</button>` : ''}
       </header>
       ${!feed || loading && !feed.length ? '<div class="rl-empty"><span class="spin"></span><p>रील्स लोड होत आहेत…</p></div>'
-        : !list.length ? `<div class="rl-empty">${i3d('star')}<b>${filter === 'saved' ? 'अजून एकही रील जतन केली नाही' : err || 'अजून रील्स नाहीत'}</b><p>${filter === 'saved' ? 'रीलवरील जतन बटण दाबा' : 'तुमचा अभ्यासाचा YouTube Short शेअर करा — पहिली रील तुमची!'}</p>${filter === 'saved' ? '' : '<button class="gd-btn" data-act="rl-add">+ रील जोडा</button>'}</div>`
+        : !list.length ? `<div class="rl-empty">${i3d('star')}<b>${filter === 'saved' ? 'अजून एकही रील जतन केली नाही' : err || 'अजून रील्स नाहीत'}</b><p>${filter === 'saved' ? 'रीलवरील जतन बटण दाबा' : (admin ? 'पहिली रील टाका' : 'लवकरच नवीन ज्ञान रील्स येत आहेत')}</p>${filter === 'saved' || !admin ? '' : '<button class="gd-btn" data-act="rl-add">+ रील जोडा</button>'}</div>`
         : list.map((r) => item(r)).join('')}
     </main>
     ${x.tabbar()}`;
@@ -174,6 +175,10 @@ export function createReels(x) {
     if (!u) return `
     ${head('रील जोडा', 'तुमचा YouTube Short शेअर करा')}
     <main class="wrap gh-main rl-add"><div class="rl-login">${i3d('star')}<b>रील टाकण्यासाठी खाते लागते</b><p>रील्स पाहण्यासाठी खाते लागत नाही. पण रील टाकण्यासाठी खाते लागते — म्हणजे कोणी पोस्ट केली ते कळते.</p><button class="gd-btn" data-act="tab" data-v="auth">खाते तयार करा / लॉगिन</button></div></main>
+    ${x.tabbar()}`;
+    if (!admin) return `
+    ${head('रील्स', 'गुलाल टीमच्या ज्ञान रील्स')}
+    <main class="wrap gh-main rl-add"><div class="rl-login">${i3d('star')}<b>रील्स फक्त गुलाल टीम टाकते</b><p>नवीन रील्ससाठी ‘रील्स’ फीड पाहत राहा.</p><button class="gd-btn" data-act="rl-feed">रील्स पाहा</button></div></main>
     ${x.tabbar()}`;
     if (!mine) { backend.reelsMine().then((m) => { mine = m; if (x.view() === 'reel-add') x.render(); }).catch(() => { mine = []; }); }
     const termsOk = L('gulal.reelTerms', false);
@@ -281,7 +286,7 @@ export function createReels(x) {
           ${hasVid(r) ? `<a class="rl-opt" href="${watchOf(r)}" target="_blank" rel="noopener">${ic('ext')} ${srcName(r)} वर उघडा</a>` : ''}
           ${me ? `<button class="rl-opt red" data-act="rl-del" data-id="${esc(id)}">${ic('trash')} माझी रील हटवा</button>`
             : `<button class="rl-opt red" data-act="rl-report" data-id="${esc(id)}">${ic('flag')} तक्रार करा</button>
-               <button class="rl-opt red" data-act="rl-block" data-id="${esc(id)}">${ic('ban')} ${esc(r.name)} ला ब्लॉक करा</button>`}
+`}
           ${admin && !me ? `<button class="rl-opt red" data-act="rl-set" data-id="${esc(id)}" data-v="no">${ic('x')} (admin) रील लपवा</button>` : ''}`);
         return true;
       }
@@ -302,7 +307,7 @@ export function createReels(x) {
         playing = ''; x.toast(`${r.name} ब्लॉक केले`); x.render(); return true;
       }
       case 'rl-unblock': blocked = blocked.filter((b) => b.uid !== el.dataset.uid); S('gulal.blocked', blocked); x.toast('अनब्लॉक केले'); x.render(); return true;
-      case 'rl-add': if (x.view() === 'reels') playing = ''; mine = null; x.go('reel-add'); return true;
+      case 'rl-add': if (!admin) return true; if (x.view() === 'reels') playing = ''; mine = null; x.go('reel-add'); return true;
       case 'rl-subj': {
         addSubj = el.dataset.v;
         el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
