@@ -854,3 +854,13 @@ body.ld .n-info summary::-webkit-details-marker { display: none; }
 body.ld .n-info summary .il { width: 16px; height: 16px; }
 body.ld .n-info p { margin: 4px 0 0; line-height: 1.55; }
 @media (prefers-reduced-motion: reduce) { body.ld .gh-live { animation: none; } }
+
+/* अंदाज-पेपर PDF */
+body.ld .gd-pdfs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+body.ld .gd-pdf { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 14px; border: 1.5px solid #F4C6D8; background: #FFF6F9; color: var(--dk); font: inherit; font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer; }
+body.ld .gd-pdf .il { width: 18px; height: 18px; color: var(--mg); }
+body.ld .gd-pdf.lock { background: #fff; color: #6A6480; border-color: #ECE4E9; }
+body.ld .gd-pnote { text-align: center; font-size: 13px; color: #6A6480; margin: 8px 0 0; }
+body.ld .gd-pnote .il { width: 14px; height: 14px; color: #E08A00; }
+body.ld .pat .pt-hero { background: linear-gradient(135deg, var(--dk), var(--dk2)); }
+body.ld .pat .pt-seg button.on { background: var(--mg); color: #fff; }

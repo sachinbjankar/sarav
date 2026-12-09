@@ -944,6 +944,16 @@ function welcomeView() {
 // 📄 मागील पेपरचा तपशील (गुलाल रचना) — मोड निवड यादीऐवजी पूर्ण पान
 let pyqSel = null;
 let pyqFrom = 'pyq';
+// अंदाज-पेपरचे गुलाल-ब्रँडेड PDF (प्रश्नपत्रिका + उत्तरतालिका) — फक्त प्रीमियम
+const PDF_CDN = 'https://cdn.jsdelivr.net/gh/sachinbjankar/sarav@main/public/';
+const pdfUrl = (f) => (Capacitor.isNativePlatform() ? PDF_CDN + f : f);
+function pdfRow(p) {
+  const ok = premiumOk();
+  const a = (f, t) => (ok ? `<a class="gd-pdf" href="${esc(pdfUrl(f))}" target="_blank" rel="noopener">${ic('scroll', 'il')} ${t}</a>`
+    : `<button class="gd-pdf lock" data-act="pdf-lock">${ic('lock', 'il')} ${t}</button>`);
+  return `<div class="gd-pdfs">${a(p.pdf, 'प्रश्नपत्रिका PDF')}${p.pdfKey ? a(p.pdfKey, 'उत्तरतालिका PDF') : ''}</div>
+    <p class="gd-pnote">${ok ? 'छापून परीक्षेसारखा सराव करा • उत्तरतालिकेत स्पष्टीकरण' : `${ic('crown', 'il')} PDF डाउनलोड प्रीमियम सदस्यांसाठी`}</p>`;
+}
 function pyqDetailView() {
   const p = pyqMeta(pyqSel);
   if (!p) return pyqView();
@@ -971,6 +981,7 @@ function pyqDetailView() {
       <button class="${pyqLang === 'en' ? 'on' : ''}" data-act="pyq-lang" data-v="en">English</button></div>` : ''}
     <button class="gd-btn" data-act="pyq-go" data-m="exam">${ic('play', 'il')} परीक्षा मोडमध्ये सोडवा</button>
     <button class="gd-btn2" data-act="pyq-go" data-m="learn">${ic('bulb', 'il')} स्पष्टीकरण मोड <small>वेळेचे बंधन नाही • लगेच उत्तर</small></button>
+    ${p.pdf ? pdfRow(p) : ''}
   </main>
   ${tabbar()}`;
 }
@@ -2358,6 +2369,7 @@ document.addEventListener('click', async (e) => {
   if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
   if (act === 'fab-menu') return openFab();
   if (act === 'py-filt') return openPyFilt();
+  if (act === 'pdf-lock') { toast('अंदाज-पेपरचे PDF प्रीमियम सदस्यांसाठी आहेत'); return; }
   if (act === 'py-freset') { pyqYear = 'all'; pyqSt = 'all'; render(); return; }
   if (act.startsWith('pl-') && await planner.click(act, el)) return;
   if (act.startsWith('rl-') && await reels.click(act, el)) return;
