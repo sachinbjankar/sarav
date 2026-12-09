@@ -6,7 +6,7 @@ import { tagHas } from './questions.js';
 // नवीन परीक्षा जोडणे: content/nikal_build.py
 
 const D = '०१२३४५६७८९';
-const mrD = (t) => String(t).replace(/(?<![A-Za-z])[0-9]+(?![A-Za-z])/g, (n) => n.replace(/\d/g, (d) => '०१२३४५६७८९'[d]));
+const mrD = (t) => String(t).replace(/(?<![A-Za-z&#\d])[0-9]+(?![A-Za-z\d])/g, (n) => n.replace(/\d/g, (d) => '०१२३४५६७८९'[d]));
 const mr = (n) => String(n).replace(/\d/g, (d) => D[d]);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OPT = ['१', '२', '३', '४'];

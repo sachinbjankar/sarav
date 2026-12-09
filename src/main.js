@@ -1931,11 +1931,11 @@ let patTrack = 'grb-pre';
 const PREMIUM_LOCK = true;
 const PRO = () => `<em class="pro-tag">${ic('crown', 'il')}PRO</em>`;
 // इंग्रजी अंक → मराठी अंक (शीर्षकांतील 2026 इ.)
-const mrT = (t) => String(t).replace(/[0-9]/g, (d) => '०१२३४५६७८९'[d]);
+const mrT = (t) => String(t).replace(/&#\d+;|[0-9]/g, (d) => (d.length > 1 ? d : '०१२३४५६७८९'[d]));
 // मजकुरातील आकडे मराठीत — पण इंग्रजी शब्दांना चिकटलेले (F1, Q3) तसेच ठेवतो
 // HTML मधील फक्त मजकुरातील आकडे (attributes/स्टाइल न बदलता)
 const mrHtml = (h) => String(h).replace(/>([^<]+)</g, (m, t) => `>${mrD(t)}<`);
-const mrD = (t) => String(t).replace(/(?<![A-Za-z])[0-9]+(?![A-Za-z])/g, (n) => mrT(n));
+const mrD = (t) => String(t).replace(/(?<![A-Za-z&#\d])[0-9]+(?![A-Za-z\d])/g, (n) => mrT(n));
 const proTag = () => (PREMIUM_LOCK ? PRO() : '');
 const permPremium = () => { try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } };
 function premiumOk() {
