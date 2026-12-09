@@ -867,3 +867,37 @@ body.ld .pat .pt-seg button.on { background: var(--mg); color: #fff; }
 
 /* वेब पूर्वावलोकनातील नमुना बॅनरसुद्धा खऱ्या अ‍ॅपप्रमाणे सर्वात खाली, टॅब-पट्टीच्या खाली */
 body.ld.tabs.has-banner::after { bottom: var(--safe-b); }
+
+/* गुलाल प्रीमियम पान (₹२९/महिना) */
+.prem { padding-bottom: 32px; }
+.prem-hero { text-align: center; border-radius: 26px; padding: 22px 18px 18px; color: #fff; margin-top: 6px;
+  background: radial-gradient(120% 90% at 50% 0%, #FF5C9A 0%, #D6246E 45%, #8A0F45 100%); box-shadow: 0 14px 30px rgba(214, 36, 110, .3); }
+.prem-crown { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 6px;
+  background: linear-gradient(180deg, #FFE58A, #FFB400); color: #8A4B00; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); }
+.prem-crown svg { width: 30px; height: 30px; }
+.prem-hero > b { display: block; font-size: 24px; font-weight: 800; }
+.prem-hero > p { margin: 0 0 10px; opacity: .92; font-weight: 600; }
+.prem-price { display: inline-flex; align-items: baseline; gap: 6px; background: rgba(255, 255, 255, .16); border-radius: 18px; padding: 6px 18px; }
+.prem-price strong { font-size: 40px; font-weight: 800; color: #FFD24D; line-height: 1.1; }
+.prem-price span { font-weight: 700; }
+.prem-hero > small { display: block; margin-top: 8px; opacity: .9; }
+.prem-list { background: #fff; border-radius: 22px; margin: 14px 0; padding: 6px 14px; box-shadow: 0 4px 14px rgba(30, 27, 46, .06); }
+.prem-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid #F3E7EC; }
+.prem-row:last-child { border-bottom: 0; }
+.prem-row > span { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: #FFE3EE; color: #D6246E; flex: none; }
+.prem-row > span svg { width: 20px; height: 20px; }
+.prem-row > div { flex: 1; } .prem-row b { display: block; font-size: 15.5px; } .prem-row small { color: var(--muted); }
+.prem-row em { color: #2E9E5B; } .prem-row em svg { width: 20px; height: 20px; }
+body.ld .prem-buy { width: 100%; padding: 15px; font-size: 18px; font-weight: 800; border-radius: 18px; border: 0; color: #3A2200;
+  background: linear-gradient(90deg, #FFC233, #FFB400); box-shadow: 0 10px 22px rgba(255, 180, 0, .35); }
+body.ld .prem .btn.link { width: 100%; background: none; border: 0; color: #D6246E; font-weight: 700; margin-top: 6px; }
+.prem-on { background: #FFF6E0; border: 1.5px solid #FFD27A; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; }
+.prem-on b { display: block; color: #9A5E00; } .prem-on small { color: #7A6040; } .prem-on .btn { margin-top: 10px; width: 100%; }
+.prem-foot { margin-top: 14px; line-height: 1.55; text-align: center; } .prem-foot a { color: #D6246E; font-weight: 700; }
+body.ld .prem-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 18px; padding: 12px 14px; margin: 10px 0; cursor: pointer; font: inherit;
+  background: linear-gradient(90deg, #D6246E, #FF6A3D); color: #fff; box-shadow: 0 8px 18px rgba(214, 36, 110, .28); }
+.prem-cta > span:first-child { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #FFD24D; color: #8A4B00; flex: none; }
+.prem-cta b { display: block; font-size: 16px; } .prem-cta small { opacity: .92; }
+.prem-cta em { font-style: normal; font-weight: 800; background: rgba(255, 255, 255, .2); padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+body.ld .pz-mini .pz-mh { width: 100%; border: 0; background: none; padding: 0; font: inherit; text-align: left; cursor: pointer; }
+.pz-price { font-style: normal; font-weight: 800; font-size: 13px; color: #fff; background: linear-gradient(90deg, #D6246E, #FF6A3D); padding: 4px 10px; border-radius: 999px; }

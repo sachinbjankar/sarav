@@ -27,8 +27,10 @@ import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
 import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
+import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
+import { PREMIUM } from './config.js';
 import { captureReferrer, referredBy, claimDone, markClaimDone, deviceId, codeFor, inviteUrl, premUntil, setPremUntil, refDaysLeft, REF_DAYS, REF_MAX } from './referral.js';
-import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, showRewarded } from './ads.js';
+import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, afterQuestions, beforeReel, setAdFree, showRewarded } from './ads.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
 import { TRICKS, TRICK_COUNT } from './tricks.js';
@@ -107,7 +109,7 @@ const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLe
 const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, ic, i3d, exam: () => exam(), examBase: (e) => examBase(e), subj, subjectStats: (sid) => subjectStats(sid),
   pyqFor: (eid) => pyqFor(eid), pyqStats: () => pyqStats(), noticesFor: (id) => noticesFor(id), hasCa: () => !!caCur(), PER_TEST: QUIZ.PER_TEST,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view, confirmBox: (...a) => confirmBox(...a) });
-const reels = createReels({ backend, esc, mr, ic, i3d, user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
+const reels = createReels({ backend, esc, mr, ic, i3d, beforeReel: () => beforeReel(), user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), confirmBox: (...a) => confirmBox(...a),
   shareText: (t) => shareText(t), appUrl: () => inviteUrl(user ? codeFor(user.uid) : ''), native: () => Capacitor.isNativePlatform() });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
@@ -520,7 +522,7 @@ async function finish() {
   quiz.xp = xp;
   quiz.levelUp = userLevel(x1).L > userLevel(x0).L ? userLevel(x1).L : 0;
   if (!quiz.learn && quiz.items.length >= 10 && score / quiz.items.length >= 0.7) setTimeout(maybeAskReview, 2500);
-  const n = store.finishTest({
+  store.finishTest({
     exam: quiz.exam, mode: quiz.mode, sid: quiz.sid || '', title: quiz.title,
     score, total: quiz.items.length, secs: quiz.secs, pts: quiz.pts, retry: quiz.retry,
   });
@@ -531,7 +533,7 @@ async function finish() {
     flushScores();
   }
   syncProgress();
-  await maybeInterstitial(n);
+  await afterQuestions(quiz.items.length);
   go('result');
   refreshNotify();
   setTimeout(maybeAskNotify, 1500);
@@ -1537,7 +1539,7 @@ function meView() {
 ` : meTab === 'acct' ? `
     ${head}
     ${refCard()}
-    ${premiumOk() ? `<section class="me-card"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${refDaysLeft() && !permPremium() ? `आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : 'सर्व प्रीमियम विभाग उघडे'}</small></section>` : ''}` : `
+    ${premiumOk() ? `<button class="me-card" data-act="premium-info"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${subActive() ? 'Google Play सदस्यता • जाहिरात-मुक्त' : refDaysLeft() && !permPremium() ? `आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : 'सर्व प्रीमियम विभाग उघडे'}</small></button>` : `<button class="prem-cta" data-act="premium-info"><span>${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम घ्या</b><small>जाहिरात-मुक्त • अंदाज पेपर • सर्व युक्त्या</small></span><em>₹${mr(PREMIUM.PRICE)}/महिना</em></button>`}` : `
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
@@ -1958,6 +1960,7 @@ const permPremium = () => { try { return localStorage.getItem('sarav-premium') =
 function premiumOk() {
   if (!PREMIUM_LOCK) return true;
   try { if (localStorage.getItem('sarav-premium') === '1') return true; } catch { /* ignore */ }
+  if (subActive()) return true; // Google Play सदस्यता (₹२९/महिना)
   return premUntil() > Date.now(); // मित्र आमंत्रणातून मिळालेले दिवस
 }
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
@@ -2006,7 +2009,6 @@ async function startCa(learn = false) {
     q: { id: `ca:${x.id}:${k}`, s: 'samanya', q: q.q, o: q.o, e: `योग्य उत्तर: (${L[q.a]}) ${q.o[q.a]}\n\n${x.title}\n${x.note}` },
     opts: q.o, correct: q.a,
   })));
-  await maybeInterstitial(0, 180);
   const mins = Math.max(5, Math.ceil(items.length * 0.75));
   quiz = {
     mode: 'ca', caMonth: m.id, title: `चालू घडामोडी • ${m.name}`, items, retry: false, ranked: false, exam: exam().id, lvl: 0,
@@ -2026,8 +2028,7 @@ async function startPyq(id, learn = false, lang = 'mr') {
     // सविस्तर स्पष्टीकरणे (असल्यास): pyq/<id>.ex.json = { "<n>": { why, bg, o } }
     try { const r = await fetch(meta.file.replace(/\.json$/, '.ex.json')); if (r.ok) paper.ex = await r.json(); } catch (_) { /* नाही */ }
   }
-  // पेपर सुरू होण्यापूर्वी एक पूर्ण-स्क्रीन जाहिरात (मागील जाहिरात ४५ सेकंदांपूर्वीची असल्यास); टायमर जाहिरातीनंतरच सुरू होतो
-  await maybeInterstitial(0, 180);
+  // पेपरआधी जाहिरात नाही — पेपर संपल्यावर सोडवलेल्या प्रश्नांनुसार (afterQuestions)
   const items = paper.q.map((x) => pyqItem(id, paper, x, lang));
   quiz = {
     mode: 'pyq', pyq: id, title: (paper.short || paper.title) + (lang === 'en' ? ' • English' : ''), items, retry: false, ranked: false, exam: exam().id, lvl: 0,
@@ -2276,6 +2277,48 @@ function refCard() {
     </section>`;
 }
 
+// ---------- गुलाल प्रीमियम: ₹२९/महिना सदस्यता ----------
+let premPrice = `₹${PREMIUM.PRICE}`;
+let premBusy = false;
+function premiumView() {
+  const on = premiumOk();
+  const sub = subActive();
+  const B = [
+    ['ban', 'जाहिरात-मुक्त गुलाल', 'बॅनर नाही, व्हिडिओ जाहिरात नाही — फक्त अभ्यास'],
+    ['target', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार घटक, दरवर्षी येणारे टॉप प्रश्नप्रकार'],
+    ['scroll', 'अंदाज प्रश्नपत्रिका + PDF', 'गुलाल-ब्रँडेड पेपर व स्पष्टीकरणासह उत्तरतालिका'],
+    ['brain', `सर्व ${mr(TRICK_COUNT)} युक्त्या व स्मरणतंत्रे`, 'शॉर्टकट, ट्रिक्स व पेपरचे सापळे'],
+    ['news', 'चालू घडामोडी व खेळा-शिका', 'सर्व प्रीमियम विभाग उघडे'],
+  ];
+  return `
+  <header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>गुलाल प्रीमियम</h1></header>
+  <main class="wrap prem">
+    <section class="prem-hero">
+      <span class="prem-crown">${ic('crown')}</span>
+      <b>गुलाल प्रीमियम</b>
+      <p>टॉपर्सची तयारी, जाहिरातींशिवाय</p>
+      <div class="prem-price"><strong>${esc(premPrice)}</strong><span>/ महिना</span></div>
+      <small>दिवसाला १ रुपयापेक्षाही कमी • कधीही रद्द करा</small>
+    </section>
+    <section class="prem-list">${B.map(([i, t, d]) => `<div class="prem-row"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em>${ic('check')}</em></div>`).join('')}</section>
+    ${on ? `<section class="prem-on"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${sub ? 'Google Play सदस्यता • दर महिन्याला आपोआप नूतनीकरण' : refDaysLeft() && !permPremium() ? `मित्र-आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : 'सर्व विभाग उघडे'}</small>
+      ${sub ? '<button class="btn ghost" data-act="prem-manage">सदस्यता व्यवस्थापित / रद्द करा</button>' : ''}</section>` : ''}
+    ${!sub ? `<button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(premPrice)}/महिना — प्रीमियम सुरू करा`}</button>
+    <button class="btn link" data-act="prem-restore">आधी घेतलेली सदस्यता परत मिळवा</button>` : ''}
+    <p class="muted small prem-foot">पेमेंट Google Play मार्फत (UPI / कार्ड). दर महिन्याला आपोआप नूतनीकरण; Play Store → पेमेंट व सदस्यता मधून कधीही रद्द करा. मोफत प्रीमियम हवे? <a data-act="tab" data-v="me">मित्राला आमंत्रण द्या — ${mr(REF_DAYS)} दिवस मोफत</a>.</p>
+  </main>`;
+}
+async function premBuy() {
+  if (premBusy) return;
+  if (!billingAvailable()) { toast('सदस्यता Play Store वरील गुलाल अ‍ॅपमधूनच घेता येते'); return; }
+  premBusy = true; render();
+  const r = await buyPremium();
+  premBusy = false;
+  if (r.ok) { setAdFree(premiumOk); hideBanner(); toast('★ गुलाल प्रीमियम सुरू! चला, यशाचा गुलाल उधळूया'); }
+  else if (r.msg) toast(r.msg);
+  render();
+}
+
 // ---------- मुख्य पानावरील प्रीमियम विभाग (पर्याय D) ----------
 function premiumBlock() {
   const rows = [];
@@ -2287,7 +2330,7 @@ function premiumBlock() {
   if (isLD()) {
     const IC3 = { news: 'news', scope: 'target', brain: 'star', game: 'game' };
     return `<section class="pz-mini">
-    <div class="pz-mh"><span class="pz-cr">${ic('crown')}</span><b class="grow">गुलाल प्रीमियम</b>${PRO()}</div>
+    <button class="pz-mh" data-act="premium-info"><span class="pz-cr">${ic('crown')}</span><b class="grow">गुलाल प्रीमियम</b>${premiumOk() ? PRO() : `<em class="pz-price">₹${mr(PREMIUM.PRICE)}/महिना ›</em>`}</button>
     <div class="pz-mrow">${rows.map(([act, , icn, t, , tag]) => `<button class="pz-mi" data-act="${act}">${i3d(IC3[icn] || 'star')}<b>${t}</b>${tag ? `<em>${tag}</em>` : ''}</button>`).join('')}</div>
   </section>`;
   }
@@ -2350,7 +2393,7 @@ function render(keepAnim = false) {
     'ar-hub': arcade.hubView, 'ar-tf': arcade.tfView, 'ar-pairs': arcade.pairsView, 'ar-posts': arcade.postsView, 'ar-pairs-pick': arcade.pairsPickView,
     'mg-hub': mapgame.hubView, 'mg-play': mapgame.playView, 'mg-study': mapgame.studyView,
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
-    prep: prep.view, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
+    prep: prep.view, premium: premiumView, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
   views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views);
   if (view !== 'reels') reels.stop();
@@ -2436,7 +2479,10 @@ document.addEventListener('click', async (e) => {
     case 'pat-open': if (isMpscGat(exam().id)) patTrack = `${exam().id}-pre`; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'me-tab': meTab = el.dataset.v; render(); window.scrollTo(0, 0); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
-    case 'premium-info': toast('गुलाल प्रीमियम लवकरच सुरू होत आहे'); return;
+    case 'premium-info': go('premium'); priceText().then((p) => { if (p && p !== premPrice) { premPrice = p; if (view === 'premium') render(); } }); return;
+    case 'prem-buy': return premBuy();
+    case 'prem-restore': { toast('तपासत आहे…'); const ok = await restorePremium(); setAdFree(premiumOk); toast(ok ? '★ प्रीमियम परत सुरू झाले' : 'या Google खात्यावर सक्रिय सदस्यता सापडली नाही'); render(); return; }
+    case 'prem-manage': manageSub(); return;
     case 'ver-tap': {
       const now = Date.now(); verTaps = now - verLast < 1500 ? verTaps + 1 : 1; verLast = now;
       if (verTaps < 7) return;
@@ -2631,6 +2677,9 @@ Promise.all([loadBank(), minSplash]).then(() => {
     typing.click('ty-home');
   } else go(store.get().exam ? 'home' : 'pick');
   initAds();
+  setAdFree(premiumOk);
+  // Google Play कडून सदस्यता तपासा (रद्द झाली असल्यास प्रीमियम बंद, घेतली असल्यास जाहिराती बंद)
+  refreshSub().then(() => { setAdFree(premiumOk); syncBanner(view); render(); });
   setTimeout(refreshNotify, 2500);
   setTimeout(() => checkForUpdate((...x) => confirmBox(...x)), 6000);
   // ५ दिवसांची सलग मालिका = चांगला अनुभव → रेटिंग विचारण्याची संधी

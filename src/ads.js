@@ -59,6 +59,7 @@ export async function initAds() {
 }
 
 export async function showBanner() {
+  if (adFree()) return hideBanner();
   bannerWanted = true;
   document.body.classList.add('has-banner');
   if (!native) {
@@ -123,22 +124,50 @@ export async function hideBanner() {
   }
 }
 
-// चाचणी पूर्ण झाल्यावर: ठराविक अंतराने पूर्ण-स्क्रीन जाहिरात
-export async function maybeInterstitial(testsDone, minGapSec = ADS.INTERSTITIAL_GAP_SEC) {
-  if (testsDone % ADS.INTERSTITIAL_EVERY !== 0) return;
-  if (Date.now() - lastInterstitial < minGapSec * 1000) return;
-  lastInterstitial = Date.now();
-  if (publicWeb) return;
-  if (!native) return fakeAd('पूर्ण-स्क्रीन जाहिरात (नमुना)', 1500);
-  if (!ready) return;
+// प्रीमियम सदस्यांना बॅनर व पूर्ण-स्क्रीन जाहिराती नाहीत (main.js मधून premiumOk जोडले जाते)
+let adFree = () => false;
+export function setAdFree(fn) { adFree = fn; if (adFree()) hideBanner(); }
+
+const cnt = (k) => { try { return Number(localStorage.getItem(k)) || 0; } catch (_) { return 0; } };
+const setCnt = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) { /* ठीक */ } };
+
+// पूर्ण-स्क्रीन जाहिरात — मागच्या जाहिरातीपासून किमान अंतर झाले असेल तरच. दाखवली तर true.
+async function interstitial(minGapSec) {
+  if (adFree()) return false;
+  if (Date.now() - lastInterstitial < minGapSec * 1000) return false;
+  if (publicWeb) return false;
+  if (!native) { lastInterstitial = Date.now(); await fakeAd('पूर्ण-स्क्रीन जाहिरात (नमुना)', 1500); return true; }
+  if (!ready) return false;
   try {
     await AdMob.prepareInterstitial({ adId: ADS.INTERSTITIAL, isTesting: ADS.TESTING });
     await AdMob.showInterstitial();
+    lastInterstitial = Date.now();
     note('full', 'दिसली ✓');
+    return true;
   } catch (err) {
     console.warn('interstitial failed', err);
     note('full', 'नाही: ' + errText(err));
+    return false;
   }
+}
+
+// चाचणी संपल्यावर: सोडवलेले प्रश्न मोजा; ~३० प्रश्न झाले की एक जाहिरात (१०० प्रश्नांच्या टेस्टनंतरही एकच)
+export async function afterQuestions(n) {
+  const c = cnt('gulal.adQ') + (n || 0);
+  if (c >= ADS.QUESTIONS_PER_AD && await interstitial(ADS.INTERSTITIAL_GAP_SEC)) { setCnt('gulal.adQ', 0); return; }
+  setCnt('gulal.adQ', c);
+}
+
+// रंग: रील चालू करण्याआधी — दर ~६ रील्सनंतर एक जाहिरात
+export async function beforeReel() {
+  const c = cnt('gulal.adR') + 1;
+  if (c >= ADS.REELS_PER_AD && await interstitial(ADS.REEL_GAP_SEC)) { setCnt('gulal.adR', 0); return; }
+  setCnt('gulal.adR', c);
+}
+
+// इतर ठिकाणी (चालू घडामोडी, टायपिंग) — फक्त किमान अंतर पाळून
+export async function maybeInterstitial(_unused, minGapSec = ADS.INTERSTITIAL_GAP_SEC) {
+  await interstitial(minGapSec);
 }
 
 // बक्षीस जाहिरात: पूर्ण पाहिल्यास true

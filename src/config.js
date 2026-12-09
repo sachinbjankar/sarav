@@ -7,10 +7,21 @@ export const ADS = {
   BANNER: 'ca-app-pub-4684655036811137/7823367193',
   INTERSTITIAL: 'ca-app-pub-4684655036811137/7631795507',
   REWARDED: 'ca-app-pub-4684655036811137/1066387158',
-  // पूर्ण झालेल्या किती चाचण्यांनंतर एक पूर्ण-स्क्रीन जाहिरात दाखवायची
-  INTERSTITIAL_EVERY: 2,
-  // दोन पूर्ण-स्क्रीन जाहिरातींमध्ये किमान अंतर (सेकंद)
-  INTERSTITIAL_GAP_SEC: 120,
+  // सोडवलेल्या किती प्रश्नांनंतर एक पूर्ण-स्क्रीन (व्हिडिओ) जाहिरात — चाचणी संपल्यावरच, मध्ये कधीच नाही
+  QUESTIONS_PER_AD: 30,
+  // रंग (रील्स): किती रील्स चालवल्यानंतर एक जाहिरात
+  REELS_PER_AD: 6,
+  REEL_GAP_SEC: 180,
+  // कोणत्याही दोन पूर्ण-स्क्रीन जाहिरातींमध्ये किमान अंतर (सेकंद)
+  INTERSTITIAL_GAP_SEC: 150,
+};
+
+// गुलाल प्रीमियम (Google Play सदस्यता). Play Console मध्ये हेच IDs तयार करा:
+// Monetize → Subscriptions → Product ID 'gulal_premium', base plan 'monthly' (₹29, दर महिन्याला नूतनीकरण)
+export const PREMIUM = {
+  PRICE: 29,
+  PRODUCT: 'gulal_premium',
+  PLAN: 'monthly',
 };
 
 export const QUIZ = {

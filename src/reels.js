@@ -261,7 +261,9 @@ export function createReels(x) {
       case 'rl-play': {
         const r = reelBy(id); if (!r) return true;
         if (!hasVid(r)) { x.toast('नमुना रील — खऱ्या ॲपमध्ये येथे व्हिडिओ चालेल'); return true; }
-        const prev = playing; playing = id; if (prev) rerenderItem(prev); rerenderItem(id); return true;
+        // दर ~६ रील्सनंतर एक जाहिरात (रील सुरू होण्याआधी; प्रीमियमला नाही)
+        Promise.resolve(x.beforeReel?.()).catch(() => {}).then(() => { const prev = playing; playing = id; if (prev) rerenderItem(prev); rerenderItem(id); });
+        return true;
       }
       case 'rl-like': {
         const r = reelBy(id); if (!r) return true;
