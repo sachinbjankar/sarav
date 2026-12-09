@@ -76,7 +76,8 @@ export function createReels(x) {
     loading = true; err = '';
     // मोफत Firebase (Spark) मध्ये दिवसाला ५०,००० reads — म्हणून फीड ३ तास फोनवरच जतन; ‘सर्व ›’ किंवा admin बदलानंतरच नवीन आणतो
     const c = L('gulal.reelCache', null);
-    if (!force && c && Date.now() - c.t < 3 * 3600e3 && Array.isArray(c.list)) { feed = c.list; loading = false; return; }
+    // रिकामी यादी कधीच जतन वापरत नाही; ‘रंग’ बटण दाबल्यावर १५ मिनिटांपेक्षा जुनी जतन यादी असेल तर नवीन आणतो
+    if (force !== true && c && Array.isArray(c.list) && c.list.length && Date.now() - c.t < (force === 'soft' ? 15 * 60e3 : 3 * 3600e3)) { feed = c.list; loading = false; return; }
     try { feed = await backend.reelsFeed(); S('gulal.reelCache', { t: Date.now(), list: feed }); }
     catch (e) { err = 'रील्स लोड झाल्या नाहीत — इंटरनेट तपासा'; feed = feed || (c && c.list) || []; }
     loading = false;
@@ -255,7 +256,7 @@ export function createReels(x) {
   async function click(act, el) {
     const id = el.dataset.id;
     switch (act) {
-      case 'rl-feed': filter = 'all'; playing = ''; x.go('reels'); load(); return true;
+      case 'rl-feed': filter = 'all'; playing = ''; x.go('reels'); load('soft'); return true;
       case 'rl-open': filter = 'all'; playing = ''; startAt = id; x.go('reels'); return true;
       case 'rl-filter': filter = el.dataset.v; playing = ''; x.render(); document.getElementById('rl-feed')?.scrollTo(0, 0); return true;
       case 'rl-play': {
