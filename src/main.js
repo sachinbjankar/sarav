@@ -26,6 +26,7 @@ import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, p
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
+import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
 import { captureReferrer, referredBy, claimDone, markClaimDone, deviceId, codeFor, inviteUrl, premUntil, setPremUntil, refDaysLeft, REF_DAYS, REF_MAX } from './referral.js';
 import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, showRewarded } from './ads.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
@@ -710,6 +711,21 @@ function toast(msg) {
   setTimeout(() => t.remove(), 2400);
 }
 
+// स्वतःचा अवतार: निवडलेला असल्यास चित्र, नाहीतर नावाचे पहिले अक्षर
+function myAv(cls = '') {
+  const a = avatarOf(store.get().av);
+  const nm = player?.name || user?.name || '?';
+  if (a) return `<span class="av av-img ${cls}"><img src="${avSrc(a.id)}" alt="${a.mr}"></span>`;
+  return `<span class="av ${cls}" style="--h:${(nm.charCodeAt(0) * 37) % 360}">${esc(nm.slice(0, 1))}</span>`;
+}
+async function pickAvatar() {
+  const id = await openModal(avatarPickerHtml(store.get().av));
+  if (!id || typeof id !== 'string') return;
+  store.setAv(id);
+  toast(`${avatarOf(id).mr} — हेच तुमचं ध्येय! 💪`);
+  render();
+}
+
 function tabbar() {
   const owner = { path: 'prac', saved: 'me', rank: 'me', prep: 'home', ca: 'home', pat: 'pyq', 'pyq-detail': 'pyq', plan: 'home', exams: 'home', reels: 'reels', 'reel-add': 'reels', 'reel-admin': 'me', nikal: 'exams', 'nikal-entry': 'exams', 'nikal-result': 'exams', typing: 'prac' }[view] || view;
   const tab = (id, icon, label, dot) =>
@@ -1389,7 +1405,7 @@ function rankView() {
   if (!user) {
     mineCard = `<button class="my-rank cta" data-act="tab" data-v="auth"><span>${ic('trophy')}</span><span class="grow"><b>तुमचे नाव या यादीत पाहायचे आहे?</b><small>मोफत खाते तयार करा</small></span><span class="arrow">›</span></button>`;
   } else if (c.mine) {
-    mineCard = `<div class="my-rank"><span class="av" style="--h:${((player?.name || '?').charCodeAt(0) * 37) % 360}">${esc((player?.name || '?').slice(0, 1))}</span>
+    mineCard = `<div class="my-rank">${myAv()}
       <span class="grow"><b>तुमचा क्रमांक: ${c.mine.rank ? '#' + mr(c.mine.rank) : '–'}</b><small>${c.mine.pts ? `${mr(c.mine.pts)} गुण` : 'या कालावधीत अजून गुण नाहीत. चाचणी द्या!'}</small></span></div>`;
   } else mineCard = '';
 
@@ -1455,8 +1471,9 @@ function meView() {
 
   const head = user ? `
     <section class="profile">
-      <span class="av big" style="--h:${((player?.name || user.name || '?').charCodeAt(0) * 37) % 360}">${esc((player?.name || user.name || '?').slice(0, 1))}</span>
-      <div class="grow"><h2>${esc(player?.name || user.name)}</h2><p>${esc(player?.dist || '')}${player?.dist ? ' • ' : ''}${esc(user.email)}</p></div>
+      <button class="av-btn" data-act="av-pick" aria-label="अवतार निवडा">${myAv('big')}<i class="av-edit">${ic('pencil')}</i></button>
+      <div class="grow"><h2>${esc(player?.name || user.name)}</h2><p>${esc(player?.dist || '')}${player?.dist ? ' • ' : ''}${esc(user.email)}</p>
+        ${(() => { const a = avatarOf(store.get().av); return a ? `<button class="goal-chip" data-act="av-pick">${ic('target', 'il')} ${goalLine(a)}</button>` : `<button class="goal-chip empty" data-act="av-pick">${ic('target', 'il')} तुमचं ध्येय-अवतार निवडा ›</button>`; })()}</div>
       <button class="icon-btn soft" data-act="edit-profile" aria-label="प्रोफाइल बदला">${ic('pencil')}</button>
     </section>
     <section class="mini-stats">
@@ -2519,6 +2536,7 @@ document.addEventListener('click', async (e) => {
     case 'rank-refresh': return loadRank(true);
     case 'auth-mode': authMode = el.dataset.v; authMsg = ''; return view === 'auth' ? render() : go('auth');
     case 'edit-profile': return editProfile();
+    case 'av-pick': return pickAvatar();
     case 'logout':
       if (await confirmBox('लॉगआउट करायचे? या फोनवरील प्रगती तशीच राहील.', 'लॉगआउट', 'नको')) { await backend.signOut(); toast('लॉगआउट झाले'); }
       return;

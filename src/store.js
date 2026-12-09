@@ -13,6 +13,7 @@ const blank = () => ({
   best: 0,
   xp: 0,            // अनुभव गुण (स्तरासाठी)
   levels: {},       // विषय → { n: पूर्ण स्तर, st: { स्तर क्रमांक: तारे } }
+  av: '',           // प्रोफाइल अवतार (src/avatars.js मधील id)
   days: {},         // दिवस → { n: सोडवलेले, r: बरोबर, s: { विषय: [n, r] } } (तयारीचा अंदाज)
 });
 
@@ -58,6 +59,7 @@ export const store = {
   setOnChange: (fn) => { onChange = fn; },
 
   setExam(id) { data.exam = id; save(); },
+  setAv(id) { data.av = id; save(); },
 
   logDay(correct, sid, noSave) {
     const d = (data.days ||= {})[today()] ||= { n: 0, r: 0, s: {} };
@@ -160,6 +162,7 @@ export const store = {
       data.levels[sid] = { n: Math.max(l.n, p.n || 0), st };
     }
     if (!data.exam) data.exam = cloud.exam || '';
+    if (!data.av) data.av = cloud.av || '';
     save();
   },
 

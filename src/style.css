@@ -1940,3 +1940,24 @@ html, body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed
 /* होम स्लाइड: वर-खाली स्वाइप केल्यावर स्लाइडमधील मजकूर सरकू नये */
 .hh-slides { overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; align-items: stretch; }
 .hh-slide { overflow: visible; }
+
+/* प्रोफाइल अवतार (src/avatars.js) */
+.av.av-img { background: none; padding: 0; overflow: hidden; }
+.av.av-img img { width: 100%; height: 100%; display: block; }
+.av-btn { position: relative; border: 0; background: none; padding: 0; flex-shrink: 0; cursor: pointer; }
+.profile .av.big { width: 76px; height: 76px; font-size: 30px; box-shadow: 0 6px 16px rgba(214, 36, 110, .22); }
+.av-edit { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: #D6246E; color: #fff; border: 2px solid #fff; font-style: normal; }
+.av-edit svg { width: 13px; height: 13px; }
+.profile .goal-chip { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 0; cursor: pointer;
+  padding: 5px 12px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14px;
+  background: linear-gradient(90deg, #FFE7C2, #FFD3E4); border: 1px solid #F7B8D0; color: #B0154F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile .goal-chip.empty { background: #FFF6E0; color: #9A5E00; border: 1.5px dashed #FFB400; }
+.av-pick-h { font-size: 20px !important; font-weight: 800 !important; color: #D6246E; }
+.av-pick-sub { margin: 2px 0 12px; font-weight: 500 !important; font-size: 13.5px !important; }
+.av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; max-height: 58vh; overflow-y: auto; padding: 2px; }
+.av-opt { border: 0; background: none; padding: 4px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font: inherit; }
+.av-opt img { width: 62px; height: 62px; border-radius: 50%; transition: transform .15s; }
+.av-opt span { font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink, #2B1B22); }
+.av-opt:active img { transform: scale(.92); }
+.modal .av-opt.on { background: #FFE3EE; box-shadow: inset 0 0 0 2px #D6246E; }
