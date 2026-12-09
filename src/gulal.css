@@ -864,3 +864,6 @@ body.ld .gd-pnote { text-align: center; font-size: 13px; color: #6A6480; margin:
 body.ld .gd-pnote .il { width: 14px; height: 14px; color: #E08A00; }
 body.ld .pat .pt-hero { background: linear-gradient(135deg, var(--dk), var(--dk2)); }
 body.ld .pat .pt-seg button.on { background: var(--mg); color: #fff; }
+
+/* वेब पूर्वावलोकनातील नमुना बॅनरसुद्धा खऱ्या अ‍ॅपप्रमाणे सर्वात खाली, टॅब-पट्टीच्या खाली */
+body.ld.tabs.has-banner::after { bottom: var(--safe-b); }

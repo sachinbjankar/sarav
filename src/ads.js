@@ -9,8 +9,6 @@ let AdMob = null;
 let ready = false;
 let bannerShown = false;
 let bannerWanted = false;
-// टॅब-पट्टी असलेल्या पानांवर जाहिरात टॅब-पट्टीच्या वर (चुकून टॅप टाळण्यासाठी)
-const TAB_H = 64;
 let bannerMargin = 0;
 let lastInterstitial = 0;
 const log = {};
@@ -91,8 +89,22 @@ export async function showBanner() {
   }
 }
 
-export async function setAdAboveTabs(on) {
-  const m = on ? TAB_H : 0;
+// फोनच्या खालच्या जेश्चर-पट्टीची उंची (edge-to-edge असल्यास टॅब-पट्टी तिच्या वर असते)
+function safeBottom() {
+  try {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(d);
+    const h = Math.round(d.getBoundingClientRect().height) || 0;
+    d.remove();
+    return h;
+  } catch (_) { return 0; }
+}
+
+// गुलाल रचनेत बॅनर नेहमी सर्वात खाली (टॅब-पट्टीच्या खाली) — CSS टॅब-पट्टी --ad-h इतकी वर उचलते.
+// आधी बॅनर TAB_H इतका वर ठेवला जायचा आणि CSS पण पट्टी वर उचलायचे → बॅनर टॅब-पट्टी व मजकुरावर येत होता.
+export async function setAdAboveTabs(_on) {
+  const m = safeBottom();
   if (m === bannerMargin) return;
   bannerMargin = m;
   if (native && ready && bannerShown) {
