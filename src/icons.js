@@ -7,7 +7,7 @@ import {
   Castle, Map, Scale, IndianRupee, FlaskConical, PenLine, Calculator, Divide, Puzzle, Languages, Leaf,
   Award, Earth, Bell, TriangleAlert, Pin, Timer, Check, X, Megaphone, Smartphone, Send, Zap, Telescope,
   Keyboard, Medal, Flag, ChevronRight, Repeat, CircleHelp, Recycle, Pencil, PartyPopper, Mountain,
-  Library, CaseSensitive, ListChecks, ChevronLeft, Circle, CircleCheck, Clock, Play, Trash2, Heart, Bookmark, Plus, Ban, ExternalLink, Clapperboard,
+  Library, CaseSensitive, ListChecks, ChevronLeft, Circle, CircleCheck, Clock, Play, Trash2, Heart, Bookmark, Plus, Ban, ExternalLink, Clapperboard, SlidersHorizontal, Info,
 } from 'lucide';
 
 const SET = {
@@ -22,7 +22,7 @@ const SET = {
   x: X, mega: Megaphone, phone: Smartphone, send: Send, zap: Zap, scope: Telescope, keys: Keyboard,
   play: Play, trash: Trash2, heart: Heart, bookmark: Bookmark, plus: Plus, ban: Ban, ext: ExternalLink, medal: Medal, flag: Flag, chev: ChevronRight, repeat: Repeat, help: CircleHelp, recycle: Recycle,
   pencil: Pencil, party: PartyPopper, mountain: Mountain, library: Library, abc: CaseSensitive,
-  list: ListChecks, back: ChevronLeft, circle: Circle, ok: CircleCheck, clock: Clock, reel: Clapperboard,
+  list: ListChecks, back: ChevronLeft, circle: Circle, ok: CircleCheck, clock: Clock, reel: Clapperboard, sliders: SlidersHorizontal, info: Info,
 };
 
 const attr = (o) => Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ');

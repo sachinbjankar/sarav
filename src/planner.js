@@ -191,7 +191,7 @@ export function createPlanner(x) {
       const dt = D(d);
       let p = 0;
       if (has() && d <= now) { const s = dayStats(d); p = s.n ? Math.round((s.done / s.n) * 100) : 0; } else { const n = (store.get().days?.[d]?.n || 0); p = n ? Math.min(100, n * 10) : 0; }
-      return `<button class="gh-dp ${d === (act === 'pl-day' ? cur : now) ? 'on' : ''} ${d === now ? 'today' : ''}" data-act="${act}" data-d="${d}"><b>${mr(dt.getDate())}</b><small>${WD[dt.getDay()]}</small><span class="gh-pr"><u style="width:${p}%"></u></span></button>`;
+      return `<button class="gh-dp ${d === (act === 'pl-day' ? cur : now) ? 'on' : ''} ${d === now ? 'today' : ''}" data-act="${act}" data-d="${d}"><b>${mr(dt.getDate())}</b><small>${WD[dt.getDay()]}</small>${p >= 100 && d < now ? '<span class="gh-ok">✓</span>' : `<span class="gh-pr"><u style="width:${p}%"></u></span>`}</button>`;
     }).join('')}</div>`;
   }
 

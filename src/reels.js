@@ -98,6 +98,7 @@ export function createReels(x) {
     const list = visible().filter(() => filter !== 'saved').slice(0, 8);
     const all = (feed || []).filter((r) => !isBlocked(r.uid) && (r.reports || 0) < HIDE_AT).slice(0, 8);
     const use = list.length ? list : all;
+    if (!use.length && !admin) return '';
     return `
     <div class="gh-sh"><b>रंग • ज्ञान रील्स</b><button class="gh-link" data-act="rl-feed">सर्व ›</button></div>
     <div class="rl-strip">
@@ -121,7 +122,7 @@ export function createReels(x) {
         ${admin ? `<button class="rl-plus" data-act="rl-add" aria-label="रील जोडा">${ic('plus')}</button>` : ''}
       </header>
       ${!feed || loading && !feed.length ? '<div class="rl-empty"><span class="spin"></span><p>रील्स लोड होत आहेत…</p></div>'
-        : !list.length ? `<div class="rl-empty">${i3d('star')}<b>${filter === 'saved' ? 'अजून एकही रील जतन केली नाही' : err || 'अजून रील्स नाहीत'}</b><p>${filter === 'saved' ? 'रीलवरील जतन बटण दाबा' : (admin ? 'पहिली रील टाका' : 'लवकरच नवीन ज्ञान रील्स येत आहेत')}</p>${filter === 'saved' || !admin ? '' : '<button class="gd-btn" data-act="rl-add">+ रील जोडा</button>'}</div>`
+        : !list.length ? `<div class="rl-empty">${i3d(filter === 'saved' ? 'star' : 'reel')}<b>${filter === 'saved' ? 'अजून एकही रील जतन केली नाही' : err || 'अजून रील्स नाहीत'}</b><p>${filter === 'saved' ? 'रीलवरील जतन बटण दाबा' : (admin ? 'पहिली रील टाका' : 'लवकरच नवीन ज्ञान रील्स येत आहेत')}</p>${filter === 'saved' || !admin ? '' : '<button class="gd-btn" data-act="rl-add">+ रील जोडा</button>'}</div>`
         : list.map((r) => item(r)).join('')}
     </main>
     ${x.tabbar()}`;

@@ -858,7 +858,7 @@ function homeViewLD() {
   </header>
   <main class="wrap gh-main">
     <p class="gh-hi">${hello}${nm ? ` <b>${esc(nm)}</b>` : ''} • <button class="gh-ex" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${esc(e.short || e.name)} ▾</button></p>
-    ${planner.datePills('pl-day')}
+    <div class="gh-dates-sm">${planner.datePills('pl-day')}</div>
     <button class="gh-row gh-row-q ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
       <span class="gh-rico">${i3d('target')}</span>
       <span class="grow"><small>आजचे मिशन</small><b>दैनिक प्रश्नमंजुषा</b><em>${doneToday ? `✓ आजचे गुण ${mr(d.score)}/${mr(d.total)} • उद्या नवीन` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मि. • रँकिंग गुण`}</em></span>
@@ -866,7 +866,7 @@ function homeViewLD() {
     </button>
     <button class="gh-row gh-row-l" data-act="wm-start"${tpl ? '' : ' disabled'}>
       <span class="gh-rico">${i3d('watch')}</span>
-      <span class="grow"><small class="lv">● LIVE • ${ms ? `✓ दिली • ${mr(ms.best)}/${mr(ms.total)}` : leftW === 1 ? 'आज रात्री १२ पर्यंत!' : `रविवारपर्यंत • ${mr(leftW)} दिवस`}</small><b>साप्ताहिक LIVE टेस्ट</b><em>${tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि.${tpl.neg ? ` • −${mr(tpl.neg)}` : ''}` : 'पेपर लोड होत आहे…'}</em></span>
+      <span class="grow"><small class="lv"><i class="gh-live">● LIVE</i> ${ms ? `✓ दिली • ${mr(ms.best)}/${mr(ms.total)}` : leftW === 1 ? 'आज रात्री १२ पर्यंत!' : `रविवारपर्यंत • ${mr(leftW)} दिवस`}</small><b>साप्ताहिक LIVE टेस्ट</b><em>${tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि.${tpl.neg ? ` • −${mr(tpl.neg)}` : ''}` : 'पेपर लोड होत आहे…'}</em></span>
       <span class="gh-rgo">${ms ? 'पुन्हा' : 'आता द्या'}</span>
     </button>
     ${planner.homeCard()}
@@ -1093,7 +1093,7 @@ function pracView() {
     </button>
     <div class="row2">
       <button class="card action ${wrongN ? '' : 'disabled'}" data-act="start" data-mode="wrong">
-        <span class="big">${isLD() ? i3d('redo') : ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'चुकलेले प्रश्न येथे आपोआप जमा होतील'}</small>
+        <span class="big">${isLD() ? i3d('redo') : ic('redo')}</span><b>चुकलेले प्रश्न</b><small>${wrongN ? `${mr(wrongN)} प्रश्न पुन्हा सोडवा` : 'अजून काही नाही 🎉 चुकलेले प्रश्न इथे येतील'}</small>
       </button>
       <button class="card action" data-act="tab" data-v="saved">
         <span class="big">${isLD() ? i3d('star') : ic('star')}</span><b>जतन केलेले</b><small>${savedN ? `${mr(savedN)} प्रश्न` : `प्रश्न सोडवताना ${ic('star', 'il')} दाबा`}</small>
@@ -1108,8 +1108,8 @@ function pracView() {
         <button class="subject" style="--c:${s.color}" data-act="path" data-sid="${s.id}">
           <span class="ico">${sic(s.id)}</span>
           <span class="sj-t"><b>${s.name}</b>
-          <small>धडा ${mr(store.pathOf(pk(s.id)).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
-          <i class="bar"><i style="width:${((store.pathOf(pk(s.id)).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i></span>
+          ${store.pathOf(pk(s.id)).n || ss.seen ? `<small>धडा ${mr(store.pathOf(pk(s.id)).n + 1)}${ss.seen ? ` • ${mr(ss.acc)}%` : ''}</small>
+          <i class="bar"><i style="width:${((store.pathOf(pk(s.id)).n % PER_UNIT) / PER_UNIT) * 100}%"></i></i>` : '<small class="sj-go">सुरू करा ›</small>'}</span>
         </button>`;
       }).join('')}
     </section>
@@ -1764,6 +1764,17 @@ function pyqChips() {
   }
   return chips;
 }
+let pyFilt = { years: [], doneN: 0 };
+function openPyFilt() {
+  const row = (act, list, cur) => `<div class="py-fopt">${list.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  modalRoot.innerHTML = `<div class="gh-sheet-root"><div class="gh-sbg" data-act="fab-close"></div>
+  <div class="gh-sheet py-sheet" role="dialog" aria-label="फिल्टर"><i class="gh-grab"></i>
+    <b class="gh-st">वर्ष</b>${row('py-yr', [['all', 'सर्व वर्षे'], ...pyFilt.years.map((y) => [y, mr(y)])], pyqYear)}
+    <b class="gh-st">स्थिती</b>${row('py-st', [['all', 'सर्व'], ['todo', 'न सोडवलेले'], ['done', `सोडवलेले ${mr(pyFilt.doneN)}`]], pyqSt)}
+    ${pyqYear !== 'all' || pyqSt !== 'all' ? '<button class="py-freset" data-act="py-freset">फिल्टर काढा</button>' : ''}
+  </div></div>`;
+  requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in'));
+}
 function pyqView() {
   const chips = pyqChips();
   if (!chips.some((c) => c.id === pyqChip)) pyqChip = chips[0]?.id || null;
@@ -1775,10 +1786,10 @@ function pyqView() {
   if (pyqYear !== 'all' && !years.includes(pyqYear)) pyqYear = 'all';
   const shownList = list.filter((p) => (pyqYear === 'all' || (p.date || '').startsWith(pyqYear)) && (pyqSt === 'all' || (pyqSt === 'done' ? !!st[p.id] : !st[p.id])));
   const doneN = list.filter((p) => st[p.id]).length;
-  const filt = `<div class="py-filt">
-      <div class="py-yrs">${[['all', 'सर्व वर्षे'], ...years.map((y) => [y, mr(y)])].map(([v, l]) => `<button class="${pyqYear === v ? 'on' : ''}" data-act="py-yr" data-v="${v}">${l}</button>`).join('')}</div>
-      <div class="py-st">${[['all', 'सर्व'], ['todo', 'न सोडवलेले'], ['done', `सोडवलेले ${mr(doneN)}`]].map(([v, l]) => `<button class="${pyqSt === v ? 'on' : ''}" data-act="py-st" data-v="${v}">${l}</button>`).join('')}</div>
-    </div>`;
+  pyFilt = { years, doneN };
+  const fOn = (pyqYear !== 'all' ? 1 : 0) + (pyqSt !== 'all' ? 1 : 0);
+  const fSum = [pyqYear === 'all' ? 'सर्व वर्षे' : mr(pyqYear), { all: 'सर्व पेपर', todo: 'न सोडवलेले', done: 'सोडवलेले' }[pyqSt]].join(' • ');
+  const filt = `<div class="py-fbar"><span class="grow">${mr(shownList.length)} पेपर • ${fSum}</span><button class="py-fbtn ${fOn ? 'on' : ''}" data-act="py-filt">${ic('sliders', 'il')} फिल्टर${fOn ? ` <b>${mr(fOn)}</b>` : ''}</button></div>`;
   let lastY = '';
   const body = shownList.length ? shownList.map((p) => {
     const y = (p.date || '').slice(0, 4);
@@ -1798,7 +1809,7 @@ function pyqView() {
     ${/^gr[bc]:/.test(pyqChip || '') ? patCard() : ''}
     ${filt}
     ${body}
-    <p class="muted small n-disc">प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p>
+    <details class="n-info"><summary>${ic('info', 'il')} उत्तरे व स्रोत</summary><p>प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p></details>
   </main>
   ${tabbar()}`;
 }
@@ -2346,6 +2357,8 @@ document.addEventListener('click', async (e) => {
   if (el.classList.contains('disabled')) return;
   if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
   if (act === 'fab-menu') return openFab();
+  if (act === 'py-filt') return openPyFilt();
+  if (act === 'py-freset') { pyqYear = 'all'; pyqSt = 'all'; render(); return; }
   if (act.startsWith('pl-') && await planner.click(act, el)) return;
   if (act.startsWith('rl-') && await reels.click(act, el)) return;
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
