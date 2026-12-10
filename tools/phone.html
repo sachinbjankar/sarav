@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="mr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:B;font-weight:800;src:url(fonts/baloo-2-devanagari-800-normal.woff2) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:B;font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:M;font-weight:700;src:url(fonts/mukta-devanagari-700-normal.woff2) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:M;font-weight:700;src:url(fonts/mukta-latin-700-normal.woff2) format('woff2')}
+*{margin:0;box-sizing:border-box}
+html,body{width:720px;height:1280px;overflow:hidden}
+body{background:radial-gradient(circle at 30% 10%,#E8407F,#B01C5A 45%,#4a0724 100%);font-family:M;color:#fff}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 2px,transparent 2px);background-size:34px 34px}
+.top{position:absolute;left:40px;right:40px;top:58px;text-align:center}
+.top .k{display:inline-block;font-family:B;font-size:30px;background:#FFB400;color:#3B1F00;border-radius:30px;padding:4px 22px}
+.top h1{font-family:B;font-size:58px;line-height:1.15;margin-top:14px;text-shadow:0 4px 20px rgba(0,0,0,.35)}
+.phone{position:absolute;left:50%;top:300px;width:432px;height:900px;transform:translateX(-50%);border-radius:58px;background:#111;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 3px rgba(255,255,255,.15)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:46px;display:block}
+.notch{position:absolute;left:50%;top:22px;width:110px;height:26px;border-radius:14px;background:#111;transform:translateX(-50%)}
+.brand{position:absolute;left:34px;bottom:30px;display:flex;align-items:center;gap:10px;font-family:B;font-size:32px;opacity:.95}
+.lg{width:44px;height:44px;border-radius:12px;background:#D6246E;border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center}
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:0 50px}
+.end .big{width:170px;height:170px;border-radius:44px;background:#D6246E;border:4px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 50px rgba(0,0,0,.4)}
+.end h2{font-family:B;font-size:96px;line-height:1}
+.end p{font-size:36px;line-height:1.4}
+.end .ps{font-family:B;font-size:38px;background:#fff;color:#B01C5A;border-radius:44px;padding:14px 36px}
+.end .sub{font-family:B;font-size:34px;background:#FF2E3D;border-radius:44px;padding:12px 32px}
+</style></head><body><div class="dots"></div><div id="r"></div>
+<script>
+const tick=(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none"><path d="M5 15l6 6L23 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 7h6v6" stroke="#FFB400" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+window.show=(o)=>{const r=document.getElementById('r');
+ if(o.kind==='end'){r.innerHTML=`<div class="end"><div class="big">${tick(110)}</div><h2>गुलाल</h2><p>MPSC • तलाठी • पोलीस भरती<br>तयारीचा खरा साथी</p><div class="ps">Google Play Store वर उपलब्ध</div><div class="sub">अपडेट्ससाठी Subscribe करा 🔔</div></div>`;return}
+ r.innerHTML=`<div class="top">${o.k?`<span class="k">${o.k}</span>`:''}<h1>${o.t}</h1></div><div class="phone"><img src="${o.img}"><div class="notch"></div></div><div class="brand"><div class="lg">${tick(28)}</div>गुलाल</div>`;};
+</script></body></html>

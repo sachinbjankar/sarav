@@ -1,0 +1,227 @@
+{
+ "note": "Batch 3 — story reels, facts checked 10 Dec 2026 (Wikipedia, konkanrailway.com, NTCA/Maharashtra Tourism, UNESCO/Nat Geo).",
+ "reels": [
+  {
+   "slug": "thenb",
+   "subj": "vidnyan",
+   "title": "एका थेंबाचा प्रवास",
+   "subtitle": "जलचक्राची गोष्ट",
+   "publishAt": "2026-12-12T13:30:00Z",
+   "lines": [
+    "समुद्राच्या लाटांवर एक छोटा थेंब होता… सूर्याच्या उष्णतेने तो वाफ होऊन आकाशात उडाला.",
+    "उंच आकाशात थंड हवा लागताच, तो इतर थेंबांसोबत एका ढगात जमा झाला. याला संघनन म्हणतात.",
+    "सह्याद्रीच्या डोंगरांना ढग अडला, आणि तो थेंब पावसाच्या रूपात खाली कोसळला. हे आहे पर्जन्य.",
+    "ओढ्यांतून, नद्यांतून वाहत तो पुन्हा समुद्रात पोहोचला. हेच जलचक्र — कधीही न थांबणारा प्रवास!"
+   ],
+   "caps": [
+    [
+     "संघनन",
+     "वाफ → ढग"
+    ],
+    [
+     "पर्जन्य",
+     "सह्याद्रीवर प्रतिरोध पाऊस"
+    ],
+    [
+     "जलचक्र",
+     "समुद्र → ढग → पाऊस → नदी"
+    ]
+   ],
+   "exam": [
+    "**बाष्पीभवन → संघनन → पर्जन्य → अपधाव**",
+    "जलचक्राचा ऊर्जा स्रोत: **सूर्य**",
+    "पश्चिम घाट: **प्रतिरोध पाऊस**"
+   ],
+   "shots": [
+    "Extreme close-up of a single sunlit water droplet on an ocean wave at sunrise, warm mist rising from the sea surface into the sky, slow motion, cinematic.",
+    "Time-lapse of white clouds forming and swelling high in a deep blue sky above the sea, wisps of vapor condensing, cinematic wide shot.",
+    "Dark monsoon clouds rolling over lush green Sahyadri mountain ridges, heavy rain starting to fall, waterfalls on cliffs, dramatic aerial.",
+    "Aerial drone shot of a river winding through green farmland and flowing into the Arabian Sea at golden hour, sparkling water."
+   ],
+   "tags": [
+    "जलचक्र",
+    "Water cycle",
+    "विज्ञान"
+   ],
+   "appLine": "बाष्पीभवन → संघनन → पर्जन्य • ऊर्जा स्रोत: सूर्य"
+  },
+  {
+   "slug": "deccan",
+   "subj": "bhugol",
+   "title": "दख्खनचे पठार",
+   "subtitle": "ज्वालामुखीची गोष्ट",
+   "publishAt": "2026-12-13T13:30:00Z",
+   "lines": [
+    "सुमारे सहा कोटी साठ लाख वर्षांपूर्वी, आजच्या महाराष्ट्राची जमीन अचानक फाटू लागली.",
+    "जमिनीतील लांब भेगांमधून लाव्हारस बाहेर पडला, आणि एकावर एक थर साचत गेले.",
+    "थंड झालेल्या लाव्ह्यापासून काळा बेसाल्ट खडक तयार झाला. सह्याद्रीचे पायऱ्यांसारखे डोंगर याचेच आहेत.",
+    "म्हणूनच याला दख्खनचे पठार, किंवा डेक्कन ट्रॅप म्हणतात. आणि याच खडकापासून बनली कापसाची काळी माती."
+   ],
+   "caps": [
+    [
+     "भेगीय उद्रेक",
+     "Fissure eruption"
+    ],
+    [
+     "बेसाल्ट खडक",
+     "पायऱ्यांसारखे थर — Trap"
+    ],
+    [
+     "काळी माती (रेगूर)",
+     "कापसासाठी उत्तम"
+    ]
+   ],
+   "exam": [
+    "दख्खन ट्रॅप: सुमारे **६.६ कोटी वर्षांपूर्वी**",
+    "खडक: **बेसाल्ट** • उद्रेक: **भेगीय**",
+    "बेसाल्टपासून **काळी माती (रेगूर)**"
+   ],
+   "shots": [
+    "Prehistoric landscape at night, the ground splitting open with a long glowing crack, orange lava light, smoke and ash, cinematic wide shot, no animals.",
+    "Aerial view of lava pouring from long fissures across a flat land, glowing rivers of molten rock spreading in sheets, volcanic smoke.",
+    "Aerial drone shot of dark flat-topped basalt mountains with step-like layered cliffs in the Western Ghats, morning mist, green slopes.",
+    "Wide shot of a field of dark black soil with green cotton plants and white cotton bolls under soft evening sunlight, no people."
+   ],
+   "tags": [
+    "दख्खनचे पठार",
+    "Deccan Traps",
+    "भूगोल"
+   ],
+   "appLine": "६.६ कोटी वर्षांपूर्वी • बेसाल्ट • भेगीय उद्रेक"
+  },
+  {
+   "slug": "ajanta",
+   "subj": "itihas",
+   "title": "अजिंठा लेणी",
+   "subtitle": "जंगलात लपलेला खजिना",
+   "publishAt": "2026-12-14T13:30:00Z",
+   "lines": [
+    "अठराशे एकोणीस. वाघूर नदीच्या घळीत, घनदाट जंगलात शिकारीला आलेल्या ब्रिटिश अधिकाऱ्यांना डोंगरात एक काळोखी गुहा दिसली.",
+    "झाडाझुडपांमागे लपली होती तब्बल तीस कोरीव लेणी. यांचे काम सुमारे दोन हजार वर्षांपूर्वी सुरू झाले होते.",
+    "एकाच खडकात कोरलेली चैत्यगृहे आणि विहार, आणि भिंतींवर आजही जिवंत वाटणारी चित्रे.",
+    "आज अजिंठा लेणी युनेस्कोचे जागतिक वारसा स्थळ आहे — एकोणीसशे त्र्याऐंशीपासून."
+   ],
+   "caps": [
+    [
+     "३० लेणी",
+     "इ.स.पू. दुसरे शतक"
+    ],
+    [
+     "चैत्य व विहार",
+     "भित्तिचित्रे"
+    ],
+    [
+     "UNESCO जागतिक वारसा",
+     "१९८३"
+    ]
+   ],
+   "exam": [
+    "**अजिंठा लेणी** — छत्रपती संभाजीनगर जिल्हा",
+    "नदी: **वाघूर** • लेणी: **३०**",
+    "१८१९ मध्ये पुन्हा प्रकाशात • UNESCO: **१९८३**"
+   ],
+   "shots": [
+    "Dense green jungle in a horseshoe-shaped rocky gorge with a small river and waterfall, morning mist, slow drone push-in, no people.",
+    "A dark cave entrance hidden behind vines and bushes in a basalt cliff, sunlight beams entering, carved stone pillars appearing in the shadows, no people.",
+    "Inside an ancient rock-cut pillared hall, faded colorful murals of elephants, lotus flowers and patterns on the walls, dust floating in a light beam, no human figures, no statues.",
+    "Aerial golden-hour shot of a curved basalt cliff with a row of carved cave entrances above a winding river, lush forest."
+   ],
+   "tags": [
+    "अजिंठा लेणी",
+    "Ajanta Caves",
+    "इतिहास",
+    "UNESCO"
+   ],
+   "appLine": "३० लेणी • वाघूर नदी • UNESCO १९८३"
+  },
+  {
+   "slug": "melghat",
+   "subj": "bhugol",
+   "title": "मेळघाट",
+   "subtitle": "वाघाची गोष्ट",
+   "publishAt": "2026-12-15T13:30:00Z",
+   "lines": [
+    "सातपुड्याच्या डोंगरात, तापी नदीच्या काठी, पहाटेच्या धुक्यात एक वाघ जागा होतो.",
+    "हे आहे मेळघाट — अमरावती जिल्ह्यातील, महाराष्ट्राचा पहिला व्याघ्र प्रकल्प.",
+    "एकोणीसशे त्र्याहत्तरला सुरू झालेल्या प्रोजेक्ट टायगरच्या पहिल्या नऊ व्याघ्र प्रकल्पांपैकी हा एक आहे.",
+    "मेळघाट म्हणजे घाटांचा मेळ. इथले जंगल वाघासोबत बिबट्या, अस्वल आणि गव्यांचेही घर आहे."
+   ],
+   "caps": [
+    [
+     "मेळघाट — अमरावती",
+     "महाराष्ट्राचा पहिला व्याघ्र प्रकल्प"
+    ],
+    [
+     "प्रोजेक्ट टायगर — १९७३",
+     "पहिल्या ९ प्रकल्पांपैकी एक"
+    ],
+    [
+     "मेळघाट = घाटांचा मेळ",
+     "सातपुडा • तापी नदी"
+    ]
+   ],
+   "exam": [
+    "**मेळघाट** — अमरावती जिल्हा (सातपुडा)",
+    "महाराष्ट्राचा **पहिला व्याघ्र प्रकल्प** (१९७३-७४)",
+    "गाभा क्षेत्र: **गुगामल राष्ट्रीय उद्यान**"
+   ],
+   "shots": [
+    "Misty dawn over forested Satpura hills with a calm river in the valley, soft golden light, slow aerial.",
+    "A Bengal tiger walking slowly through a dry teak forest, sunlight through leaves, cinematic tracking shot.",
+    "A Bengal tiger drinking at a forest waterhole at dawn, reflections in the water, close shot, birds flying.",
+    "A sloth bear, a leopard on a tree branch and a gaur in a green deciduous forest, documentary style shots."
+   ],
+   "tags": [
+    "मेळघाट",
+    "Melghat",
+    "व्याघ्र प्रकल्प",
+    "Project Tiger"
+   ],
+   "appLine": "अमरावती • पहिला व्याघ्र प्रकल्प (१९७३-७४)"
+  },
+  {
+   "slug": "konkan-railway",
+   "subj": "bhugol",
+   "title": "कोकण रेल्वे",
+   "subtitle": "डोंगर फोडून धावणारी रेल्वे",
+   "publishAt": "2026-12-16T13:30:00Z",
+   "lines": [
+    "डोंगर, खोल दऱ्या आणि शेकडो नद्या. कोकणात रेल्वे नेणे जवळजवळ अशक्य वाटत होते.",
+    "पण आठ वर्षांच्या कष्टानंतर, सव्वीस जानेवारी एकोणीसशे अठ्ठ्याण्णवला या मार्गावर पहिली गाडी धावली.",
+    "रोहा ते ठोकूर — सुमारे सातशे एकोणचाळीस किलोमीटर, एक्याण्णव बोगदे आणि जवळपास दोन हजार पूल.",
+    "रत्नागिरीजवळचा करबुडे बोगदा साडेसहा किलोमीटर लांब आहे — या मार्गावरील सर्वात लांब बोगदा."
+   ],
+   "caps": [
+    [
+     "२६ जानेवारी १९९८",
+     "पहिली गाडी धावली"
+    ],
+    [
+     "रोहा ते ठोकूर • ७३९ किमी",
+     "९१ बोगदे • सुमारे २००० पूल"
+    ],
+    [
+     "करबुडे बोगदा — ६.५ किमी",
+     "सर्वात लांब (रत्नागिरी)"
+    ]
+   ],
+   "exam": [
+    "**कोकण रेल्वे** — महाराष्ट्र, गोवा, कर्नाटक",
+    "रोहा ते ठोकूर: **७३९ किमी** • **९१ बोगदे**",
+    "सर्वात लांब: **करबुडे बोगदा (६.५ किमी)**"
+   ],
+   "shots": [
+    "Aerial of the green Konkan coast in monsoon: steep hills, deep valleys and many rivers meeting the Arabian Sea, clouds, no text.",
+    "A long passenger train with plain unbranded coaches crossing a very tall concrete viaduct over a river gorge, lush hills, aerial tracking shot.",
+    "A train entering a tunnel cut into a green hillside covered in monsoon waterfalls, cinematic aerial.",
+    "Inside a long railway tunnel, lights passing, the train rushing through and emerging into bright green landscape, no people."
+   ],
+   "tags": [
+    "कोकण रेल्वे",
+    "Konkan Railway",
+    "भूगोल"
+   ],
+   "appLine": "रोहा–ठोकूर • ७३९ किमी • ९१ बोगदे"
+  }
+ ]
+}

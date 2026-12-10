@@ -1,0 +1,66 @@
+{
+  "note": "Batch 1 (made 9 Dec, scheduled 1/day 19:00 IST). Facts verified 8 Dec 2026 (Wikipedia, PIB, Ramsar RSIS, ISRO, Incredible India, Maharashtra Tourism).",
+  "style": "Photoreal cinematic documentary, 9:16 portrait, slow drone/dolly moves, golden-hour light, film grain. Calm, clear, warm male narrator speaking Marathi (Maharashtra accent) — exactly the given line, no music lyrics. NO on-screen text, NO flags, NO human faces, NO religious symbols or temples.",
+  "reels": [
+    {
+      "slug": "kaas-pathar", "subj": "bhugol", "title": "कास पठार", "subtitle": "सातारा जिल्हा • फुलांचे पठार",
+      "shots": [
+        {"visual": "Sunrise drone shot rising over a vast flat volcanic plateau in the Western Ghats completely covered in carpets of pink, purple and yellow wildflowers, mist rolling over green hills.", "line": "सातारा जिल्ह्यात, समुद्रसपाटीपासून सुमारे बाराशे मीटर उंचीवर आहे कास पठार."},
+        {"visual": "Macro close-up of tiny purple and yellow monsoon wildflowers with dew drops on thin soil over dark basalt rock, a butterfly landing.", "line": "ऑगस्ट ते ऑक्टोबर, इथे साडेआठशेहून अधिक प्रकारची फुले उमलतात."},
+        {"visual": "Slow aerial pull-back revealing the flower plateau among the green Sahyadri ranges and valleys, clouds below.", "line": "पश्चिम घाटाचा भाग म्हणून, दोन हजार बारा मध्ये याला युनेस्को जागतिक वारसा दर्जा मिळाला."}
+      ],
+      "captions": [["साडेआठशे+ फुलांच्या प्रजाती", "ऑगस्ट ते ऑक्टोबर — फुलांचा बहर"], ["युनेस्को जागतिक वारसा — २०१२", "पश्चिम घाटाचा भाग"]],
+      "exam": ["**कास पठार** — सातारा जिल्हा", "उंची सुमारे **१२०० मी.** • ८५०+ फुलप्रजाती", "युनेस्को जागतिक वारसा: **२०१२**"]
+    },
+    {
+      "slug": "tadoba", "subj": "bhugol", "title": "ताडोबा", "subtitle": "चंद्रपूर • व्याघ्र प्रकल्प",
+      "shots": [
+        {"visual": "Misty dawn in a dry deciduous teak forest of central India, sunbeams through trees, a lake with deer drinking, drone glide.", "line": "चंद्रपूर जिल्ह्यातील ताडोबा, हे महाराष्ट्रातील सर्वात जुने आणि सर्वात मोठे राष्ट्रीय उद्यान."},
+        {"visual": "A majestic Bengal tiger walking slowly along a forest road through golden grass, low tracking shot, cinematic.", "line": "एकोणीसशे पंचावन्न मध्ये ताडोबाला राष्ट्रीय उद्यानाचा दर्जा मिळाला."},
+        {"visual": "Aerial view of a river winding through dense forest at sunset, wildlife silhouettes.", "line": "ताडोबा राष्ट्रीय उद्यान आणि अंधारी अभयारण्य मिळून बनला ताडोबा-अंधारी व्याघ्र प्रकल्प."}
+      ],
+      "captions": [["राष्ट्रीय उद्यान — १९५५", "महाराष्ट्रातील सर्वात जुने व मोठे"], ["ताडोबा + अंधारी", "मिळून ताडोबा-अंधारी व्याघ्र प्रकल्प"]],
+      "exam": ["**ताडोबा** — चंद्रपूर जिल्हा", "राष्ट्रीय उद्यान: **१९५५**", "सर्वात जुने व मोठे राष्ट्रीय उद्यान"]
+    },
+    {
+      "slug": "nandur-madhmeshwar", "subj": "bhugol", "title": "नांदूर मधमेश्वर", "subtitle": "नाशिक • महाराष्ट्राचे भरतपूर",
+      "shots": [
+        {"visual": "Golden-hour wetland with shallow backwaters, reeds and flocks of migratory birds taking off, drone shot.", "line": "नाशिक जिल्ह्यातील निफाड तालुक्यात आहे नांदूर मधमेश्वर पक्षी अभयारण्य."},
+        {"visual": "Painted storks, flamingos and ducks wading in calm water at sunrise, mist, slow motion.", "line": "गोदावरी आणि कादवा नद्यांच्या संगमावर, याला महाराष्ट्राचे भरतपूर म्हणतात."},
+        {"visual": "Wide aerial of the wetland and river at sunset with birds flying in V formation.", "line": "जानेवारी दोन हजार वीस मध्ये हे महाराष्ट्राचे पहिले रामसर स्थळ ठरले."}
+      ],
+      "captions": [["महाराष्ट्राचे भरतपूर", "गोदावरी–कादवा संगम"], ["पहिले रामसर स्थळ", "जानेवारी २०२०"]],
+      "exam": ["**नांदूर मधमेश्वर** — निफाड, नाशिक", "महाराष्ट्राचे **भरतपूर**", "महाराष्ट्राचे **पहिले रामसर स्थळ** (२०२०)"]
+    },
+    {
+      "slug": "shekru", "subj": "bhugol", "title": "शेकरू", "subtitle": "महाराष्ट्राचा राज्यप्राणी",
+      "shots": [
+        {"visual": "Lush misty evergreen Western Ghats forest canopy in monsoon, camera rising through tall trees.", "line": "पश्चिम घाटाच्या घनदाट जंगलात राहणारी मोठी खार — शेकरू."},
+        {"visual": "Close-up of an Indian giant squirrel with maroon, brown and cream fur and long bushy tail sitting on a high branch eating fruit, shallow depth of field.", "line": "शेकरू हा महाराष्ट्राचा राज्यप्राणी आहे."},
+        {"visual": "The giant squirrel leaping between tall trees in slow motion, sunlit forest.", "line": "पुणे जिल्ह्यातील भीमाशंकर अभयारण्य, शेकरूच्या संरक्षणासाठी ओळखले जाते."}
+      ],
+      "captions": [["महाराष्ट्राचा राज्यप्राणी", "भारतीय महाकाय खार — Ratufa indica"], ["भीमाशंकर अभयारण्य", "पुणे जिल्हा • शेकरूचे घर"]],
+      "exam": ["राज्यप्राणी: **शेकरू** (Ratufa indica)", "**भीमाशंकर अभयारण्य** — पुणे जिल्हा", "पश्चिम घाट (सह्याद्री)"]
+    },
+    {
+      "slug": "chandrayaan-3", "subj": "vidnyan", "title": "चांद्रयान-३", "subtitle": "चंद्राच्या दक्षिण ध्रुवाजवळ",
+      "shots": [
+        {"visual": "Cinematic space shot: a lunar lander module (generic, no flags or logos) descending toward the grey cratered lunar surface near the south pole, Earth small in the black sky.", "line": "तेवीस ऑगस्ट दोन हजार तेवीस — विक्रम लँडर चंद्रावर अलगद उतरले."},
+        {"visual": "A small six-wheeled rover (generic, no flags or logos) rolling down a ramp onto lunar dust, leaving tracks, harsh sunlight and long shadows.", "line": "भारत चंद्राच्या दक्षिण ध्रुवाजवळ उतरणारा पहिला देश ठरला, प्रज्ञान रोव्हरने संशोधन केले."},
+        {"visual": "Slow orbit shot of the Moon's south polar region with deep shadowed craters, Earth rising.", "line": "म्हणून तेवीस ऑगस्ट हा राष्ट्रीय अंतराळ दिवस म्हणून साजरा होतो."}
+      ],
+      "captions": [["दक्षिण ध्रुवाजवळ पहिला देश", "विक्रम लँडर + प्रज्ञान रोव्हर"], ["२३ ऑगस्ट", "राष्ट्रीय अंतराळ दिवस"]],
+      "exam": ["**चांद्रयान-३** उतरले: **२३ ऑगस्ट २०२३**", "दक्षिण ध्रुवाजवळ उतरणारा **पहिला देश**", "२३ ऑगस्ट — **राष्ट्रीय अंतराळ दिवस**"]
+    }
+  ],
+  "app_videos": {
+    "ad": {"slug": "gulal-app-ad", "narration": [
+      "MPSC, तलाठी, पोलीस भरतीची तयारी करताय? आता सोबत आहे गुलाल ॲप.",
+      "रोजचा सराव, मागील वर्षांचे पेपर, सराव परीक्षा, चालू घडामोडी आणि ज्ञान रील्स — सगळं एकाच ठिकाणी.",
+      "गुलाल ॲप — लवकरच Google Play Store वर. आजच तयारीला सुरुवात करा!"]},
+    "howto": {"slug": "gulal-app-howto", "narration": [
+      "गुलाल ॲप कसे वापरायचे? ॲप उघडा, आपली परीक्षा निवडा आणि ईमेलने खाते तयार करा.",
+      "रोजचा सराव, मागील वर्षांचे पेपर, सराव परीक्षा आणि चालू घडामोडी सोडवा.",
+      "मधल्या रंग बटणावर ज्ञान रील्स पाहा. रोज थोडं, पण नक्की — गुलाल सोबत!"]}
+  }
+}

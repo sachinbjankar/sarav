@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="mr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:B;font-weight:800;src:url(fonts/baloo-2-devanagari-800-normal.woff2) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:B;font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:M;font-weight:700;src:url(fonts/mukta-devanagari-700-normal.woff2) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:M;font-weight:700;src:url(fonts/mukta-latin-700-normal.woff2) format('woff2')}
+*{margin:0;box-sizing:border-box}
+html,body{width:720px;height:1280px;background:transparent;overflow:hidden}
+.cap{position:absolute;left:28px;right:28px;top:740px;background:rgba(10,4,8,.62);border-radius:26px;padding:20px 22px 22px;text-align:center;font-family:M;color:#fff}
+.k{display:inline-block;font-family:B;font-size:46px;line-height:1.15;color:#FFC93C}
+.t{margin-top:10px;font-size:38px;line-height:1.35;font-weight:700}
+.title{position:absolute;left:50px;right:50px;top:240px;padding:26px 10px 30px;border-radius:34px;background:rgba(10,4,8,.42);text-align:center;color:#fff}
+.title h1{font-family:B;font-size:104px;line-height:1.05;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.title p{font-family:M;font-weight:700;font-size:40px;color:#FFC93C}
+.bar{width:120px;height:5px;background:#FFB400;margin:18px auto;border-radius:3px}
+.brand{position:absolute;left:26px;top:150px;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;border-radius:40px;background:rgba(255,255,255,.94);font-family:B;font-size:36px;line-height:1;color:#B01C5A;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.lg{width:52px;height:52px;border-radius:16px;background:#D6246E;display:flex;align-items:center;justify-content:center}
+.end{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#9b1450,#4a0724 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center;padding:0 46px;color:#fff}
+.end .big{width:132px;height:132px;border-radius:36px;background:#D6246E;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.end h2{font-family:B;font-size:56px;line-height:1.2}
+.end .f{font-family:M;font-weight:700;font-size:34px;line-height:1.45;background:rgba(0,0,0,.25);border:2px solid rgba(255,201,60,.6);border-radius:24px;padding:16px 24px}
+.end .f b{color:#FFC93C}
+.cta{display:flex;flex-direction:column;gap:14px;width:100%;margin-top:6px}
+.sub{font-family:B;font-size:34px;background:#FF2E3D;color:#fff;border-radius:40px;padding:12px 30px}
+.app{font-family:B;font-size:36px;background:#FFB400;color:#3B1F00;border-radius:40px;padding:12px 30px;line-height:1.2}
+.app small{display:block;font-family:M;font-size:26px}
+</style></head><body><div id="r"></div>
+<script>
+const tick = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none"><path d="M5 15l6 6L23 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 7h6v6" stroke="#FFB400" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const brand = `<div class="brand"><div class="lg">${tick(30)}</div>गुलाल</div>`;
+const esc = (s) => String(s || '').replace(/[&<>]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+window.show = (o) => {
+  const r = document.getElementById('r');
+  if (o.kind === 'title') r.innerHTML = brand + `<div class="title"><h1>${esc(o.title)}</h1><div class="bar"></div><p>${esc(o.subtitle)}</p></div>`;
+  else if (o.kind === 'cap') r.innerHTML = brand + `<div class="cap"><div class="k">${esc(o.k)}</div><div class="t">${esc(o.t)}</div></div>`;
+  else r.innerHTML = `<div class="end"><div class="big">${tick(84)}</div><h2>परीक्षेसाठी लक्षात ठेवा</h2><div class="f">${(o.exam||[]).map(esc).join('<br>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>
+    <div class="cta"><div class="sub">अधिक अपडेट्ससाठी Subscribe करा</div><div class="app">गुलाल ॲप डाउनलोड करा<small>MPSC • तलाठी • पोलीस — Google Play Store वर उपलब्ध</small></div></div></div>`;
+};
+</script></body></html>

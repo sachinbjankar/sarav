@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="mr"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:B;font-weight:800;src:url(fonts/baloo-2-devanagari-800-normal.woff2) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:B;font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:M;font-weight:700;src:url(fonts/mukta-devanagari-700-normal.woff2) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:M;font-weight:700;src:url(fonts/mukta-latin-700-normal.woff2) format('woff2')}
+*{margin:0;box-sizing:border-box}
+html,body{width:720px;height:1280px;background:transparent;overflow:hidden;color:#fff}
+.hook{position:absolute;left:36px;right:36px;top:110px;text-align:center}
+.hook span{display:inline-block;font-family:B;font-size:60px;line-height:1.15;background:#D6246E;padding:10px 28px 6px;border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.35);transform:rotate(-2deg)}
+.hook small{display:block;margin-top:14px;font-family:M;font-size:34px;color:#FFC93C;text-shadow:0 3px 12px rgba(0,0,0,.8)}
+.chips{position:absolute;left:30px;top:120px;display:flex;flex-direction:column;gap:14px}
+.chip{font-family:B;font-size:36px;background:rgba(255,255,255,.95);color:#B01C5A;border-radius:40px;padding:8px 24px 4px;box-shadow:0 6px 20px rgba(0,0,0,.3);align-self:flex-start}
+.phone{position:absolute;right:30px;bottom:150px;width:250px;height:520px;border-radius:36px;background:#111;padding:9px;box-shadow:0 20px 50px rgba(0,0,0,.55),0 0 0 3px rgba(255,255,255,.25);transform:rotate(4deg)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:28px}
+.brand{position:absolute;right:26px;top:36px;display:flex;align-items:center;gap:10px;font-family:B;font-size:32px;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.lg{width:44px;height:44px;border-radius:12px;background:#D6246E;display:flex;align-items:center;justify-content:center}
+.logo{position:absolute;left:50%;top:150px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.96);border-radius:34px;padding:16px 30px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.logo .lg{width:84px;height:84px;border-radius:24px}
+.logo b{font-family:B;font-size:76px;color:#B01C5A;line-height:1}
+.cta{position:absolute;left:40px;right:40px;bottom:150px;text-align:center}
+.cta div{display:inline-block;font-family:B;font-size:44px;background:#FFB400;color:#3B1F00;border-radius:50px;padding:12px 34px 8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+</style></head><body><div id="r"></div>
+<script>
+const tick=(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none"><path d="M5 15l6 6L23 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 7h6v6" stroke="#FFB400" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const brand=`<div class="brand"><div class="lg">${tick(28)}</div>गुलाल</div>`;
+window.show=(o)=>{let h=o.logo?'':brand;
+ if(o.hook)h+=`<div class="hook"><span>${o.hook}</span>${o.sub?`<small>${o.sub}</small>`:''}</div>`;
+ if(o.chips)h+=`<div class="chips">${o.chips.map(c=>`<div class="chip">${c}</div>`).join('')}</div>`;
+ if(o.logo)h+=`<div class="logo"><div class="lg">${tick(56)}</div><b>गुलाल</b></div>`;
+ if(o.img)h+=`<div class="phone"><img src="${o.img}"></div>`;
+ if(o.cta)h+=`<div class="cta"><div>${o.cta}</div></div>`;
+ document.getElementById('r').innerHTML=h;};
+</script></body></html>

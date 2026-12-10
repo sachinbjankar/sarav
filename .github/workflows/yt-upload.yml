@@ -1,0 +1,64 @@
+name: Upload reel to YouTube
+# गुलाल रंग: reels/<तारीख>/meta.json ढकलल्यावर तो व्हिडिओ YouTube वर जातो (YT_* secrets).
+# हे फक्त ‘reels’ शाखेवर चालते — ॲपचे build/Play Store यावर काहीही परिणाम नाही.
+on:
+  push:
+    branches: [reels]
+    paths: ['reels/**/meta.json']
+  workflow_dispatch:
+  schedule:
+    - cron: '40 13 * * *'   # 19:10 IST — scheduled reels that just went public → app feed
+
+permissions:
+  contents: write
+
+concurrency: yt-upload
+
+env:
+  FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Find new / changed reels
+        id: find
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then
+            files=$(ls reels/*/meta.json 2>/dev/null || true)
+          else
+            files=$(git diff --name-only HEAD~1 HEAD -- 'reels/**/meta.json' || ls reels/*/meta.json)
+          fi
+          echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+          echo "Reels: $files"
+      - name: Upload to YouTube
+        if: steps.find.outputs.files != ''
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 scripts/yt_upload.py ${{ steps.find.outputs.files }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Add to Gulal app (रंग feed)
+        if: steps.find.outputs.files != '' && env.FIREBASE_SA != ''
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          pip install -q google-auth requests
+          python3 scripts/app_add.py ${{ steps.find.outputs.files }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save YouTube ids back, drop uploaded videos, squash history
+        # व्हिडिओ YouTube वर गेल्यावर repo मध्ये ठेवत नाही — शाखा एका commit मध्ये, फक्त meta.json सह (repo लहान राहतो)
+        if: steps.find.outputs.files != ''
+        run: |
+          git config user.name "gulal-bot"
+          git config user.email "gulal-bot@users.noreply.github.com"
+          for m in reels/*/meta.json; do
+            d=$(dirname "$m")
+            if python3 -c "import json,sys;sys.exit(0 if json.load(open('$m')).get('youtubeId') else 1)"; then rm -f "$d"/*.mp4; fi
+          done
+          git checkout -q --orphan squashed
+          git add -A
+          git commit -qm "रंग: reels (videos on YouTube) [skip ci]"
+          git push -f origin squashed:reels
