@@ -870,13 +870,13 @@ function homeViewLD() {
   const tile = (act, icon, t, sub) => `<button class="gh-tile" ${act}>${i3d(icon)}<b>${t}</b><small>${sub}</small></button>`;
   return `
   <header class="gh-hd gh-brand">
+    <button class="gh-menu" data-act="dr-open" aria-label="मेनू">${ic('menu')}</button>
     ${logoHtml('sm')}<div class="grow"><h1>गुलाल</h1><p class="gh-msg">चला, यशाचा गुलाल उधळूया!</p></div>
     ${streak ? `<span class="gh-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</span>` : ''}
     ${bellBtn()}
   </header>
   <main class="wrap gh-main">
     <p class="gh-hi">${hello}${nm ? ` <b>${esc(nm)}</b>` : ''} • <button class="gh-ex" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${esc(e.short || e.name)} ▾</button></p>
-    <div class="gh-dates-sm">${planner.datePills('pl-day')}</div>
     <button class="gh-row gh-row-q ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
       <span class="gh-rico">${i3d('target')}</span>
       <span class="grow"><small>आजचे मिशन</small><b>दैनिक प्रश्नमंजुषा</b><em>${doneToday ? `✓ आजचे गुण ${mr(d.score)}/${mr(d.total)} • उद्या नवीन` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मि. • रँकिंग गुण`}</em></span>
@@ -936,6 +936,36 @@ function fabSheet() {
   </div>
   <button class="gh-fab gh-fab-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>`;
 }
+// ☰ बाजूचा मेनू (मुख्य पानावरील वरचे बटण) — सर्व विभाग एका ठिकाणी
+function drawerHtml() {
+  const a = avatarOf(store.get().av);
+  const nm = player?.name || user?.name || '';
+  const it = (icon, t, attrs, extra = '') => `<button class="dr-it" ${attrs}><span>${ic(icon)}</span><b class="grow">${t}</b>${extra}</button>`;
+  return `<div class="gh-sbg" data-act="fab-close"></div>
+  <aside class="gh-drawer" role="dialog" aria-label="मेनू">
+    <div class="dr-head">
+      <button class="dr-av" data-act="${user ? 'av-pick' : 'tab'}" ${user ? '' : 'data-v="auth"'}>${user ? myAv('big') : `<span class="av big" style="--h:330">${ic('user')}</span>`}</button>
+      <div class="grow"><b>${nm ? esc(nm) : 'नमस्कार!'}</b><small>${a ? goalLine(a) : user ? 'तुमचं ध्येय-अवतार निवडा' : 'खाते तयार करा / लॉगिन'}</small></div>
+      <button class="dr-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>
+    </div>
+    <nav class="dr-list">
+      ${it('target', 'परीक्षा बदला', 'data-act="tab" data-v="pick"', `<em>${esc(EXAMS.find((x) => x.id === store.get().exam)?.short || '')}</em>`)}
+      ${it('cal', 'माझा अभ्यास-प्लॅनर', 'data-act="pl-open"')}
+      ${it('scroll', 'मागील पेपर', 'data-act="tab" data-v="pyq"')}
+      ${it('trophy', 'निकालापूर्वी निकाल', 'data-act="tab" data-v="nikal"')}
+      ${it('news', 'चालू घडामोडी', 'data-act="ca-open"')}
+      ${it('keys', 'टायपिंग सराव (GCC)', 'data-act="ty-home"')}
+      ${it('reel', 'रंग — ज्ञान रील्स', 'data-act="rl-feed"')}
+      ${it('chart', 'रँकिंग', 'data-act="tab" data-v="rank"')}
+      <i class="dr-sep"></i>
+      ${it('crown', 'गुलाल प्रीमियम', 'data-act="premium-info"', premiumOk() ? '<em class="on">सक्रिय</em>' : `<em class="pr">₹${mr(PREMIUM.PRICE)}/महिना</em>`)}
+      ${it('gift', 'मित्राला आमंत्रण — मोफत प्रीमियम', 'data-act="dr-me" data-v="acct"')}
+      ${it('gear', 'सेटिंग', 'data-act="dr-me" data-v="set"')}
+    </nav>
+    <p class="dr-foot">गुलाल • सरकारी नोकरीचा खरा साथी</p>
+  </aside>`;
+}
+function openDrawer() { modalRoot.innerHTML = `<div class="gh-sheet-root gh-drawer-root">${drawerHtml()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
 function openFab() { modalRoot.innerHTML = `<div class="gh-sheet-root">${fabSheet()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
 
 // 👋 पहिल्यांदा उघडल्यावर स्वागत पान (गुलाल रचना)
@@ -2428,6 +2458,8 @@ document.addEventListener('click', async (e) => {
   if (el.classList.contains('disabled')) return;
   if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
   if (act === 'fab-menu') return openFab();
+  if (act === 'dr-open') return openDrawer();
+  if (act === 'dr-me') { meTab = el.dataset.v; go('me'); window.scrollTo(0, 0); return; }
   if (act === 'py-filt') return openPyFilt();
   if (act === 'pdf-lock') { toast('अंदाज-पेपरचे PDF प्रीमियम सदस्यांसाठी आहेत'); return; }
   if (act === 'py-freset') { pyqYear = 'all'; pyqSt = 'all'; render(); return; }

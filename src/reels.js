@@ -156,14 +156,41 @@ export function createReels(x) {
   }
   // फीड: स्क्रोल करून पुढे गेल्यावर चालू व्हिडिओ थांबवा (डेटा वाचतो)
   let io = null;
+  let autoT = 0;
+  let starting = '';
+  // रील सुरू करा — दर ~६ रील्सनंतर आधी एक जाहिरात (प्रीमियमला नाही)
+  function startReel(id) {
+    const r = reelBy(id);
+    if (!r || !hasVid(r) || playing === id || starting) return;
+    starting = id;
+    Promise.resolve(x.beforeReel?.()).catch(() => {}).then(() => {
+      starting = '';
+      if (x.view() !== 'reels') return;
+      const prev = playing; playing = id; if (prev) rerenderItem(prev); rerenderItem(id);
+    });
+  }
   function bind() {
     io?.disconnect(); io = null;
     if (x.view() !== 'reels') return;
     const box = document.getElementById('rl-feed'); if (!box) return;
     if (startAt) { const el = box.querySelector(`.rl-item[data-id="${CSS.escape(startAt)}"]`); startAt = ''; if (el) el.scrollIntoView(); }
     io = new IntersectionObserver((es) => {
-      for (const e of es) if (!e.isIntersecting && e.target.dataset.id === playing) { playing = ''; const r = reelBy(e.target.dataset.id); if (r) e.target.outerHTML = item(r); }
-    }, { threshold: 0.4 });
+      for (const e of es) {
+        const id = e.target.dataset.id;
+        if (!e.isIntersecting && id === playing) { playing = ''; const r = reelBy(id); if (r) e.target.outerHTML = item(r); continue; }
+        // वर ओढल्यावर समोर आलेली रील आपोआप सुरू (फक्त फोन-ॲपमध्ये)
+        if (e.isIntersecting && e.intersectionRatio >= 0.75 && id !== playing && x.native()) {
+          clearTimeout(autoT);
+          autoT = setTimeout(() => {
+            const el = document.querySelector(`.rl-item[data-id="${CSS.escape(id)}"]`);
+            if (!el || x.view() !== 'reels') return;
+            const b = el.getBoundingClientRect();
+            if (b.top > innerHeight * 0.3 || b.bottom < innerHeight * 0.5) return; // अजून नीट समोर नाही
+            startReel(id);
+          }, 350);
+        }
+      }
+    }, { threshold: [0, 0.4, 0.75] });
     box.querySelectorAll('.rl-item').forEach((el) => io.observe(el));
   }
   function rerenderItem(id) {
@@ -262,8 +289,7 @@ export function createReels(x) {
       case 'rl-play': {
         const r = reelBy(id); if (!r) return true;
         if (!hasVid(r)) { x.toast('नमुना रील — खऱ्या ॲपमध्ये येथे व्हिडिओ चालेल'); return true; }
-        // दर ~६ रील्सनंतर एक जाहिरात (रील सुरू होण्याआधी; प्रीमियमला नाही)
-        Promise.resolve(x.beforeReel?.()).catch(() => {}).then(() => { const prev = playing; playing = id; if (prev) rerenderItem(prev); rerenderItem(id); });
+        startReel(id);
         return true;
       }
       case 'rl-like': {
