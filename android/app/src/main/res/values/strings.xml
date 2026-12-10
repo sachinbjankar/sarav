@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">गुलाल</string>
-    <string name="title_activity_main">गुलाल</string>
+    <string name="app_name">Gulal गुलाल</string>
+    <string name="title_activity_main">Gulal गुलाल</string>
     <string name="package_name">in.sachivapps.sarav</string>
     <string name="custom_url_scheme">in.sachivapps.sarav</string>
     <!-- AdMob App ID (Sachiv Apps) -->
