@@ -1790,11 +1790,47 @@ let pyqGat = 'grb'; // MPSC: गट-ब / गट-क
 const pyqKindOf = (p) => (/पूर्व/.test(p.title) ? 'pre' : /मुख्य/.test(p.title) ? 'main' : 'other');
 const PYQ_KEY = 'sarav.pyq';
 const pyqStats = () => { try { return JSON.parse(localStorage.getItem(PYQ_KEY) || '{}'); } catch (_) { return {}; } };
-function loadModels() { return fetch('pyq/model.json').then((r) => (r.ok ? r.json() : [])).then((x) => { modelIndex = x; }).catch(() => {}); }
+// ☁️ नवीन APK शिवाय नवीन मजकूर: अ‍ॅपसोबतची प्रत आधी, मग GitHub (main) वरील ताजी प्रत
+const GH_RAW = 'https://raw.githubusercontent.com/sachinbjankar/sarav/main/public/';
+async function remoteJson(path, everyMin = 60) {
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch(`${GH_RAW}${path}?t=${Math.floor(Date.now() / (everyMin * 60000))}`, { signal: ctl.signal });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; } // ऑफलाइन
+}
+const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* जागा नाही */ } };
+const localJson = (path) => fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// अ‍ॅपमधील यादी + GitHub वरील यादी: GitHub वरील नवीन/बदललेल्या नोंदींना remote खूण
+function mergeIndex(local, remote) {
+  if (!Array.isArray(remote) || !remote.length) return local || [];
+  const have = new Set((local || []).map((x) => x.file));
+  return remote.map((x) => (have.has(x.file) ? x : { ...x, remote: true }));
+}
+// पेपर: आधी अ‍ॅपमधील फाइल, नसेल तर GitHub; GitHub वरील पेपरच्या आकृत्याही GitHub वरून
+async function paperJson(meta, ext = '.json') {
+  const f = meta.file.replace(/\.json$/, ext);
+  let d = meta.remote ? null : await localJson(f);
+  let rem = false;
+  if (!d) { d = await remoteJson(f, 30); rem = !!d; }
+  if (d && rem && Array.isArray(d.q)) d.q.forEach((x) => { if (x.img && !/^https?:/.test(x.img)) x.img = GH_RAW + x.img; if (x.imge && !/^https?:/.test(x.imge)) x.imge = GH_RAW + x.imge; });
+  return d;
+}
+
+async function loadModels() {
+  const local = (await localJson('pyq/model.json')) || [];
+  modelIndex = mergeIndex(local, lsGet('gulal.models'));
+  remoteJson('pyq/model.json').then((r) => { if (Array.isArray(r) && r.length) { lsSet('gulal.models', r); modelIndex = mergeIndex(local, r); if (['pyq', 'pat', 'home'].includes(view)) render(); } });
+}
 function loadPyqIndex() {
   loadModels().then(() => { if (['pyq', 'pat', 'home'].includes(view)) render(); });
   if (isMpscGat(exam()?.id) && !patData) loadPat().then(() => { if (view === 'home') render(); });
-  return fetch('pyq/index.json').then((r) => (r.ok ? r.json() : [])).then((x) => { pyqIndex = x; }).catch(() => {});
+  return (async () => {
+    const local = (await localJson('pyq/index.json')) || [];
+    pyqIndex = mergeIndex(local, lsGet('gulal.pyqidx'));
+    remoteJson('pyq/index.json').then((r) => { if (Array.isArray(r) && r.length) { lsSet('gulal.pyqidx', r); pyqIndex = mergeIndex(local, r); allPyq = null; allPyqP = null; if (['pyq', 'home'].includes(view)) render(); } });
+  })();
 }
 const pyqFor = (eid) => pyqIndex.filter((p) => !eid || (isMpscGat(eid) ? pyqGroupsOf(p).includes(eid) : p.exams.includes(eid)));
 const yearOf = (iso) => mr(iso.slice(0, 4));
@@ -2030,7 +2066,9 @@ let caData = null;
 let caMonth = null;
 let caCat = 'all';
 function loadCa() {
-  return fetch('ca/index.json').then((r) => (r.ok ? r.json() : null)).then((x) => { caData = x; if (x && !caMonth) caMonth = x.months[0]?.id; }).catch(() => {});
+  const pick = (x) => { if (x && Array.isArray(x.months) && (!caData || (x.updated || '') > (caData.updated || ''))) { caData = x; if (!caMonth || !x.months.some((m) => m.id === caMonth)) caMonth = x.months[0]?.id; return true; } return false; };
+  remoteJson('ca/index.json', 30).then((r) => { if (pick(r)) { lsSet('gulal.ca', r); if (['home', 'prac', 'ca'].includes(view)) render(); } });
+  return localJson('ca/index.json').then((x) => { pick(x); pick(lsGet('gulal.ca')); });
 }
 const caCur = () => caData?.months.find((m) => m.id === caMonth) || caData?.months[0];
 function caCard() {
@@ -2086,9 +2124,11 @@ async function startPyq(id, learn = false, lang = 'mr') {
   if (!meta) return;
   let paper = pyqCache.get(id);
   if (!paper) {
-    try { paper = await (await fetch(meta.file)).json(); pyqCache.set(id, paper); } catch (_) { toast('पेपर उघडता आला नाही'); return; }
+    paper = await paperJson(meta);
+    if (!paper) { toast('पेपर उघडता आला नाही — इंटरनेट तपासा'); return; }
+    pyqCache.set(id, paper);
     // सविस्तर स्पष्टीकरणे (असल्यास): pyq/<id>.ex.json = { "<n>": { why, bg, o } }
-    try { const r = await fetch(meta.file.replace(/\.json$/, '.ex.json')); if (r.ok) paper.ex = await r.json(); } catch (_) { /* नाही */ }
+    const ex = await paperJson(meta, '.ex.json'); if (ex) paper.ex = ex;
   }
   // पेपरआधी जाहिरात नाही — पेपर संपल्यावर सोडवलेल्या प्रश्नांनुसार (afterQuestions)
   const items = paper.q.map((x) => pyqItem(id, paper, x, lang));
@@ -2123,7 +2163,7 @@ async function loadAllPyq() {
     const out = [];
     await Promise.all(pyqIndex.filter((p) => !p.model).map(async (p) => {
       let paper = pyqCache.get(p.id);
-      if (!paper) { try { paper = await (await fetch(p.file)).json(); pyqCache.set(p.id, paper); } catch (_) { return; } }
+      if (!paper) { paper = await paperJson(p); if (!paper) return; pyqCache.set(p.id, paper); }
       for (const x of paper.q) out.push({ p, paper, x });
     }));
     out.sort((a, b) => (b.p.date || '').localeCompare(a.p.date || '') || a.p.id.localeCompare(b.p.id) || a.x.n - b.x.n);
