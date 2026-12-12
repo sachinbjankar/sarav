@@ -1,0 +1,20 @@
+name: Reels clock (09:10 + 19:10 IST)
+# गुलाल रंग: scheduled reels go public at 09:00 / 19:00 IST. GitHub runs `schedule:` only from the
+# default branch (main), so this tiny clock starts the "Upload reel to YouTube" Action on the reels
+# branch → newly-live reels go to the app's रंग feed and to Instagram. Does not touch the app build.
+on:
+  schedule:
+    - cron: '40 3 * * *'    # 09:10 IST
+    - cron: '40 13 * * *'   # 19:10 IST
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run yt-upload.yml --ref reels -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
