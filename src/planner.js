@@ -146,6 +146,14 @@ export function createPlanner(x) {
   }
 
   // ---- आजचा सारांश (मुख्य पानासाठी) ----
+  // मुख्य पानाच्या ‘आजचे मिशन’साठी: प्रश्नमंजुषा/LIVE सोडून पुढचे काम ({ t, sub, act, done })
+  function missionTask() {
+    if (!has()) return null;
+    const d = today(); const ts = gen(d).filter((t) => t.act && t.kind !== 'daily' && t.kind !== 'live');
+    if (!ts.length) return null;
+    const t = ts.find((x) => !isDone(x, d)) || ts[ts.length - 1];
+    return { t: t.t, sub: t.sub, act: t.act, done: isDone(t, d) };
+  }
   function nextTask() {
     if (!has()) return null;
     const d = today(); const ts = gen(d);
@@ -393,5 +401,5 @@ export function createPlanner(x) {
     return false;
   }
   function clear() { plan = null; setup = null; sel = ''; tab = 'day'; addOpen = false; try { localStorage.removeItem(KEY); } catch (_) { /* ठीक */ } }
-  return { clear, view, homeCard, nextTask, datePills, click, submit, change, has, reset: () => { setup = null; addOpen = false; }, backTarget: () => (setup && has() ? null : 'home'), cancelSetup: () => { if (setup && has()) { setup = null; return true; } return false; } };
+  return { clear, view, homeCard, nextTask, missionTask, datePills, click, submit, change, has, reset: () => { setup = null; addOpen = false; }, backTarget: () => (setup && has() ? null : 'home'), cancelSetup: () => { if (setup && has()) { setup = null; return true; } return false; } };
 }
