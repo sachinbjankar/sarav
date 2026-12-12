@@ -83,7 +83,12 @@ export function createReels(x) {
     loading = false;
     const v = x.view(); if (v === 'reels' || v === 'home') x.render();
   }
-  async function refreshAdmin() { try { admin = !!(x.user() && await backend.isAdmin()); } catch (_) { admin = false; } }
+  async function refreshAdmin() {
+    const u = x.user();
+    if (!u) { admin = false; return; }
+    try { admin = !!(await backend.isAdmin()); try { if (admin) localStorage.setItem('gulal.admin', u.uid); else localStorage.removeItem('gulal.admin'); } catch (_) { /* ठीक */ } }
+    catch (_) { try { admin = localStorage.getItem('gulal.admin') === u.uid; } catch (__) { admin = false; } } // ऑफलाइन — शेवटची तपासणी
+  }
 
   // ---- पोस्टर (थंबनेल) ----
   function poster(r, big) {
@@ -412,7 +417,7 @@ export function createReels(x) {
   }
 
   return {
-    homeStrip, meRow, bind, click, input, submit, refreshAdmin, load,
+    homeStrip, meRow, bind, click, input, submit, refreshAdmin, load, isAdmin: () => admin,
     views: { reels: feedView, 'reel-add': addView, 'reel-admin': adminView },
     stop: () => { playing = ''; io?.disconnect(); io = null; },
   };

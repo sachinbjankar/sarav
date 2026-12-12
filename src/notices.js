@@ -26,8 +26,6 @@ export async function loadNotices(onChange) {
 }
 
 export const noticesUpdated = () => data?.updated || null;
-// 📣 ॲपमधील नवीन गोष्टी (notices.json → news) — नवीन APK शिवाय GitHub वरून बदलता येते
-export const appNews = () => (Array.isArray(data?.news) ? data.news : []).filter((x) => x && x.t && (!x.until || x.until >= new Date().toISOString().slice(0, 10)));
 
 const dayMs = 86400000;
 function daysLeft(iso) {

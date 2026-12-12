@@ -24,7 +24,7 @@ import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
-import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById, appNews } from './notices.js';
+import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
 import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
 import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
@@ -608,6 +608,7 @@ backend.onAuth(async (u) => {
     } catch (_) { /* ऑफलाइन */ }
   }
   await reels.refreshAdmin();
+  setAdFree(premiumOk);
   if (['me', 'rank', 'auth', 'home', 'reel-add'].includes(view)) {
     if (view === 'auth' && u) go('me'); else render();
   }
@@ -849,30 +850,6 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
     <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
 }
 
-// 📣 मुख्य पानाच्या वरची सरकती पट्टी: ॲपमध्ये नवीन + परीक्षा अपडेट्स (सर्व परीक्षा) + नवीन पेपर
-const NEWS_ACT = { pyq: 'data-act="tab" data-v="pyq"', nikal: 'data-act="tab" data-v="nikal"', ca: 'data-act="ca-open"', rang: 'data-act="rl-feed"', planner: 'data-act="pl-open"', premium: 'data-act="premium-info"', live: 'data-act="wm-start"', notice: 'data-act="ex-open" data-v="notice"' };
-function newsSlides(e) {
-  const S = [];
-  appNews().slice(0, 3).forEach((x) => S.push({ k: 'new', tag: 'ॲपमध्ये नवीन', t: x.t, sub: x.sub || '', act: NEWS_ACT[x.go] || '' }));
-  const mine = noticesFor(e.id); const all = noticesFor(null);
-  const seen = new Set();
-  const pick = [...mine.upcoming.slice(0, 2), ...all.upcoming, ...all.tba.filter((x) => x.status === 'postponed')];
-  pick.forEach((x) => {
-    if (seen.has(x.id) || seen.size >= 4) return; seen.add(x.id);
-    const when = x.date ? `${isoMr(x.date)}${x.left !== null && x.left >= 0 ? ` • ${leftMr(x.left)}` : ''}` : x.status === 'postponed' ? 'पुढे ढकलली • नवीन तारीख लवकरच' : 'तारीख लवकरच जाहीर होईल';
-    S.push({ k: x.kind === 'deadline' ? 'hot' : 'exam', tag: x.kind === 'deadline' ? 'अर्जाची मुदत' : 'परीक्षा अपडेट', t: mrD(x.title), sub: when, act: NEWS_ACT.notice });
-  });
-  const p0 = pyqFor(e.id).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
-  if (p0) S.push({ k: 'new', tag: 'नवीन पेपर', t: mrD(p0.short || p0.title), sub: 'परीक्षा मोड व स्पष्टीकरण मोड', act: NEWS_ACT.pyq });
-  if (!S.length) return '';
-  return `<section class="gn-bar" aria-label="नवीन घडामोडी">
-    <div class="gn-track" id="hh-slides">${S.map((x) => `<button class="gn-s" ${x.act || 'data-act="ex-open" data-v="notice"'}>
-      <span class="gn-tag ${x.k}">${x.k === 'new' ? ic('sparkle', 'il') : ic('mega', 'il')} ${x.tag}</span>
-      <b>${esc(x.t)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<span class="gn-go">›</span></button>`).join('')}</div>
-    ${S.length > 1 ? `<div class="gn-dots" id="hh-dots">${S.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
-  </section>`;
-}
-
 // ⏳ पर्याय A: गुलाबी मुख्य कार्ड — नमस्कार + परीक्षा बदला + उलटगणती + सलग दिवस + आजच्या कामाची रिंग
 function goalHero(e, n, done, total, hello, nm) {
   const has = n && n.left !== null && n.left >= 0;
@@ -922,7 +899,6 @@ function homeViewLD() {
     ${logoHtml('sm')}<div class="grow"><h1>गुलाल</h1><p class="gh-msg">चला, यशाचा गुलाल उधळूया!</p></div>
     ${bellBtn()}
   </header>
-  ${newsSlides(e)}
   <main class="wrap gh-main">
     ${goalHero(e, n, done, tasks.length, hello, nm)}
     <div class="gm-h"><b>आजचे मिशन</b><small>${mr(tasks.length)} पैकी ${mr(done)} पूर्ण</small></div>
@@ -1623,7 +1599,7 @@ function meView() {
 ` : meTab === 'acct' ? `
     ${head}
     ${refCard()}
-    ${premiumOk() ? `<button class="me-card" data-act="premium-info"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${subActive() ? 'Google Play सदस्यता • जाहिरात-मुक्त' : refDaysLeft() && !permPremium() ? `आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : 'सर्व प्रीमियम विभाग उघडे'}</small></button>` : `<button class="prem-cta" data-act="premium-info"><span>${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम घ्या</b><small>जाहिरात-मुक्त • अंदाज पेपर • सर्व युक्त्या</small></span><em>₹${mr(PREMIUM.PRICE)}/महिना</em></button>`}` : `
+    ${premiumOk() ? `<button class="me-card" data-act="premium-info"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${subActive() ? 'Google Play सदस्यता • जाहिरात-मुक्त' : refDaysLeft() && !permPremium() ? `आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : (permPremium() ? 'Admin • सर्व विभाग मोफत उघडे' : 'सर्व प्रीमियम विभाग उघडे')}</small></button>` : `<button class="prem-cta" data-act="premium-info"><span>${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम घ्या</b><small>जाहिरात-मुक्त • अंदाज पेपर • सर्व युक्त्या</small></span><em>₹${mr(PREMIUM.PRICE)}/महिना</em></button>`}` : `
     ${notifyCard(notifyPerm)}
     <section class="me-card set-list">
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
@@ -1636,7 +1612,7 @@ function meView() {
       <small>ही क्रिया परत घेता येणार नाही. आधी खात्री विचारली जाईल.</small>
       ${user ? '<button class="btn link danger" data-act="delete-account">खाते कायमचे हटवा</button>' : '<button class="btn link danger" data-act="reset">या फोनवरील प्रगती पुसून टाका</button>'}
     </section>
-    <p class="muted small ver-foot" data-act="ver-tap" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? `<b style="color:#C86A10">${ic('crown', 'il')} प्रीमियम सक्रिय</b><br>` : ''}‘${brandName()}’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
+    <p class="muted small ver-foot" style="margin:20px 4px 4px;line-height:1.5">${premiumOk() ? `<b style="color:#C86A10">${ic('crown', 'il')} प्रीमियम सक्रिय</b><br>` : ''}‘${brandName()}’ हे खाजगी शैक्षणिक अ‍ॅप आहे. हे MPSC, महाराष्ट्र शासन किंवा कोणत्याही सरकारी संस्थेशी संलग्न नाही. मागील प्रश्नपत्रिका व परीक्षांच्या तारखा अधिकृत संकेतस्थळ mpsc.gov.in वरून घेतल्या आहेत; अधिकृत माहितीसाठी ते संकेतस्थळ पाहा.</p>
     <div class="stack">
     </div>
 `}
@@ -2040,10 +2016,12 @@ const mrT = (t) => String(t).replace(/&#\d+;|[0-9]/g, (d) => (d.length > 1 ? d :
 const mrHtml = (h) => String(h).replace(/>([^<]+)</g, (m, t) => `>${mrD(t)}<`);
 const mrD = (t) => String(t).replace(/(?<![A-Za-z&#\d])[0-9]+(?![A-Za-z\d])/g, (n) => mrT(n));
 const proTag = () => (PREMIUM_LOCK ? PRO() : '');
-const permPremium = () => { try { return localStorage.getItem('sarav-premium') === '1'; } catch { return false; } };
+// 🛡 admin (Firebase मधील admins/{uid}) — मालकाला प्रीमियम मोफत; दुसरी कोणतीही ‘गुप्त’ पद्धत नाही
+const permPremium = () => !!user && backend.kind !== 'mock' && reels.isAdmin();
+try { localStorage.removeItem('sarav-premium'); } catch { /* जुनी कोड-पद्धत बंद */ }
 function premiumOk() {
   if (!PREMIUM_LOCK) return true;
-  try { if (localStorage.getItem('sarav-premium') === '1') return true; } catch { /* ignore */ }
+  if (permPremium()) return true; // admin
   if (subActive()) return true; // Google Play सदस्यता (₹२९/महिना)
   return premUntil() > Date.now(); // मित्र आमंत्रणातून मिळालेले दिवस
 }
@@ -2385,7 +2363,7 @@ function premiumView() {
       <small>दिवसाला १ रुपयापेक्षाही कमी • कधीही रद्द करा</small>
     </section>
     <section class="prem-list">${B.map(([i, t, d]) => `<div class="prem-row"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em>${ic('check')}</em></div>`).join('')}</section>
-    ${on ? `<section class="prem-on"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${sub ? 'Google Play सदस्यता • दर महिन्याला आपोआप नूतनीकरण' : refDaysLeft() && !permPremium() ? `मित्र-आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : 'सर्व विभाग उघडे'}</small>
+    ${on ? `<section class="prem-on"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${sub ? 'Google Play सदस्यता • दर महिन्याला आपोआप नूतनीकरण' : refDaysLeft() && !permPremium() ? `मित्र-आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : permPremium() ? 'Admin • सर्व विभाग मोफत उघडे' : 'सर्व विभाग उघडे'}</small>
       ${sub ? '<button class="btn ghost" data-act="prem-manage">सदस्यता व्यवस्थापित / रद्द करा</button>' : ''}</section>` : ''}
     ${!sub ? `<button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(premPrice)}/महिना — प्रीमियम सुरू करा`}</button>
     <button class="btn link" data-act="prem-restore">आधी घेतलेली सदस्यता परत मिळवा</button>` : ''}
@@ -2426,7 +2404,6 @@ function premiumBlock() {
 
 // ---------- युक्त्या व स्मरणतंत्रे (प्रीमियम) ----------
 let trCat = 'paper';
-let verTaps = 0, verLast = 0;
 function trDone() { try { return new Set(JSON.parse(localStorage.getItem('sarav-tricks-done') || '[]')); } catch { return new Set(); } }
 function trCard() {
   return `<button class="mock-strip tr-strip" data-act="tr-open"><span class="ex-ico">${ic('brain')}</span><span class="grow"><b>युक्त्या व स्मरणतंत्रे ${PRO()}</b><small>${mr(TRICK_COUNT)} युक्त्या • लक्षात ठेवण्याच्या ट्रिक्स, गणित शॉर्टकट, पेपरचे सापळे</small></span><span class="arrow">›</span></button>`;
@@ -2569,21 +2546,6 @@ document.addEventListener('click', async (e) => {
     case 'prem-buy': return premBuy();
     case 'prem-restore': { toast('तपासत आहे…'); const ok = await restorePremium(); setAdFree(premiumOk); toast(ok ? '★ प्रीमियम परत सुरू झाले' : 'या Google खात्यावर सक्रिय सदस्यता सापडली नाही'); render(); return; }
     case 'prem-manage': manageSub(); return;
-    case 'ver-tap': {
-      const now = Date.now(); verTaps = now - verLast < 1500 ? verTaps + 1 : 1; verLast = now;
-      if (verTaps < 7) return;
-      verTaps = 0;
-      if (premiumOk()) {
-        if (await confirmBox('या फोनवरील मालक प्रवेश (प्रीमियम) बंद करायचा?', 'हो, बंद करा', 'नाही')) { try { localStorage.removeItem('sarav-premium'); } catch {} toast('प्रीमियम बंद'); render(); }
-        return;
-      }
-      const ok = await openModal(`<p>मालक प्रवेश</p><div class="form"><label>कोड टाका<input id="m-pass" type="password" autocomplete="off"></label></div>
-        <div class="modal-btns"><button class="btn ghost" data-act="modal-no">रद्द</button><button class="btn primary" data-act="modal-get">उघडा</button></div>`);
-      if (!ok) return;
-      const h = [...ok.pass.trim().toUpperCase()].reduce((x, c) => ((x * 33) ^ c.charCodeAt(0)) >>> 0, 5381);
-      if (h === 1092732412) { try { localStorage.setItem('sarav-premium', '1'); } catch {} toast('★ प्रीमियम या फोनवर सुरू'); render(); } else toast('कोड चुकीचा');
-      return;
-    }
     case 'tr-open': trCat = el.dataset.c || trCat; go('tricks'); window.scrollTo(0, 0); return;
     case 'tr-cat': trCat = el.dataset.c; render(); document.querySelector('.tr-chips button.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'tr-done': { const d = trDone(); const k = el.dataset.k; if (d.has(k)) d.delete(k); else d.add(k); try { localStorage.setItem('sarav-tricks-done', JSON.stringify([...d])); } catch {} render(); return; }
