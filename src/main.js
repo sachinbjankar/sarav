@@ -24,7 +24,7 @@ import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
-import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
+import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById, appNews } from './notices.js';
 import { ic, sic } from './icons.js';
 import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
 import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
@@ -849,6 +849,51 @@ ${greet}      ${isMpscGat(e.id) ? (() => {
     <div class="hh-dots" id="hh-dots">${greet ? '<i class="on"></i>' : ''}<i${greet ? '' : ' class="on"'}></i><i></i><i></i>${isMpscGat(e.id) ? '<i></i>' : ''}</div>`;
 }
 
+// 📣 मुख्य पानाच्या वरची सरकती पट्टी: ॲपमध्ये नवीन + परीक्षा अपडेट्स (सर्व परीक्षा) + नवीन पेपर
+const NEWS_ACT = { pyq: 'data-act="tab" data-v="pyq"', nikal: 'data-act="tab" data-v="nikal"', ca: 'data-act="ca-open"', rang: 'data-act="rl-feed"', planner: 'data-act="pl-open"', premium: 'data-act="premium-info"', live: 'data-act="wm-start"', notice: 'data-act="ex-open" data-v="notice"' };
+function newsSlides(e) {
+  const S = [];
+  appNews().slice(0, 3).forEach((x) => S.push({ k: 'new', tag: 'ॲपमध्ये नवीन', t: x.t, sub: x.sub || '', act: NEWS_ACT[x.go] || '' }));
+  const mine = noticesFor(e.id); const all = noticesFor(null);
+  const seen = new Set();
+  const pick = [...mine.upcoming.slice(0, 2), ...all.upcoming, ...all.tba.filter((x) => x.status === 'postponed')];
+  pick.forEach((x) => {
+    if (seen.has(x.id) || seen.size >= 4) return; seen.add(x.id);
+    const when = x.date ? `${isoMr(x.date)}${x.left !== null && x.left >= 0 ? ` • ${leftMr(x.left)}` : ''}` : x.status === 'postponed' ? 'पुढे ढकलली • नवीन तारीख लवकरच' : 'तारीख लवकरच जाहीर होईल';
+    S.push({ k: x.kind === 'deadline' ? 'hot' : 'exam', tag: x.kind === 'deadline' ? 'अर्जाची मुदत' : 'परीक्षा अपडेट', t: mrD(x.title), sub: when, act: NEWS_ACT.notice });
+  });
+  const p0 = pyqFor(e.id).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  if (p0) S.push({ k: 'new', tag: 'नवीन पेपर', t: mrD(p0.short || p0.title), sub: 'परीक्षा मोड व स्पष्टीकरण मोड', act: NEWS_ACT.pyq });
+  if (!S.length) return '';
+  return `<section class="gn-bar" aria-label="नवीन घडामोडी">
+    <div class="gn-track" id="hh-slides">${S.map((x) => `<button class="gn-s" ${x.act || 'data-act="ex-open" data-v="notice"'}>
+      <span class="gn-tag ${x.k}">${x.k === 'new' ? ic('sparkle', 'il') : ic('mega', 'il')} ${x.tag}</span>
+      <b>${esc(x.t)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<span class="gn-go">›</span></button>`).join('')}</div>
+    ${S.length > 1 ? `<div class="gn-dots" id="hh-dots">${S.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+  </section>`;
+}
+
+// ⏳ परीक्षा उलटगणती कार्ड (प्लॅनर कार्डच्या जागी) — दिवस बाकी, सलग दिवस, आजचे काम
+function countCard(e, n, doneToday, ms) {
+  const has = n && n.left !== null && n.left >= 0;
+  const tasks = [doneToday, !!ms];
+  if (planner.has()) tasks.push(!planner.nextTask());
+  const done = tasks.filter(Boolean).length; const C = 2 * Math.PI * 40;
+  const streak = store.streak();
+  return `<button class="gx-card" data-act="ex-open" data-v="notice">
+    <span class="gx-l">
+      <small>${has ? esc(n.title.replace(/\s*\(.*\)\s*$/, '')) : `${esc(e.short || e.name)} • पुढची परीक्षा`}</small>
+      ${has ? `<span class="gx-big">${n.left === 0 ? 'आज!' : `${mr(n.left)} <em>${n.left === 1 ? 'दिवस — उद्या!' : 'दिवस बाकी'}</em>`}</span><span class="gx-d">${isoMr(n.date)}</span>`
+    : '<span class="gx-big gx-tba">तारीख <em>लवकरच जाहीर होईल</em></span><span class="gx-d">सूचना व अपडेट्स पाहा ›</span>'}
+      <span class="gx-st">${ic('flame', 'il')} ${streak ? `सलग ${mr(streak)} दिवस` : 'आज सुरुवात करा'}</span>
+    </span>
+    <span class="gx-ring" aria-label="आजचे काम ${done}/${tasks.length}">
+      <svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" class="t"/>${done ? `<circle cx="48" cy="48" r="40" class="f" stroke-dasharray="${(C * done) / tasks.length} ${C}" transform="rotate(-90 48 48)"/>` : ''}</svg>
+      <span><b>${mr(done)}/${mr(tasks.length)}</b><small>आजचे काम</small></span>
+    </span>
+  </button>`;
+}
+
 // 🎨 गुलाल मुख्य पान ‘आजचा अभ्यास’: तारीख-गोळ्या, आजच्या कामांची कार्डे (3D चिन्हे + रंगीत चिप्स), सर्व विभाग
 const ghChip = (t, c) => `<span class="gh-tg ${c}">${t}</span>`;
 function homeViewLD() {
@@ -875,6 +920,7 @@ function homeViewLD() {
     ${streak ? `<span class="gh-streak" title="सलग दिवस">${ic('flame', 'il')} ${mr(streak)}</span>` : ''}
     ${bellBtn()}
   </header>
+  ${newsSlides(e)}
   <main class="wrap gh-main">
     <p class="gh-hi">${hello}${nm ? ` <b>${esc(nm)}</b>` : ''} • <button class="gh-ex" data-act="tab" data-v="pick" aria-label="परीक्षा बदला">${esc(e.short || e.name)} ▾</button></p>
     <button class="gh-row gh-row-q ${doneToday ? 'done' : ''}" data-act="start" data-mode="daily">
@@ -887,7 +933,7 @@ function homeViewLD() {
       <span class="grow"><small class="lv"><i class="gh-live">● LIVE</i> ${ms ? `✓ दिली • ${mr(ms.best)}/${mr(ms.total)}` : leftW === 1 ? 'आज रात्री १२ पर्यंत!' : `रविवारपर्यंत • ${mr(leftW)} दिवस`}</small><b>साप्ताहिक LIVE टेस्ट</b><em>${tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि.${tpl.neg ? ` • −${mr(tpl.neg)}` : ''}` : 'पेपर लोड होत आहे…'}</em></span>
       <span class="gh-rgo">${ms ? 'पुन्हा' : 'आता द्या'}</span>
     </button>
-    ${planner.homeCard()}
+    ${countCard(e, n, doneToday, ms)}
     ${reels.homeStrip()}
     <div class="gh-sh"><b>सर्व विभाग</b><button class="gh-link" data-act="fab-menu">सर्व ›</button></div>
     <section class="gh-tiles gh-tiles4">

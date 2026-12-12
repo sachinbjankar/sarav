@@ -929,3 +929,39 @@ body.ld .dr-it:active { background: #FFE3EE; }
 .dr-it em.on { color: #1E7A45; background: #DDF5E6; }
 .dr-sep { display: block; height: 1px; background: #F1DCE6; margin: 8px 10px; }
 .dr-foot { text-align: center; color: var(--muted); font-size: 12.5px; padding: 10px 0 calc(14px + var(--safe-b)); margin: 0; }
+
+/* 📣 वरची सरकती पट्टी — ॲपमध्ये नवीन + परीक्षा अपडेट्स */
+body.ld .gn-bar { margin: 6px 18px 0; }
+body.ld .gn-track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(30, 27, 46, .06); border: 1px solid #F3E6EC; }
+body.ld .gn-track::-webkit-scrollbar { display: none; }
+body.ld .gn-s { flex: 0 0 100%; scroll-snap-align: start; position: relative; display: block; text-align: left; border: 0; background: transparent; font: inherit; color: var(--gc-ink); padding: 10px 40px 10px 14px; cursor: pointer; min-height: 64px; }
+body.ld .gn-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: var(--mg-t); color: #B01E5B; }
+body.ld .gn-tag.exam { background: #E3EEFF; color: #1F55B8; }
+body.ld .gn-tag.hot { background: #FFE9D6; color: #A34A00; }
+body.ld .gn-tag .il { width: 13px; height: 13px; }
+body.ld .gn-s b { display: block; font-family: 'Baloo 2', 'Mukta', sans-serif; font-size: 15px; line-height: 1.25; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.ld .gn-s small { display: block; font-size: 12.5px; color: #6E5562; line-height: 1.3; }
+body.ld .gn-go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--mg); }
+body.ld .gn-dots { display: flex; justify-content: center; gap: 5px; margin-top: 6px; }
+body.ld .gn-dots i { width: 6px; height: 6px; border-radius: 9px; background: #EBD3DE; transition: width .25s, background .25s; cursor: pointer; }
+body.ld .gn-dots i.on { width: 18px; background: var(--mg); }
+
+/* ⏳ परीक्षा उलटगणती कार्ड */
+body.ld .gx-card { display: flex; align-items: center; gap: 14px; width: 100%; margin: 12px 0 0; border: 0; border-radius: 24px; padding: 16px 16px 16px 18px; background: #fff; color: var(--gc-ink); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 6px 18px rgba(120, 20, 60, .08); position: relative; overflow: hidden; }
+body.ld .gx-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--gold); }
+body.ld .gx-l { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+body.ld .gx-l > small { font-size: 13px; color: #6E5562; line-height: 1.3; }
+body.ld .gx-big { font-family: 'Baloo 2', 'Mukta', sans-serif; font-weight: 800; font-size: 40px; line-height: 1.05; color: var(--mg); margin-top: 2px; }
+body.ld .gx-big em { font-style: normal; font-size: 18px; color: var(--gc-ink); }
+body.ld .gx-big.gx-tba { font-size: 24px; }
+body.ld .gx-d { font-size: 13px; color: #6E5562; }
+body.ld .gx-st { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; background: var(--gold); color: #3A2200; border-radius: 999px; padding: 2px 11px; font-size: 13px; font-weight: 700; }
+body.ld .gx-st .il { width: 14px; height: 14px; }
+body.ld .gx-ring { position: relative; width: 92px; height: 92px; flex: none; }
+body.ld .gx-ring svg { width: 92px; height: 92px; display: block; }
+body.ld .gx-ring circle { fill: none; stroke-width: 9; }
+body.ld .gx-ring .t { stroke: #F6E1EA; }
+body.ld .gx-ring .f { stroke: var(--mg); stroke-linecap: round; }
+body.ld .gx-ring > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+body.ld .gx-ring b { font-family: 'Baloo 2', 'Mukta', sans-serif; font-size: 24px; font-weight: 800; }
+body.ld .gx-ring small { font-size: 11px; color: #6E5562; margin-top: 3px; }
