@@ -2062,11 +2062,11 @@ function premiumOk() {
   return premUntil() > Date.now(); // मित्र आमंत्रणातून मिळालेले दिवस
 }
 // ---------- 📰 चालू घडामोडी (महिनानिहाय नोट्स + चाचणी) ----------
-let caData = null;
+let caData = null; let caPicked = false; // विद्यार्थ्याने महिना स्वतः निवडला का
 let caMonth = null;
 let caCat = 'all';
 function loadCa() {
-  const pick = (x) => { if (x && Array.isArray(x.months) && (!caData || (x.updated || '') > (caData.updated || ''))) { caData = x; if (!caMonth || !x.months.some((m) => m.id === caMonth)) caMonth = x.months[0]?.id; return true; } return false; };
+  const pick = (x) => { if (x && Array.isArray(x.months) && (!caData || (x.updated || '') > (caData.updated || ''))) { caData = x; if (!caPicked || !x.months.some((m) => m.id === caMonth)) caMonth = x.months[0]?.id; return true; } return false; };
   remoteJson('ca/index.json', 30).then((r) => { if (pick(r)) { lsSet('gulal.ca', r); if (['home', 'prac', 'ca'].includes(view)) render(); } });
   return localJson('ca/index.json').then((x) => { pick(x); pick(lsGet('gulal.ca')); });
 }
@@ -2591,7 +2591,7 @@ document.addEventListener('click', async (e) => {
     case 'tr-done': { const d = trDone(); const k = el.dataset.k; if (d.has(k)) d.delete(k); else d.add(k); try { localStorage.setItem('sarav-tricks-done', JSON.stringify([...d])); } catch {} render(); return; }
     case 'pat-tab': patTab = el.dataset.k; if (patTab === 'pattern' && !patData) await loadPat(); render(); window.scrollTo(0, 0); return;
     case 'ca-open': if (!caData) await loadCa(); go('ca'); window.scrollTo(0, 0); return;
-    case 'ca-month': caMonth = el.dataset.v; caCat = 'all'; render(); return;
+    case 'ca-month': caMonth = el.dataset.v; caPicked = true; caCat = 'all'; render(); return;
     case 'ca-cat': caCat = el.dataset.v; render(); return;
     case 'ca-test': {
       const m = caCur(); if (!m) return;
