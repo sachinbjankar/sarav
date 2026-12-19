@@ -1,0 +1,90 @@
+name: Upload reel to YouTube
+# गुलाल रंग: reels/<तारीख>/meta.json ढकलल्यावर तो व्हिडिओ YouTube वर जातो (YT_* secrets).
+# हे फक्त ‘reels’ शाखेवर चालते — ॲपचे build/Play Store यावर काहीही परिणाम नाही.
+on:
+  push:
+    branches: [reels]
+    paths: ['reels/**/meta.json']
+  workflow_dispatch:
+  # Timed runs (09:10 + 19:10 IST) come from main: .github/workflows/reels-clock.yml —
+  # GitHub only runs `schedule:` from the default branch, so a schedule here never fired.
+
+permissions:
+  contents: write
+
+concurrency: yt-upload
+
+env:
+  FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+  META_TOKEN: ${{ secrets.META_TOKEN }}
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Find new / changed reels
+        id: find
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then
+            files=$(ls reels/*/meta.json 2>/dev/null || true)
+          else
+            files=$(git diff --name-only HEAD~1 HEAD -- 'reels/**/meta.json' || ls reels/*/meta.json)
+          fi
+          echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+          echo "Reels: $files"
+      - name: Upload to YouTube
+        if: steps.find.outputs.files != ''
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 scripts/yt_upload.py ${{ steps.find.outputs.files }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Add to Gulal app (रंग feed)
+        if: steps.find.outputs.files != '' && env.FIREBASE_SA != ''
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          pip install -q google-auth requests
+          python3 scripts/app_add.py ${{ steps.find.outputs.files }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Post to Instagram + Facebook Page (Reels)
+        # META_TOKEN secret नसेल तर हा टप्पा वगळला जातो. Live झालेले reels (जुने + नवे) Instagram व Facebook Page वर जातात.
+        if: steps.find.outputs.files != '' && env.META_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          META_MAX: '3'
+        run: |
+          which ffmpeg >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install -q google-auth requests
+          python3 scripts/meta_post.py ${{ steps.find.outputs.files }} | tee -a "$GITHUB_STEP_SUMMARY"
+          exit ${PIPESTATUS[0]}
+      - name: Save YouTube ids back, drop uploaded videos, squash history
+        # व्हिडिओ YouTube वर गेल्यावर repo मध्ये ठेवत नाही — शाखा एका commit मध्ये, फक्त meta.json सह (repo लहान राहतो)
+        if: steps.find.outputs.files != ''
+        run: |
+          git config user.name "gulal-bot"
+          git config user.email "gulal-bot@users.noreply.github.com"
+          for m in reels/*/meta.json; do
+            d=$(dirname "$m")
+            if python3 -c "import json,sys;sys.exit(0 if json.load(open('$m')).get('youtubeId') else 1)"; then
+              # Instagram/Facebook साठी: व्हिडिओ हटवण्याआधी त्याचा git blob id meta.json मध्ये (नंतर तिथून परत मिळतो)
+              v="$d/$(python3 -c "import json;print(json.load(open('$m')).get('video','reel.mp4'))")"
+              if [ -f "$v" ]; then
+                python3 - "$m" "$(git hash-object "$v")" <<'PY'
+          import json, sys
+          p, b = sys.argv[1], sys.argv[2]
+          m = json.load(open(p, encoding="utf-8"))
+          if m.get("videoBlob") != b:
+              m["videoBlob"] = b
+              json.dump(m, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+              fi
+              rm -f "$d"/*.mp4
+            fi
+          done
+          git checkout -q --orphan squashed
+          git add -A
+          git commit -qm "रंग: reels (videos on YouTube) [skip ci]"
+          git push -f origin squashed:reels
