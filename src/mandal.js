@@ -482,6 +482,14 @@ export function createMandal(d) {
     return `<button class="md-home ${fresh && s.done ? 'done' : ''}" data-act="md-go" data-c="${m.code}">${badge(m.crest)}<span class="grow"><b>${esc(m.name)}${mine.length > 1 ? ` <em class="md-more">+${mr(mine.length - 1)}</em>` : ''}</b><small>${line}</small></span><span class="md-hgo">${fresh && s.done ? 'पाहा' : 'खेळा'}</span></button>`;
   }
 
+  // ☰ मेनूमधील मंडळ-ओळ (जतन केलेल्या माहितीवरून)
+  function drawerLine() {
+    if (!user() || !mine.length) return '';
+    const s = (lsGet().st || {})[mine[0].code];
+    if (!s || s.day !== today()) return `${esc(mine[0].name)} • आजचे आव्हान`;
+    return s.done ? `आज #${mr(s.rank)} • ${mr(s.doneN)}/${mr(s.n)} दिले` : `${mr(s.doneN)}/${mr(s.n)} दिले — तुमचे बाकी!`;
+  }
+
   // ---- क्लिक ----
   async function click(act, el) {
     switch (act) {
@@ -612,7 +620,7 @@ export function createMandal(d) {
   const BACK = { 'md-hub': 'home', 'md-new': 'md-hub', 'md-join': 'md-hub', 'md-home': 'md-hub', 'md-ch': 'md-home', 'md-board': 'md-home' };
   return {
     views: { 'md-hub': hubView, 'md-new': newView, 'md-join': joinView, 'md-home': homeView, 'md-ch': chNewView, 'md-board': boardView },
-    click, input, submit, resultCard, homeCard, refreshMine,
+    click, input, submit, resultCard, homeCard, drawerLine, refreshMine,
     backTarget: (v) => BACK[v] || null,
     isMandal: (v) => !!BACK[v],
     hasInvite: () => !!pendingCode,

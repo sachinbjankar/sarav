@@ -991,34 +991,55 @@ function fabSheet() {
   </div>
   <button class="gh-fab gh-fab-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>`;
 }
-// ☰ बाजूचा मेनू (मुख्य पानावरील वरचे बटण) — सर्व विभाग एका ठिकाणी
+// ☰ बाजूचा मेनू (मुख्य पानावरील वरचे बटण) — ‘बेंटो’ रचना: वर प्रगती-पट्टी, परीक्षा कार्ड, अभ्यास/स्पर्धा टाइल्स
 function drawerHtml() {
   const a = avatarOf(store.get().av);
   const nm = player?.name || user?.name || '';
-  const it = (icon, t, attrs, extra = '') => `<button class="dr-it" ${attrs}><span>${ic(icon)}</span><b class="grow">${t}</b>${extra}</button>`;
+  const e = exam();
+  const st = examStats(e);
+  const n = nextFor(e.id);
+  const left = n && n.left !== null && n.left >= 0 ? n.left : null;
+  const nt = planner.nextTask();
+  const ca = caCur();
+  const md = mandal.drawerLine();
+  const tile = (bg, icon, t, sub, attrs, em = '', wide = false) => `<button class="dr-tl${wide ? ' w' : ''}" style="--tb:${bg}" ${attrs}>${i3d(icon)}<span class="grow"><b>${t}</b><small>${sub}</small></span>${em ? `<em>${em}</em>` : ''}</button>`;
   return `<div class="gh-sbg" data-act="fab-close"></div>
-  <aside class="gh-drawer" role="dialog" aria-label="मेनू">
+  <aside class="gh-drawer dr-bento" role="dialog" aria-label="मेनू">
     <div class="dr-head">
-      <button class="dr-av" data-act="${user ? 'av-pick' : 'tab'}" ${user ? '' : 'data-v="auth"'}>${user ? myAv('big') : `<span class="av big" style="--h:330">${ic('user')}</span>`}</button>
-      <div class="grow"><b>${nm ? esc(nm) : 'नमस्कार!'}</b><small>${a ? goalLine(a) : user ? 'तुमचं ध्येय-अवतार निवडा' : 'खाते तयार करा / लॉगिन'}</small></div>
-      <button class="dr-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>
+      <div class="dr-pr">
+        <button class="dr-av" data-act="${user ? 'av-pick' : 'tab'}" ${user ? '' : 'data-v="auth"'}>${user ? myAv('big') : `<span class="av big" style="--h:330">${ic('user')}</span>`}</button>
+        <div class="grow"><b>${nm ? esc(nm) : 'नमस्कार!'}</b><small>${a ? `${goalLine(a)} ›` : user ? 'तुमचं ध्येय-अवतार निवडा ›' : 'खाते तयार करा / लॉगिन ›'}</small></div>
+        <button class="dr-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>
+      </div>
+      <div class="dr-stats">
+        <div><b>${ic('flame', 'il')} ${mr(store.streak())}</b><small>दिवस सलग</small></div>
+        <div><b>${st.seen ? `${mr(st.acc)}%` : '–'}</b><small>अचूकता</small></div>
+        <div><b>${mr(store.get().tests || 0)}</b><small>चाचण्या</small></div>
+      </div>
     </div>
-    <nav class="dr-list">
-      ${it('target', 'परीक्षा बदला', 'data-act="tab" data-v="pick"', `<em>${esc(EXAMS.find((x) => x.id === store.get().exam)?.short || '')}</em>`)}
-      ${it('cal', 'माझा अभ्यास-प्लॅनर', 'data-act="pl-open"')}
-      ${it('scroll', 'मागील पेपर', 'data-act="tab" data-v="pyq"')}
-      ${it('trophy', 'निकालापूर्वी निकाल', 'data-act="tab" data-v="nikal"')}
-      ${it('flag', 'मित्र मंडळ — मित्रांसोबत स्पर्धा', 'data-act="md-open"', '<em class="pr">नवीन</em>')}
-      ${it('news', 'चालू घडामोडी', 'data-act="ca-open"')}
-      ${it('keys', 'टायपिंग सराव (GCC)', 'data-act="ty-home"')}
-      ${it('reel', 'रंग — ज्ञान रील्स', 'data-act="rl-feed"')}
-      ${it('chart', 'रँकिंग', 'data-act="tab" data-v="rank"')}
-      <i class="dr-sep"></i>
-      ${it('crown', 'गुलाल प्रीमियम', 'data-act="premium-info"', premiumOk() ? '<em class="on">सक्रिय</em>' : `<em class="pr">₹${mr(PREMIUM.PRICE)}/महिना</em>`)}
-      ${it('gift', 'मित्राला आमंत्रण — मोफत प्रीमियम', 'data-act="dr-me" data-v="acct"')}
-      ${it('gear', 'सेटिंग', 'data-act="dr-me" data-v="set"')}
+    <nav class="dr-body">
+      <button class="dr-ex" data-act="tab" data-v="pick">${i3d('target')}<span class="grow"><b>${esc(e.name || e.short)}</b><small>${left === null ? 'तुमची परीक्षा' : left === 0 ? 'परीक्षा आज आहे — शुभेच्छा!' : `तुमची परीक्षा • ${mr(left)} दिवस बाकी`}</small></span><em>बदला</em></button>
+      <p class="dr-lab">अभ्यास</p>
+      <div class="dr-grid">
+        ${tile('#FFF1E6', 'cal', 'अभ्यास-प्लॅनर', planner.has() ? (nt ? `पुढे: ${esc(nt.t)}` : 'आजचे काम पूर्ण ✓') : '३० सेकंदांत प्लॅन बनवा', 'data-act="pl-open"')}
+        ${tile('#EAF1FF', 'paper', 'मागील पेपर', 'मागील वर्षे • स्पष्टीकरणासह', 'data-act="tab" data-v="pyq"')}
+        ${tile('#E9F9F1', 'news', 'चालू घडामोडी', ca ? mrT(esc(ca.name)) : 'महिन्यानुसार प्रश्न', 'data-act="ca-open"')}
+        ${tile('#F1ECFF', 'keys', 'टायपिंग सराव', 'GCC • मराठी/इंग्रजी', 'data-act="ty-home"')}
+      </div>
+      <p class="dr-lab">स्पर्धा</p>
+      <div class="dr-grid">
+        ${tile('#FFE8F1', 'mandal', 'मित्र मंडळ', md || 'मित्रांसोबत रोज स्पर्धा', 'data-act="md-open"', 'नवीन')}
+        ${tile('#FFF6D6', 'trophy', 'निकालापूर्वी निकाल', nikal.isLive() ? 'आता चालू — उत्तरे भरा!' : 'अंदाजित गुण व रँक', 'data-act="tab" data-v="nikal"', nikal.isLive() ? 'LIVE' : '')}
+        ${tile('#EEF2FF', 'chart', 'रँकिंग', 'राज्य • जिल्हा क्रमवारी', 'data-act="tab" data-v="rank"', '', true)}
+        ${tile('linear-gradient(135deg,#FFE3EE,#FFF1D6)', 'reel', 'रंग — ज्ञान रील्स', 'रोज नवीन ज्ञान-रील्स', 'data-act="rl-feed"', '', true)}
+      </div>
+      <button class="dr-prem" data-act="premium-info">${i3d('crown')}<span class="grow"><b>गुलाल प्रीमियम</b><small>${premiumOk() ? 'सक्रिय • सर्व विभाग उघडे' : 'जाहिरातमुक्त • अंदाज पेपर'}</small></span><em class="${premiumOk() ? 'on' : ''}">${premiumOk() ? 'सक्रिय' : `₹${mr(PREMIUM.PRICE)}/महिना`}</em></button>
+      <div class="dr-foot2">
+        <button data-act="dr-me" data-v="acct">${ic('gift')} मित्राला आमंत्रण</button>
+        <button data-act="dr-me" data-v="set">${ic('gear')} सेटिंग</button>
+      </div>
+      <p class="dr-foot">गुलाल • सरकारी नोकरीचा खरा साथी</p>
     </nav>
-    <p class="dr-foot">गुलाल • सरकारी नोकरीचा खरा साथी</p>
   </aside>`;
 }
 function openDrawer() { modalRoot.innerHTML = `<div class="gh-sheet-root gh-drawer-root">${drawerHtml()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
