@@ -176,7 +176,7 @@ export function createMandal(d) {
   function introCard() {
     const step = (n, t, s) => `<li><b>${mr(n)}</b><span><strong>${t}</strong><small>${s}</small></span></li>`;
     return `<section class="md-intro">
-      <div class="md-photo"><img src="./mandal/win.webp" alt="मित्र एकत्र गुण पाहत आहेत" loading="lazy">${burst(18)}</div>
+      <div class="md-photo"><img src="./mandal/win.webp" alt="निकालानंतर आनंद साजरा करणारे विद्यार्थी-मित्र" loading="lazy">${burst(18)}</div>
       <h2>तुमचं स्वतःचं अभ्यास-मंडळ</h2>
       <p>मित्रांचा गट बनवा, रोज एकच पेपर सोडवा आणि पाहा — आजचा गुलाल कोणाचा!</p>
       <ol class="md-steps">
@@ -201,7 +201,7 @@ export function createMandal(d) {
     return `${head('मित्र मंडळ', 'मित्रांसोबत स्पर्धा • रोज नवे आव्हान', 'md-back')}
     <main class="wrap md-wrap">
       ${pendingCode ? `<button class="md-invite" data-act="md-join" data-c="${pendingCode}">${ic('gift', 'il')} <span class="grow">तुम्हाला <b>${pendingCode}</b> मंडळात आमंत्रण आहे</span><b>सामील व्हा ›</b></button>` : ''}
-      ${mine.length ? `<div class="md-banner"><img src="./mandal/exam.webp" alt="मित्र एकत्र पेपर सोडवत आहेत" loading="lazy"><span><b>एकत्र अभ्यास, एकत्र गुलाल</b><small>रोज एकच पेपर — बघू आज पहिला कोण!</small></span></div><div class="md-list">${mine.map(card).join('')}</div>` : introCard()}
+      ${mine.length ? `<div class="md-banner"><img src="./mandal/exam.webp" alt="कॉलेज परिसरात एकत्र बसलेला मित्रांचा गट" loading="lazy"><span><b>एकत्र अभ्यास, एकत्र गुलाल</b><small>रोज एकच पेपर — बघू आज पहिला कोण!</small></span></div><div class="md-list">${mine.map(card).join('')}</div>` : introCard()}
       <div class="md-two">
         <button class="md-big pk" data-act="md-new">${ic('plus')}<b>नवे मंडळ</b><small>स्थापन करा</small></button>
         <button class="md-big gd" data-act="md-join">${ic('link')}<b>कोड टाका</b><small>सामील व्हा</small></button>
