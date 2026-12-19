@@ -1019,3 +1019,13 @@ body.ld .gm-row > .grow, body.ld .gm-ca > .grow, body.ld .gm-pro > .grow { flex:
 @keyframes rlspin { to { transform: rotate(360deg); } }
 button.prem-row.prem-go { width: 100%; background: none; border: 0; border-bottom: 1px solid #F3E7EC; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .prem-row em.prem-open { font-style: normal; font-weight: 700; font-size: 12px; color: #D6246E; white-space: nowrap; }
+/* 📦 चौकोनी जाहिरात (300×250) — रंग फीड व निकाल पान */
+.rl-item.rl-ad { display: grid; place-items: center; background: linear-gradient(170deg, #2A1530, #12101A); }
+.rl-adbox { display: grid; justify-items: center; gap: 10px; color: #fff; }
+.rl-adl, .box-ad > small { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #B9B3C8; text-transform: none; }
+.box-ad-in { width: 300px; height: 250px; border-radius: 12px; display: grid; place-content: center; text-align: center; gap: 4px; }
+html:not(.native) .box-ad-in { border: 1.5px dashed #C9BFD6; background: repeating-linear-gradient(45deg, rgba(214,36,110,.06) 0 10px, transparent 10px 20px); color: #6E6880; }
+.rl-ad html:not(.native) .box-ad-in, .rl-ad .box-ad-in b, .rl-ad .box-ad-in span { color: #E8E2F2; }
+.rl-adn { margin: 0; font-size: 13px; font-weight: 600; color: #FFD27A; animation: rlnudge 1.6s ease-in-out infinite; }
+@keyframes rlnudge { 50% { transform: translateY(-5px); } }
+.box-ad.res-box { display: grid; justify-items: center; gap: 6px; margin: 18px auto 10px; }

@@ -11,6 +11,8 @@ let bannerShown = false;
 let bannerWanted = false;
 let bannerMargin = 0;
 let lastInterstitial = 0;
+let boxOn = '';            // सध्या दिसणारी चौकोनी (300×250) जाहिरात — 'reel' / 'result'
+let boxSeq = 0;
 const log = {};
 const note = (k, v) => { log[k] = v; };
 // "मी" पानावर दिसणारी जाहिरात-स्थिती (तपासणीसाठी)
@@ -61,6 +63,7 @@ export async function initAds() {
 export async function showBanner() {
   if (adFree()) return hideBanner();
   bannerWanted = true;
+  if (boxOn) return; // चौकोनी जाहिरात दिसत असताना खालची पट्टी नंतर
   document.body.classList.add('has-banner');
   if (!native) {
     setAdHeight(56);
@@ -160,6 +163,7 @@ export async function afterQuestions(n) {
 
 // रंग: रील चालू करण्याआधी — दर ~६ रील्सनंतर एक जाहिरात
 export async function beforeReel() {
+  if (ADS.REEL_BOX) return; // आता रील्सच्या मध्ये चौकोनी जाहिरात (पूर्ण-स्क्रीन नाही)
   const c = cnt('gulal.adR') + 1;
   if (c >= ADS.REELS_PER_AD && await interstitial(ADS.REEL_GAP_SEC)) { setCnt('gulal.adR', 0); return; }
   setCnt('gulal.adR', c);
@@ -199,5 +203,38 @@ function fakeAd(label, ms) {
     setTimeout(() => { el.remove(); resolve(); }, ms);
   });
 }
+
+// ---------- 📦 चौकोनी जाहिरात (300×250) — पूर्ण-स्क्रीन नाही ----------
+// रंगमधील रील्सच्या मध्ये (वर सरकवून लगेच पुढे जाता येते) व निकाल पानाच्या तळाशी.
+// AdMob ची ही जाहिरात WebView वर दिसते; जागा (slot) दिसेपर्यंतच दाखवतो, बाजूला गेली की लगेच काढतो.
+export const boxAdsOn = () => !adFree() && !publicWeb;
+export async function showBox(kind, where = 'CENTER', margin = 0) {
+  if (!boxAdsOn() || boxOn === kind) return;
+  const my = ++boxSeq;
+  boxOn = kind;
+  if (!native) return; // वेब पूर्वावलोकनात slot मध्येच नमुना चौकट दिसते
+  if (!ready) return;
+  try {
+    if (bannerShown) { try { await AdMob.removeBanner(); } catch (_) { /* ठीक */ } bannerShown = false; }
+    document.body.classList.remove('has-banner'); setAdHeight(0);
+    if (my !== boxSeq) return;
+    const { BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
+    await AdMob.showBanner({
+      adId: ADS.BANNER, adSize: BannerAdSize.MEDIUM_RECTANGLE,
+      position: where === 'BOTTOM' ? BannerAdPosition.BOTTOM_CENTER : BannerAdPosition.CENTER,
+      margin: Math.max(0, Math.round(margin)), isTesting: ADS.TESTING,
+    });
+    bannerShown = true; note('box', 'दिसली ✓');
+    if (my !== boxSeq) hideBox(kind); // मध्येच बाजूला सरकवले
+  } catch (err) { note('box', 'नाही: ' + errText(err)); }
+}
+export async function hideBox(kind) {
+  if (!boxOn || (kind && boxOn !== kind)) return;
+  boxOn = ''; boxSeq++;
+  if (native && ready && bannerShown) { try { await AdMob.removeBanner(); } catch (_) { /* ठीक */ } bannerShown = false; }
+  if (bannerWanted) showBanner();
+}
+// वेब पूर्वावलोकनासाठी slot मधील नमुना चौकट
+export const boxSlotHtml = (label) => `<div class="box-ad-in">${native ? '' : `<b>जाहिरात (नमुना)</b><span>${label}</span>`}</div>`;
 
 export const isNative = native;

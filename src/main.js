@@ -30,7 +30,8 @@ import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
 import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
 import { PREMIUM } from './config.js';
 import { captureReferrer, referredBy, claimDone, markClaimDone, deviceId, codeFor, inviteUrl, premUntil, setPremUntil, refDaysLeft, REF_DAYS, REF_MAX } from './referral.js';
-import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, afterQuestions, beforeReel, setAdFree, showRewarded } from './ads.js';
+import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, afterQuestions, beforeReel, setAdFree, showRewarded, showBox, hideBox, boxSlotHtml, boxAdsOn } from './ads.js';
+import { ADS as ADCFG } from './config.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
 import { TRICKS, TRICK_COUNT } from './tricks.js';
@@ -109,7 +110,7 @@ const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLe
 const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, ic, i3d, exam: () => exam(), examBase: (e) => examBase(e), subj, subjectStats: (sid) => subjectStats(sid),
   pyqFor: (eid) => pyqFor(eid), pyqStats: () => pyqStats(), noticesFor: (id) => noticesFor(id), hasCa: () => !!caCur(), PER_TEST: QUIZ.PER_TEST,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view, confirmBox: (...a) => confirmBox(...a) });
-const reels = createReels({ backend, esc, mr, ic, i3d, beforeReel: () => beforeReel(), user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
+const reels = createReels({ backend, esc, mr, ic, i3d, beforeReel: () => beforeReel(), showBox, hideBox, boxSlotHtml, boxAdsOn, reelsPerAd: () => (ADCFG.REEL_BOX ? ADCFG.REELS_PER_AD : 0), user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), confirmBox: (...a) => confirmBox(...a),
   shareText: (t) => shareText(t), appUrl: () => inviteUrl(user ? codeFor(user.uid) : ''), native: () => Capacitor.isNativePlatform() });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
@@ -1379,7 +1380,23 @@ function resultView() {
       <button class="btn ghost ra-share" data-act="share">${ic('share', 'il')} ${isLD() ? 'शेअर करा' : 'मित्रांना पाठवा'}</button>
       <button class="btn link" data-act="tab" data-v="home">मुख्य पानावर जा</button>
     </div>
+    ${ADCFG.RESULT_BOX && boxAdsOn() ? `<div class="box-ad res-box" id="res-box"><small>जाहिरात</small>${boxSlotHtml('निकाल पानाच्या तळाशी 300×250 जाहिरात')}</div>` : ''}
   </main>`;
+}
+// निकाल पानाच्या तळाशी चौकोनी जाहिरात: जागा पूर्ण दिसली की दाखवा, वर गेल्यावर काढा (खालची पट्टी परत)
+let resIo = null;
+function bindResultBox() {
+  resIo?.disconnect(); resIo = null;
+  const el = document.getElementById('res-box');
+  if (!el) { hideBox('result'); return; }
+  resIo = new IntersectionObserver(([e]) => {
+    if (view !== 'result') { hideBox('result'); return; }
+    if (e.isIntersecting && e.intersectionRatio >= 0.95) {
+      const b = e.target.getBoundingClientRect();
+      showBox('result', 'BOTTOM', innerHeight - b.bottom + 12);
+    } else hideBox('result');
+  }, { threshold: [0, 0.5, 0.95] });
+  resIo.observe(el);
 }
 
 function reviewCard(q, opts, correct, choice, idx) {
@@ -2506,6 +2523,7 @@ function render(keepAnim = false) {
   if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
   if (view === 'reels') reels.bind();
+  if (view === 'result') bindResultBox(); else if (resIo) { resIo.disconnect(); resIo = null; hideBox('result'); }
 }
 
 document.addEventListener('input', (e) => { reels.input(e.target); });

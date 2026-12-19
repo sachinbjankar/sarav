@@ -129,9 +129,15 @@ export function createReels(x) {
       </header>
       ${!feed || loading && !feed.length ? '<div class="rl-empty"><span class="spin"></span><p>रील्स लोड होत आहेत…</p></div>'
         : !list.length ? `<div class="rl-empty">${i3d(filter === 'saved' ? 'star' : 'reel')}<b>${filter === 'saved' ? 'अजून एकही रील जतन केली नाही' : err || 'अजून रील्स नाहीत'}</b><p>${filter === 'saved' ? 'रीलवरील जतन बटण दाबा' : (admin ? 'पहिली रील टाका' : 'लवकरच नवीन ज्ञान रील्स येत आहेत')}</p>${filter === 'saved' || !admin ? '' : '<button class="gd-btn" data-act="rl-add">+ रील जोडा</button>'}</div>`
-        : list.map((r) => item(r)).join('')}
+        : withAds(list)}
     </main>
     ${x.tabbar()}`;
+  }
+  // दर N रील्सनंतर एक चौकोनी जाहिरात — पूर्ण-स्क्रीन नाही; वर सरकवून लगेच पुढे जाता येते
+  function withAds(list) {
+    const n = x.reelsPerAd?.() || 0; const on = n && x.boxAdsOn?.();
+    return list.map((r, i) => item(r) + (on && (i + 1) % n === 0 && i < list.length - 1
+      ? `<section class="rl-item rl-ad" data-ad="${i}"><div class="rl-adbox"><small class="rl-adl">जाहिरात</small>${x.boxSlotHtml?.('येथे 300×250 जाहिरात') || ''}<p class="rl-adn">↑ पुढच्या रीलसाठी वर सरकवा</p></div></section>` : '')).join('');
   }
   function item(r) {
     const s = SUBJ[r.subj] || SUBJ.tips;
@@ -181,6 +187,11 @@ export function createReels(x) {
     if (startAt) { const el = box.querySelector(`.rl-item[data-id="${CSS.escape(startAt)}"]`); startAt = ''; if (el) el.scrollIntoView(); }
     io = new IntersectionObserver((es) => {
       for (const e of es) {
+        if (e.target.dataset.ad != null) { // जाहिरात-जागा: पूर्ण समोर असेल तेव्हाच दाखवा
+          if (e.isIntersecting && e.intersectionRatio >= 0.75) { if (playing) { const pid = playing; playing = ''; rerenderItem(pid); } x.showBox?.('reel', 'CENTER'); }
+          else x.hideBox?.('reel');
+          continue;
+        }
         const id = e.target.dataset.id;
         if (!e.isIntersecting && id === playing) { playing = ''; const r = reelBy(id); if (r) e.target.outerHTML = item(r); continue; }
         // वर ओढल्यावर समोर आलेली रील आपोआप सुरू (फक्त फोन-ॲपमध्ये)
@@ -426,6 +437,6 @@ export function createReels(x) {
   return {
     homeStrip, meRow, bind, click, input, submit, refreshAdmin, load, isAdmin: () => admin,
     views: { reels: feedView, 'reel-add': addView, 'reel-admin': adminView },
-    stop: () => { playing = ''; io?.disconnect(); io = null; },
+    stop: () => { playing = ''; io?.disconnect(); io = null; x.hideBox?.('reel'); },
   };
 }
