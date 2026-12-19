@@ -176,7 +176,7 @@ export function createMandal(d) {
   function introCard() {
     const step = (n, t, s) => `<li><b>${mr(n)}</b><span><strong>${t}</strong><small>${s}</small></span></li>`;
     return `<section class="md-intro">
-      <div class="md-intro-art">${[0, 5, 2].map((k, i) => `<span class="md-fl f${i}" style="background:${grad(k)}">${ic(crest(k).icon)}</span>`).join('')}${burst(18)}</div>
+      <div class="md-photo"><img src="./mandal/win.webp" alt="मित्र एकत्र गुण पाहत आहेत" loading="lazy">${burst(18)}</div>
       <h2>तुमचं स्वतःचं अभ्यास-मंडळ</h2>
       <p>मित्रांचा गट बनवा, रोज एकच पेपर सोडवा आणि पाहा — आजचा गुलाल कोणाचा!</p>
       <ol class="md-steps">
@@ -201,7 +201,7 @@ export function createMandal(d) {
     return `${head('मित्र मंडळ', 'मित्रांसोबत स्पर्धा • रोज नवे आव्हान', 'md-back')}
     <main class="wrap md-wrap">
       ${pendingCode ? `<button class="md-invite" data-act="md-join" data-c="${pendingCode}">${ic('gift', 'il')} <span class="grow">तुम्हाला <b>${pendingCode}</b> मंडळात आमंत्रण आहे</span><b>सामील व्हा ›</b></button>` : ''}
-      ${mine.length ? `<div class="md-list">${mine.map(card).join('')}</div>` : introCard()}
+      ${mine.length ? `<div class="md-banner"><img src="./mandal/exam.webp" alt="मित्र एकत्र पेपर सोडवत आहेत" loading="lazy"><span><b>एकत्र अभ्यास, एकत्र गुलाल</b><small>रोज एकच पेपर — बघू आज पहिला कोण!</small></span></div><div class="md-list">${mine.map(card).join('')}</div>` : introCard()}
       <div class="md-two">
         <button class="md-big pk" data-act="md-new">${ic('plus')}<b>नवे मंडळ</b><small>स्थापन करा</small></button>
         <button class="md-big gd" data-act="md-join">${ic('link')}<b>कोड टाका</b><small>सामील व्हा</small></button>
@@ -476,10 +476,10 @@ export function createMandal(d) {
     if (!user()) return '';
     const st = lsGet().st || {};
     const m = mine[0];
-    if (!m) return `<button class="md-home" data-act="md-open"><span class="md-hi">${[0, 5, 2].map((k) => `<i style="background:${grad(k)}">${ic(crest(k).icon)}</i>`).join('')}</span><span class="grow"><b>मित्र मंडळ <em class="md-new-tag">नवीन</em></b><small>मित्रांचा गट बनवा • रोज एकच पेपर — कोण पहिला?</small></span><span class="gm-arr">›</span></button>`;
+    if (!m) return `<button class="md-home" data-act="md-open"><img class="md-hthumb" src="./mandal/win-sq.webp" alt="" loading="lazy"><span class="grow"><b>मित्र मंडळ <em class="md-new-tag">नवीन</em></b><small>मित्रांचा गट बनवा • रोज एकच पेपर — कोण पहिला?</small></span><span class="gm-arr">›</span></button>`;
     const s = st[m.code]; const fresh = s && s.day === today();
     const line = fresh ? (s.done ? `आज #${mr(s.rank)} • ${mr(s.doneN)}/${mr(s.n)} जणांनी दिले` : `${mr(s.doneN)}/${mr(s.n)} मित्रांनी आव्हान दिले — तुमचे बाकी!`) : 'आजचे मंडळ आव्हान तयार आहे';
-    return `<button class="md-home ${fresh && s.done ? 'done' : ''}" data-act="md-go" data-c="${m.code}">${badge(m.crest)}<span class="grow"><b>${esc(m.name)}${mine.length > 1 ? ` <em class="md-more">+${mr(mine.length - 1)}</em>` : ''}</b><small>${line}</small></span><span class="md-hgo">${fresh && s.done ? 'पाहा' : 'खेळा'}</span></button>`;
+    return `<button class="md-home ${fresh && s.done ? 'done' : ''}" data-act="md-go" data-c="${m.code}"><span class="md-hpic"><img class="md-hthumb" src="./mandal/exam-sq.webp" alt="" loading="lazy">${badge(m.crest, 'mini')}</span><span class="grow"><b>${esc(m.name)}${mine.length > 1 ? ` <em class="md-more">+${mr(mine.length - 1)}</em>` : ''}</b><small>${line}</small></span><span class="md-hgo">${fresh && s.done ? 'पाहा' : 'खेळा'}</span></button>`;
   }
 
   // ☰ मेनूमधील मंडळ-ओळ (जतन केलेल्या माहितीवरून)
