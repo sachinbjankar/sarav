@@ -137,7 +137,74 @@ export const backend = {
   async reelReport(id) { const r = reelsDb().find((x) => x.id === id); if (r) { r.reports += 1; save(); } },
   async reelSet(id, status) { const r = reelsDb().find((x) => x.id === id); if (r) { if (status === 'clear') r.reports = 0; else r.status = status; save(); } },
   async reelDelete(id) { db.reels = reelsDb().filter((x) => x.id !== id); save(); },
+
+  // ---- 👥 मित्र मंडळ (डेमो: याच ब्राउझरमध्ये; ‘डेमो’ मित्र काल्पनिक, खऱ्या ॲपमध्ये दिसत नाहीत) ----
+  async mandalCreate({ name, crest, exam, myName }) {
+    await wait(); if (!db.session) fail('auth-required');
+    const code = Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+    const demo = DEMO_FRIENDS.slice(0, 5);
+    mdb()[code] = { code, name, crest, exam, owner: db.session, members: [db.session, ...demo.map((d) => d[0])], names: { [db.session]: myName, ...Object.fromEntries(demo) }, at: Date.now(), ch: {}, res: {}, demo: true };
+    save(); return code;
+  },
+  async mandalGet(code) { await wait(); const m = mdb()[code]; return m ? pub(m) : null; },
+  async mandalJoin(code, myName) {
+    await wait(); if (!db.session) fail('auth-required');
+    if (code === 'GULAL7' && !mdb()[code]) seedSample();
+    const m = mdb()[code]; if (!m) fail('not-found');
+    if (!m.members.includes(db.session)) { if (m.members.length >= 20) fail('full'); m.members.push(db.session); m.names[db.session] = myName; save(); }
+    return pub(m);
+  },
+  async mandalLeave(code) { const m = mdb()[code]; if (m) { m.members = m.members.filter((u) => u !== db.session); delete m.names[db.session]; save(); } },
+  async mandalRemove(code, uid) { const m = mdb()[code]; if (m) { m.members = m.members.filter((u) => u !== uid); delete m.names[uid]; save(); } },
+  async mandalRename(code, name, crest) { const m = mdb()[code]; if (m) { Object.assign(m, { name, crest }); save(); } },
+  async mandalDelete(code) { delete mdb()[code]; save(); },
+  async mandalMine() { return Object.values(mdb()).filter((m) => m.members.includes(db.session)).map(pub); },
+  async mandalChallenges(code, since) { await wait(); const m = mdb()[code]; return m ? Object.values(m.ch).filter((c) => c.at >= since).sort((a, b) => b.at - a.at) : []; },
+  async mandalEnsure(code, id, make) {
+    const m = mdb()[code]; if (!m) return null;
+    if (!m.ch[id]) { const c = make(); m.ch[id] = { id, ...c, at: c.day ? dayMs(c.day) + 7 * 3600000 : Date.now() }; demoResults(m, m.ch[id]); save(); }
+    return m.ch[id];
+  },
+  async mandalAddChallenge(code, ch) {
+    await wait(); const m = mdb()[code]; const id = 'c' + Date.now().toString(36);
+    m.ch[id] = { id, ...ch, at: Date.now() }; demoResults(m, m.ch[id], 2); save(); return m.ch[id];
+  },
+  async mandalResults(code, since) { const m = mdb()[code]; return m ? Object.values(m.res).filter((r) => r.at >= since) : []; },
+  async mandalSubmit(code, res) {
+    await wait(); const m = mdb()[code]; const k = `${res.ch}_${db.session}`;
+    if (m.res[k]) fail('permission-denied');
+    m.res[k] = { id: k, ...res, uid: db.session, at: Date.now() }; save();
+  },
 };
+
+const DEMO_FRIENDS = [['dm1', 'प्रिया पाटील'], ['dm2', 'अमोल जाधव'], ['dm3', 'स्नेहा कुलकर्णी'], ['dm4', 'रोहित पवार'], ['dm5', 'पूजा शिंदे'], ['dm6', 'गणेश मोरे'], ['dm7', 'अश्विनी देशमुख']];
+const SKILL = { dm1: 0.82, dm2: 0.64, dm3: 0.74, dm4: 0.55, dm5: 0.69, dm6: 0.6, dm7: 0.77 };
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const mdb = () => (db.mandals ||= {});
+const pub = (m) => { const { ch, res, ...x } = m; return { ...x, members: [...m.members], names: { ...m.names } }; };
+const dayMs = (iso) => { const [y, mo, d] = iso.split('-').map(Number); return new Date(y, mo - 1, d).getTime(); };
+function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+// डेमो मित्रांचे गुण: प्रत्येकाची ठरावीक ‘ताकद’ + विषयानुसार फरक
+function demoResults(m, c, skip = 1) {
+  const r = hash(c.id + m.code);
+  const subs = c.subs?.length ? c.subs : ['samanya'];
+  m.members.filter((u) => SKILL[u]).forEach((u, i) => {
+    if (i < skip && r() < 0.6 && c.day === localDay()) return; // काहींनी आज अजून दिले नाही
+    const subj = {}; let score = 0;
+    const per = Math.max(1, Math.round(c.n / subs.length));
+    subs.forEach((sd, k) => {
+      const n = k === subs.length - 1 ? Math.max(0, c.n - per * k) : per;
+      const bias = ((sd.charCodeAt(0) + u.charCodeAt(2) * 7) % 5 - 2) * 0.07;
+      let ok = 0; for (let q = 0; q < n; q++) if (r() < SKILL[u] + bias) ok++;
+      subj[sd] = [n, ok]; score += ok;
+    });
+    const k = `${c.id}_${u}`;
+    m.res[k] = { id: k, uid: u, name: m.names[u], ch: c.id, score, total: c.n, secs: Math.round(c.mins * 60 * (0.45 + r() * 0.45)), subj, day: c.day || '', at: c.at + 3600000 * (1 + i), demo: true };
+  });
+}
+function seedSample() {
+  mdb().GULAL7 = { code: 'GULAL7', name: 'MPSC योद्धे', crest: 2, exam: 'grc', owner: 'dm1', members: DEMO_FRIENDS.map((d) => d[0]), names: Object.fromEntries(DEMO_FRIENDS), at: Date.now() - 20 * 86400000, ch: {}, res: {}, demo: true };
+}
 function reelsDb() {
   if (!db.reels) {
     const now = Date.now(), h = 3600000;

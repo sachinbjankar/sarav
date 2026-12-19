@@ -134,5 +134,75 @@ service cloud.firestore {
           && str(request.resource.data.why, 2, 40);
       }
     }
+
+    // 👥 मित्र मंडळ: मित्रांचा गट (कमाल २०). कोड माहीत असलेला कोणीही (लॉगिन) गट पाहून सामील होऊ शकतो;
+    // आव्हाने व निकाल फक्त सदस्यांना दिसतात. प्रत्येक आव्हान प्रत्येकाला एकदाच (निकाल बदलता येत नाही).
+    function mandal(code) { return get(/databases/$(database)/documents/mandals/$(code)).data; }
+    function isMember(code) { return request.auth != null && request.auth.uid in mandal(code).members; }
+    function mJoin() {
+      let d = request.resource.data; let o = resource.data; let me = request.auth.uid;
+      return d.diff(o).affectedKeys().hasOnly(['members', 'names'])
+        && !(me in o.members) && d.members == o.members.concat([me]) && d.members.size() <= 20
+        && d.names.diff(o.names).affectedKeys().hasOnly([me]) && validName(d.names[me]);
+    }
+    function mLeave() {
+      let d = request.resource.data; let o = resource.data; let me = request.auth.uid;
+      return d.diff(o).affectedKeys().hasOnly(['members', 'names'])
+        && me in o.members && me != o.owner && d.members == o.members.removeAll([me])
+        && d.names.diff(o.names).affectedKeys().hasOnly([me]) && !(me in d.names);
+    }
+    function mOwner() {
+      let d = request.resource.data; let o = resource.data;
+      return request.auth.uid == o.owner
+        && d.diff(o).affectedKeys().hasOnly(['name', 'crest', 'members', 'names'])
+        && o.owner in d.members && d.members.size() <= o.members.size()
+        && str(d.name, 2, 30) && d.crest is int;
+    }
+    match /mandals/{code} {
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null && code.matches('^[A-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['name', 'crest', 'exam', 'owner', 'members', 'names', 'at'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.names.keys().hasOnly([request.auth.uid])
+        && validName(request.resource.data.names[request.auth.uid])
+        && str(request.resource.data.name, 2, 30) && request.resource.data.crest is int
+        && request.resource.data.exam in ['mpsc', 'grb', 'grc', 'police', 'talathi', 'zp']
+        && request.resource.data.at == request.time;
+      allow update: if request.auth != null && (mJoin() || mLeave() || mOwner());
+      allow delete: if request.auth != null && request.auth.uid == resource.data.owner;
+
+      match /challenges/{cid} {
+        allow read: if isMember(code);
+        allow create: if isMember(code)
+          && request.resource.data.keys().hasOnly(['by', 'byName', 'kind', 'title', 'sid', 'pyq', 'ids', 'subs', 'n', 'mins', 'day', 'at'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.kind in ['daily', 'mixed', 'subject', 'pyq']
+          && str(request.resource.data.title, 2, 80)
+          && request.resource.data.ids is list && request.resource.data.ids.size() <= 100
+          && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 150
+          && request.resource.data.mins is int && request.resource.data.mins >= 1 && request.resource.data.mins <= 180
+          // रोजचे आव्हान फक्त त्याच दिवसाच्या id ने (d-YYYY-MM-DD)
+          && (request.resource.data.kind != 'daily' || cid == 'd-' + request.resource.data.day)
+          && request.resource.data.at == request.time;
+        allow delete: if request.auth != null && (resource.data.by == request.auth.uid || mandal(code).owner == request.auth.uid);
+      }
+      match /results/{rid} {
+        allow read: if isMember(code);
+        allow create: if isMember(code)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'ch', 'score', 'total', 'secs', 'subj', 'day', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && rid == request.resource.data.ch + '_' + request.auth.uid
+          && exists(/databases/$(database)/documents/mandals/$(code)/challenges/$(request.resource.data.ch))
+          && validName(request.resource.data.name)
+          && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 150
+          && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.total
+          && request.resource.data.secs is int && request.resource.data.secs >= 0
+          && request.resource.data.subj is map
+          && request.resource.data.at == request.time;
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      }
+    }
   }
 }
