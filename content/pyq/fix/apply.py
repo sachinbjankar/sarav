@@ -9,8 +9,9 @@ import json, os, runpy, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 P = os.path.join(ROOT, 'public', 'pyq')
 g = runpy.run_path(sys.argv[1]); pid = g['PID']; FIX = g['FIX']
-pf = os.path.join(P, pid + '.json'); d = json.load(open(pf, encoding='utf-8'))
-exf = os.path.join(P, pid + '.ex.json'); ex = json.load(open(exf, encoding='utf-8')) if os.path.exists(exf) else {}
+suf = '-v2' if os.path.exists(os.path.join(P, pid + '-v2.json')) else ''
+pf = os.path.join(P, pid + suf + '.json'); d = json.load(open(pf, encoding='utf-8'))
+exf = os.path.join(P, pid + suf + '.ex.json'); ex = json.load(open(exf, encoding='utf-8')) if os.path.exists(exf) else {}
 byn = {q['n']: q for q in d['q']}
 drop = set(); nx = 0
 for n, f in FIX.items():
