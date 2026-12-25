@@ -615,7 +615,7 @@ async function claimPendingReferral() {
   const r = referredBy();
   if (!user || !r || claimDone()) return;
   const res = await backend.claimReferral(r.code, deviceId());
-  if (res?.ok) { markClaimDone(); toast(`मित्राच्या आमंत्रणाची नोंद झाली — त्यांना ${mr(REF_DAYS)} दिवस प्रीमियम मिळाले`); }
+  if (res?.ok) { markClaimDone(); toast(`मित्राच्या आमंत्रणाची नोंद झाली — त्यांना ${mr(REF_DAYS)} दिवस प्रीमियम मिळतील`); }
   else if (['used', 'self', 'device', 'old', 'max', 'code'].includes(res?.reason)) markClaimDone(); // पुन्हा प्रयत्न नको
 }
 

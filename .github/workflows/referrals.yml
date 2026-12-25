@@ -1,0 +1,19 @@
+name: Referral rewards (5 days)
+# मित्राने आमंत्रण लिंकवरून खाते तयार केले की आमंत्रण देणाऱ्याला +५ दिवस प्रीमियम. (Cloud Function ऐवजी — मोफत)
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: referrals
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - run: pip install -q google-auth requests && python3 scripts/referrals.py
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}

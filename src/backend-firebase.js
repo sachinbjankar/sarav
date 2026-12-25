@@ -18,7 +18,6 @@ import {
   getFirestore, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit, getDocs,
   getCountFromServer, increment, serverTimestamp, writeBatch, addDoc, arrayUnion, arrayRemove, deleteField,
 } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 import { firebaseConfig } from './config.js';
 import { codeFor } from './referral.js';
 import { scoreField, weekIndex } from './backend-common.js';
@@ -26,7 +25,6 @@ import { scoreField, weekIndex } from './backend-common.js';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const fns = getFunctions(app, 'asia-south1');
 
 const toUser = (u) => (u ? { uid: u.uid, email: u.email, name: u.displayName || '' } : null);
 
@@ -55,6 +53,7 @@ export const backend = {
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
     await deleteDoc(doc(db, 'players', u.uid));
     await deleteDoc(doc(db, 'users', u.uid));
+    try { await deleteDoc(doc(db, 'refclaims', u.uid)); } catch (_) { /* नसेल */ }
     try { await deleteDoc(doc(db, 'refcodes', codeFor(u.uid))); } catch (_) { /* नसेल */ }
     try { const mine = await getDocs(query(collection(db, 'reels'), where('uid', '==', u.uid))); await Promise.all(mine.docs.map((d) => deleteDoc(d.ref))); } catch (_) { /* नसेल */ }
     // 👥 मित्र मंडळ: स्वतःचे निकाल व आव्हाने पुसा; अध्यक्ष असल्यास मंडळ हटवा, नाहीतर सोडा
@@ -82,9 +81,10 @@ export const backend = {
     if (!(await getDoc(r)).exists()) await setDoc(r, { uid });
     return code;
   },
-  // मित्राने खाते तयार केल्यावर दावा — सर्व तपासणी व +५ दिवस सर्व्हरवर (functions/index.js → claimReferral)
+  // मित्राने खाते तयार केल्यावर दावा नोंदवा — तपासणी व +५ दिवस scripts/referrals.py देतो (GitHub Action, दर अर्ध्या तासाने)
   async claimReferral(code, dev) {
-    try { return (await httpsCallable(fns, 'claimReferral')({ code, dev })).data; }
+    const uid = auth.currentUser?.uid; if (!uid) return { ok: false, reason: 'login' };
+    try { await setDoc(doc(db, 'refclaims', uid), { code: String(code).toUpperCase(), dev: String(dev || '').slice(0, 64), at: serverTimestamp() }); return { ok: true }; }
     catch (e) { return { ok: false, reason: e.code || 'error' }; }
   },
 

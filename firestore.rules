@@ -79,6 +79,16 @@ service cloud.firestore {
     match /referrals/{uid} {
       allow read: if isMe(uid);
     }
+    // नवीन मित्राचा दावा: फक्त स्वतःच्या नावाने, एकदाच. +५ दिवस scripts/referrals.py तपासून देतो.
+    match /refclaims/{uid} {
+      allow create: if isMe(uid)
+        && !exists(/databases/$(database)/documents/referrals/$(uid))
+        && request.resource.data.keys().hasOnly(['code', 'dev', 'at'])
+        && request.resource.data.code is string && request.resource.data.code.matches('S[2-9A-HJ-NP-Z]{7}')
+        && request.resource.data.dev is string && request.resource.data.dev.size() <= 64
+        && request.resource.data.at == request.time;
+      allow delete: if isMe(uid);
+    }
 
     // 🎬 ज्ञान रील्स: फक्त YouTube Shorts / Instagram Reels दुवा + माहिती. नवीन रील ‘pending’ — admin मंजूर केल्यावरच सर्वांना दिसते.
     // admins/{uid} हे दस्तऐवज फक्त Firebase console मधून हाताने तयार करायचे.
