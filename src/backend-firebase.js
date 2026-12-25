@@ -6,6 +6,9 @@
 //   reels/{id}     ज्ञान रील्स: { uid, name, yt | ig, by?, title, line, subj, status: pending|ok|no, likes, reports, at }
 //     reels/{id}/likes/{uid}, reels/{id}/reports/{uid}   ← प्रत्येकी एकदाच
 //   admins/{uid}   (Firebase console मधून हाताने) — रील्स मंजूर करणारे
+//   mandals/{code} 👥 मित्र मंडळ: { name, crest, exam, owner, members: [uid], names: { uid: नाव }, at }
+//     mandals/{code}/challenges/{id}  { by, byName, kind, title, sid, pyq, ids: [प्रश्न id], n, mins, day, at }
+//     mandals/{code}/results/{id_uid}  { uid, name, ch, score, total, secs, subj: { विषय: [प्रश्न, बरोबर] }, day, at }  ← एकदाच
 import { initializeApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -13,7 +16,7 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit, getDocs,
-  getCountFromServer, increment, serverTimestamp, writeBatch, addDoc,
+  getCountFromServer, increment, serverTimestamp, writeBatch, addDoc, arrayUnion, arrayRemove, deleteField,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { firebaseConfig } from './config.js';
@@ -54,6 +57,14 @@ export const backend = {
     await deleteDoc(doc(db, 'users', u.uid));
     try { await deleteDoc(doc(db, 'refcodes', codeFor(u.uid))); } catch (_) { /* नसेल */ }
     try { const mine = await getDocs(query(collection(db, 'reels'), where('uid', '==', u.uid))); await Promise.all(mine.docs.map((d) => deleteDoc(d.ref))); } catch (_) { /* नसेल */ }
+    // 👥 मित्र मंडळ: स्वतःचे निकाल व आव्हाने पुसा; अध्यक्ष असल्यास मंडळ हटवा, नाहीतर सोडा
+    try {
+      for (const m of await backend.mandalMine()) {
+        const sub = (k, f) => getDocs(query(collection(db, 'mandals', m.code, k), where(f, '==', u.uid)));
+        for (const s of [await sub('results', 'uid'), await sub('challenges', 'by')]) await Promise.all(s.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+        await (m.owner === u.uid ? backend.mandalDelete(m.code) : backend.mandalLeave(m.code)).catch(() => {});
+      }
+    } catch (_) { /* नसेल */ }
     await deleteUser(u);
   },
 
@@ -181,5 +192,76 @@ export const backend = {
   },
   async reelSet(id, status) { await updateDoc(doc(db, 'reels', id), status === 'clear' ? { reports: 0 } : { status }); },
   async reelDelete(id) { await deleteDoc(doc(db, 'reels', id)); },
+
+  // ---- 👥 मित्र मंडळ (नियम: firestore.rules → mandals) ----
+  async mandalCreate({ name, crest, exam, myName }) {
+    const u = needUser();
+    for (let t = 0; t < 6; t++) {
+      const code = mandalCode();
+      const r = doc(db, 'mandals', code);
+      if ((await getDoc(r)).exists()) continue;
+      await setDoc(r, { name, crest, exam, owner: u.uid, members: [u.uid], names: { [u.uid]: myName }, at: serverTimestamp() });
+      return code;
+    }
+    throw Object.assign(new Error('code'), { code: 'unavailable' });
+  },
+  async mandalGet(code) {
+    const s = await getDoc(doc(db, 'mandals', code));
+    return s.exists() ? mandalOf(s) : null;
+  },
+  async mandalJoin(code, myName) {
+    const u = needUser();
+    const m = await backend.mandalGet(code);
+    if (!m) throw Object.assign(new Error('not-found'), { code: 'not-found' });
+    if (m.members.includes(u.uid)) return m;
+    if (m.members.length >= MANDAL_MAX) throw Object.assign(new Error('full'), { code: 'full' });
+    await updateDoc(doc(db, 'mandals', code), { members: arrayUnion(u.uid), [`names.${u.uid}`]: myName });
+    return backend.mandalGet(code);
+  },
+  async mandalLeave(code) {
+    const u = needUser();
+    await updateDoc(doc(db, 'mandals', code), { members: arrayRemove(u.uid), [`names.${u.uid}`]: deleteField() });
+  },
+  async mandalRemove(code, uid) {
+    await updateDoc(doc(db, 'mandals', code), { members: arrayRemove(uid), [`names.${uid}`]: deleteField() });
+  },
+  async mandalRename(code, name, crest) { await updateDoc(doc(db, 'mandals', code), { name, crest }); },
+  async mandalDelete(code) { await deleteDoc(doc(db, 'mandals', code)); },
+  async mandalMine() {
+    const u = auth.currentUser; if (!u) return [];
+    const snap = await getDocs(query(collection(db, 'mandals'), where('members', 'array-contains', u.uid), limit(10)));
+    return snap.docs.map(mandalOf);
+  },
+  async mandalChallenges(code, sinceMs) {
+    const snap = await getDocs(query(collection(db, 'mandals', code, 'challenges'), where('at', '>=', new Date(sinceMs)), orderBy('at', 'desc'), limit(40)));
+    return snap.docs.map(tsOf);
+  },
+  // आजचे आव्हान: पहिल्यांदा उघडणारा सदस्य तयार करतो; इतर तेच वाचतात (सर्वांना अगदी तेच प्रश्न)
+  async mandalEnsure(code, id, make) {
+    const r = doc(db, 'mandals', code, 'challenges', id);
+    const s = await getDoc(r);
+    if (s.exists()) return tsOf(s);
+    try { await setDoc(r, { ...make(), at: serverTimestamp() }); } catch (_) { /* दुसऱ्याने आत्ताच तयार केले */ }
+    const s2 = await getDoc(r);
+    return s2.exists() ? tsOf(s2) : null;
+  },
+  async mandalAddChallenge(code, ch) {
+    const r = await addDoc(collection(db, 'mandals', code, 'challenges'), { ...ch, at: serverTimestamp() });
+    return { id: r.id, ...ch, at: Date.now() };
+  },
+  async mandalResults(code, sinceMs) {
+    const snap = await getDocs(query(collection(db, 'mandals', code, 'results'), where('at', '>=', new Date(sinceMs)), orderBy('at', 'desc'), limit(500)));
+    return snap.docs.map(tsOf);
+  },
+  async mandalSubmit(code, res) {
+    const u = needUser();
+    await setDoc(doc(db, 'mandals', code, 'results', `${res.ch}_${u.uid}`), { ...res, uid: u.uid, at: serverTimestamp() });
+  },
 };
+export const MANDAL_MAX = 20;
+const MANDAL_AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const mandalCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => MANDAL_AL[b % MANDAL_AL.length]).join('');
+const needUser = () => { const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' }); return u; };
+const tsOf = (d) => { const x = d.data(); return { id: d.id, ...x, at: x.at?.toMillis?.() || Date.now() }; };
+const mandalOf = (d) => { const x = tsOf(d); return { ...x, code: d.id, members: x.members || [], names: x.names || {} }; };
 const reelOf = (d) => { const x = d.data(); return { id: d.id, ...x, at: x.at?.toMillis?.() || Date.now() }; };

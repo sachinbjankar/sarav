@@ -95,6 +95,15 @@ const ICONS = {
     <path d="M28 23 l12 8 -12 8z" fill="#D6246E"/><rect x="28" y="53.5" width="8" height="2" rx="1" fill="#fff" opacity=".8"/>
     <circle cx="49" cy="14" r="7" fill="#FFB400"/><path d="M46.5 14 h5 M49 11.5 v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
     <path d="M21 14 h8" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>`,
+  // मित्र मंडळ: गुलाबी पाटीवर दोन मित्र
+  mandal: `<defs>${G('md3a', '#FF7AA8', '#D6246E')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#md3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="25" cy="29" r="6" fill="#fff"/><circle cx="40" cy="29" r="6" fill="#FFE3EE"/><path d="M14 46c1-7 6-10 11-10s10 3 11 10z" fill="#fff"/><path d="M30 46c1-7 5-10 10-10s9 3 10 10z" fill="#FFE3EE"/>`,
+  // रँकिंग: निळ्या पाटीवर वाढते खांब
+  chart: `<defs>${G('ch3a', '#8AB4FF', '#3D5BD9')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#ch3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <rect x="18" y="34" width="6" height="12" rx="2" fill="#fff"/><rect x="29" y="25" width="6" height="21" rx="2" fill="#fff"/><rect x="40" y="18" width="6" height="28" rx="2" fill="#FFD54F"/>`,
+  // प्रीमियम: सोनेरी पाटीवर मुकुट
+  crown: `<defs>${G('cr3a', '#FFD54F', '#F08C00')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#cr3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M17 41 L19 24 L27 32 L32 20 L37 32 L45 24 L47 41 Z" fill="#fff"/><rect x="17" y="42" width="30" height="4" rx="2" fill="#fff"/>`,
 };
 
 export const i3d = (name, cls = '') => `<span class="i3d ${cls}"><svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ''}</svg></span>`;

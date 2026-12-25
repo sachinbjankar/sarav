@@ -52,4 +52,7 @@ export function nextFor(examId) {
   return urgent || up.find((x) => x.kind === 'exam') || up[0] || null;
 }
 
+// फक्त परीक्षेची तारीख (अर्जाची शेवटची तारीख नाही) — “परीक्षेला N दिवस” साठी
+export const nextExam = (examId) => noticesFor(examId).upcoming.find((x) => x.kind === 'exam') || null;
+
 export const noticeById = (id) => (data?.items || []).find((x) => x.id === id) || null;

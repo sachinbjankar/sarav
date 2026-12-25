@@ -1,4 +1,5 @@
 // ---------- 🏆 निकालापूर्वी निकाल ----------
+import { shareCard } from './resultcard.js';
 import { ic } from './icons.js';
 import { tagHas } from './questions.js';
 // परीक्षेनंतर विद्यार्थी आपल्या प्रश्नपत्रिकेवर दिलेली उत्तरे (OMR सारखी) भरतात →
@@ -398,6 +399,10 @@ export function createNikal({ backend, go, render, toast, confirmBox, exam, tabb
   async function share() {
     const r = result;
     const text = `मी ‘गुलाल’ अ‍ॅपवर ${cur.meta.short} चा निकालापूर्वी निकाल पाहिला 🏆\nमाझे अंदाजित गुण: ${fmt(r.score)}/${mr(r.max)}\nतुम्हीही तुमचे गुण व रँक आत्ताच तपासा 👇\nhttps://play.google.com/store/apps/details?id=in.sachivapps.sarav`;
+    const st = r.stats && !r.stats.err && !r.stats.demo ? r.stats : null;
+    const done = await shareCard({ title: mrD(cur.meta.title), score: fmt(r.score), max: mr(r.max), right: mr(r.right), wrong: mr(r.wrong), blank: mr(r.blank), frac: r.score / r.max,
+      rank: st ? mr(st.rank.toLocaleString('en-IN')) : '', total: st ? mr(st.total.toLocaleString('en-IN')) : '' }, text).catch(() => false);
+    if (done) return;
     try {
       if (globalThis.Capacitor?.isNativePlatform?.()) { const { Share } = await import('@capacitor/share'); await Share.share({ text }); }
       else if (navigator.share) await navigator.share({ text });
