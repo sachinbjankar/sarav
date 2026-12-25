@@ -25,7 +25,7 @@ import { createPrep } from './prep.js';
 import { createMandal } from './mandal.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
-import { loadNotices, noticesFor, nextFor, noticesUpdated, noticeById } from './notices.js';
+import { loadNotices, noticesFor, nextFor, nextExam, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
 import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
 import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
@@ -98,7 +98,7 @@ const exam = () => examById[store.get().exam] || EXAMS[0];
 const isMpscGat = (id) => id === 'grb' || id === 'grc';
 const prep = createPrep({ exam: () => exam(), subj, poolOf: (sid) => xPool(sid), tabbar: () => tabbar(),
   mixOf: (id) => MOCK[id]?.mix, mockMins: (id) => MOCK[id]?.mins || 60,
-  nextDays: () => { const n = nextFor(exam().id); return n && n.left !== null && n.left >= 0 ? n.left : null; },
+  nextDays: () => { const n = nextExam(exam().id); return n && n.left !== null && n.left >= 0 ? n.left : null; },
   dailyDone: () => store.dailyFor(exam().id).date === today(),
   diagShort: () => { const d = diagLast(); return d ? `मागील: ${mr(d.score)}/३०` : '३० प्रश्न • ३० मिनिटे'; }, sylSection: () => {
   if (!sylId) sylId = defaultSyllabus(exam().id);
@@ -997,7 +997,7 @@ function drawerHtml() {
   const nm = player?.name || user?.name || '';
   const e = exam();
   const st = examStats(e);
-  const n = nextFor(e.id);
+  const n = nextExam(e.id);
   const left = n && n.left !== null && n.left >= 0 ? n.left : null;
   const nt = planner.nextTask();
   const ca = caCur();

@@ -57,6 +57,14 @@ export const backend = {
     await deleteDoc(doc(db, 'users', u.uid));
     try { await deleteDoc(doc(db, 'refcodes', codeFor(u.uid))); } catch (_) { /* नसेल */ }
     try { const mine = await getDocs(query(collection(db, 'reels'), where('uid', '==', u.uid))); await Promise.all(mine.docs.map((d) => deleteDoc(d.ref))); } catch (_) { /* नसेल */ }
+    // 👥 मित्र मंडळ: स्वतःचे निकाल व आव्हाने पुसा; अध्यक्ष असल्यास मंडळ हटवा, नाहीतर सोडा
+    try {
+      for (const m of await backend.mandalMine()) {
+        const sub = (k, f) => getDocs(query(collection(db, 'mandals', m.code, k), where(f, '==', u.uid)));
+        for (const s of [await sub('results', 'uid'), await sub('challenges', 'by')]) await Promise.all(s.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+        await (m.owner === u.uid ? backend.mandalDelete(m.code) : backend.mandalLeave(m.code)).catch(() => {});
+      }
+    } catch (_) { /* नसेल */ }
     await deleteUser(u);
   },
 
