@@ -1961,3 +1961,15 @@ html, body { background: linear-gradient(180deg, #FBF8F2 0%, #F4EFE4 100%) fixed
 .av-opt span { font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; color: var(--ink, #2B1B22); }
 .av-opt:active img { transform: scale(.92); }
 .modal .av-opt.on { background: #FFE3EE; box-shadow: inset 0 0 0 2px #D6246E; }
+
+/* 🎖 निकाल: ध्येय-चिन्ह उडी मारून येते */
+.rb { position: relative; z-index: 3; width: 112px; height: 112px; margin: 4px auto -46px; }
+.rb img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 14px rgba(80, 10, 45, .35)); }
+body.ld .rb + .gc-res { padding-top: 58px; }
+.rb.win img { animation: rb-jump 1.5s cubic-bezier(.3, .7, .3, 1) both; }
+.rb.soft img { animation: rb-soft .7s ease-out both; }
+.rb i { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0; animation: rb-dust 1s .52s ease-out; }
+@keyframes rb-jump { 0% { transform: translateY(260px) scale(.4); opacity: 0; } 32% { transform: translateY(-46px) scale(1, 1.1) rotateY(180deg); opacity: 1; } 50% { transform: translateY(4px) scale(1.16, .84) rotateY(360deg); } 64% { transform: translateY(-22px) scale(.97, 1.05) rotateY(360deg); } 78% { transform: translateY(2px) scale(1.06, .95) rotateY(360deg); } 100% { transform: rotateY(360deg); } }
+@keyframes rb-soft { from { transform: translateY(24px); opacity: 0; } to { transform: none; } }
+@keyframes rb-dust { 0% { transform: translate(-50%, -50%) scale(.3); opacity: .95; } 100% { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rb img, .rb i { animation: none; } }

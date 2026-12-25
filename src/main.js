@@ -1390,6 +1390,15 @@ function glTicket(pct, total, min, sec) {
     </div>`;
 }
 
+// निकाल आल्यावर विद्यार्थ्याचे स्वतःचे ध्येय-चिन्ह उडी मारून येते (पुन्हा काढल्यावर नाही)
+function resBadge(pct) {
+  const a = avatarOf(store.get().av) || avatarOf('dhyey');
+  const first = !quiz.badgeShown; quiz.badgeShown = true;
+  const win = pct >= 60;
+  const dust = first && win ? Array.from({ length: 16 }, (_, k) => { const an = (k / 16) * 6.283; const r = 62 + (k % 4) * 16; return `<i style="--x:${Math.round(Math.cos(an) * r)}px;--y:${Math.round(Math.sin(an) * r * 0.75)}px;--s:${5 + (k % 5) * 3}px;background:${['#F0287F', '#FFB400', '#FF6A1F', '#9A4BE0', '#1FB45F'][k % 5]}"></i>`; }).join('') : '';
+  return `<div class="rb ${first ? (win ? 'win' : 'soft') : ''}">${dust}<img src="${avSrc(a.id)}" alt="${esc(a.mr)}"></div>`;
+}
+
 function resultView() {
   const total = quiz.items.length;
   const wrong = quiz.answers.filter((a) => a && !a.ok && a.choice !== -1).length;
@@ -1420,7 +1429,7 @@ function resultView() {
   <main class="wrap">
     <section class="result">
       ${mandal.resultCard(quiz)}
-      ${isLD() ? glTicket(pct, total, min, sec) : owlBox}
+      ${isLD() ? resBadge(pct) + glTicket(pct, total, min, sec) : owlBox}
       ${lvlBox}
       ${isLD() ? '' : `<div class="score-ring" style="--p:${quiz.score / total}">
         <div><b>${mr(quiz.score)}</b><span>/${mr(total)}</span></div>
