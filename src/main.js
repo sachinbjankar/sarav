@@ -23,6 +23,7 @@ import { createPlanner } from './planner.js';
 import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { createMandal } from './mandal.js';
+import { createGad } from './gad.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, nextExam, noticesUpdated, noticeById } from './notices.js';
@@ -126,6 +127,24 @@ const mandal = createMandal({
   pyqList: (eid) => pyqFor(eid).filter((p) => !p.model && !p.draft),
   loadPyq: () => (pyqIndex.length ? Promise.resolve() : loadPyqIndex()),
   startChallenge: (ctx) => startMandal(ctx),
+});
+// 🏰 गड सर करा — प्रश्न सोडवून मशाली पेटवत गड चढा (src/gad.js)
+const gad = createGad({
+  mr, esc, mrT: (t) => mrD(t), toast: (m) => toast(m), examId: () => exam().id,
+  subjects: () => exam().subjects.map((sid) => ({ sid, n: { panchayat: 'पंचायत राज', paryavaran: 'पर्यावरण', csat: 'CSAT', buddhimatta: 'बुद्धिमत्ता' }[sid] || subj[sid].name })),
+  // कार्डात मावतील असेच छोटे प्रश्न
+  question: (sid) => {
+    const e = exam(); let best = null;
+    for (let t = 0; t < 8; t++) {
+      const list = (sid ? fromSubject(e, sid, 8) : balanced(e, 8)).map(full).filter((q) => q?.o?.length === 4 && !/<[a-z]/i.test(q.q));
+      const ok = list.find((q) => q.q.length <= 120 && !q.q.includes('\n') && q.o.every((o) => String(o).length <= 42));
+      if (ok) return ok;
+      best = best || list.sort((a, b) => a.q.length - b.q.length)[0] || null;
+    }
+    return best;
+  },
+  record: (q, ok) => { store.record(q.id, ok, q.s); },
+  share: (n) => shareText(`🏰 मी 'गुलाल' ॲपमध्ये ${mr(n)} ${n > 1 ? 'गड सर केले' : 'गड सर केला'}! प्रश्न सोडवा, मशाली पेटवा आणि तुम्हीही गड चढा.\n${inviteUrl(user ? codeFor(user.uid) : '')}`),
 });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
@@ -1030,7 +1049,8 @@ function drawerHtml() {
       <div class="dr-grid">
         ${tile('#FFE8F1', 'mandal', 'मित्र मंडळ', md || 'मित्रांसोबत रोज स्पर्धा', 'data-act="md-open"', 'नवीन')}
         ${tile('#FFF6D6', 'trophy', 'निकालापूर्वी निकाल', nikal.isLive() ? 'आता चालू — उत्तरे भरा!' : 'अंदाजित गुण व रँक', 'data-act="tab" data-v="nikal"', nikal.isLive() ? 'LIVE' : '')}
-        ${tile('#EEF2FF', 'chart', 'रँकिंग', 'राज्य • जिल्हा क्रमवारी', 'data-act="tab" data-v="rank"', '', true)}
+        ${tile('#FFEBDD', 'castle', 'गड सर करा', gad.line(), 'data-act="tab" data-v="gad"', 'नवीन')}
+        ${tile('#EEF2FF', 'chart', 'रँकिंग', 'राज्य • जिल्हा क्रमवारी', 'data-act="tab" data-v="rank"')}
         ${tile('linear-gradient(135deg,#FFE3EE,#FFF1D6)', 'reel', 'रंग — ज्ञान रील्स', 'रोज नवीन ज्ञान-रील्स', 'data-act="rl-feed"', '', true)}
       </div>
       <button class="dr-prem" data-act="premium-info">${i3d('crown')}<span class="grow"><b>गुलाल प्रीमियम</b><small>${premiumOk() ? 'सक्रिय • सर्व विभाग उघडे' : 'जाहिरातमुक्त • अंदाज पेपर'}</small></span><em class="${premiumOk() ? 'on' : ''}">${premiumOk() ? 'सक्रिय' : `₹${mr(PREMIUM.PRICE)}/महिना`}</em></button>
@@ -2577,14 +2597,16 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, premium: premiumView, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
-  views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views);
+  views.gad = gad.view; views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views);
   if (view !== 'reels') reels.stop();
+  if (view === 'gad') { if (app.querySelector('.gadk')) return; } else gad.stop(); // खेळ चालू असताना पुन्हा काढू नये
   if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
   app.innerHTML = (views[view] || homeView)();
   { const tb = !!app.querySelector('.tabbar'); document.body.classList.toggle('tabs', tb); setAdAboveTabs(tb); }
   if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
   if (view === 'reels') reels.bind();
+  if (view === 'gad') gad.mount();
   if (view === 'result') bindResultBox(); else if (resIo) { resIo.disconnect(); resIo = null; hideBox('result'); }
 }
 

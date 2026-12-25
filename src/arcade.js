@@ -70,6 +70,7 @@ function addXP(game, score) {
 const RANKS = ['नवशिका', 'अभ्यासू', 'जिद्दी', 'तयारीत', 'पक्का', 'अधिकारी', 'कलेक्टर'];
 
 export const AR_GAMES = [
+  { id: 'gad', ic: '🏰', t: 'गड सर करा', s: 'प्रश्न सोडवा, मशाली पेटवा, गड चढा', tag: 'तुमच्या परीक्षेचे विषय', g: 'g3', free: true, act: 'tab', v: 'gad' },
   { id: 'tf', ic: '⚡', t: 'खरे की खोटे?', s: '६० सेकंद • कार्ड डावीकडे/उजवीकडे सरकवा', tag: 'विधान प्रश्नांचा सराव', g: 'g1', free: true },
   { id: 'pairs', ic: '🧩', t: 'जोड्या जुळवा', s: 'समाजसुधारक, वृत्तपत्रे, समित्या, योजना', tag: 'सर्वाधिक विचारला जाणारा घटक', g: 'g2' },
   { id: 'posts', ic: '🏛️', t: 'पद ओळखा', s: 'राष्ट्रपती ते CAG — कलम, नियुक्ती, शपथ', tag: '३ जीव • पदे गोळा करा', g: 'g3' },
@@ -96,7 +97,7 @@ export function createArcade(ctx) {
     const p = prog(); const L = ctx.level(); const pct = Math.round((L.cur / L.need) * 100);
     const tile = (gm) => {
       const lk = locked(gm); const best = p.best[gm.id];
-      return `<button class="ar-tile ${gm.g} ${lk ? 'lk' : ''}" data-act="${gm.act || 'ar-play'}" data-id="${gm.id}">
+      return `<button class="ar-tile ${gm.g} ${lk ? 'lk' : ''}" data-act="${gm.act || 'ar-play'}" ${gm.v ? `data-v="${gm.v}"` : ''} data-id="${gm.id}">
         <span class="ar-tile-bg"></span>
         <span class="ar-tile-ic">${gm.ic}</span>
         <span class="ar-tile-tx"><em>${esc(gm.tag)}</em><b>${esc(gm.t)}</b><small>${esc(gm.s)}</small>
