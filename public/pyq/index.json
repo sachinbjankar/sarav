@@ -33,7 +33,7 @@
    "mr",
    "en"
   ],
-  "count": 78,
+  "count": 75,
   "file": "pyq/grc2025m2.json"
  },
  {
@@ -86,7 +86,7 @@
    "mr",
    "en"
   ],
-  "count": 60,
+  "count": 57,
   "file": "pyq/grb2025m2.json"
  },
  {
@@ -268,7 +268,7 @@
    "mr",
    "en"
   ],
-  "count": 73,
+  "count": 72,
   "file": "pyq/grc2024m2.json"
  },
  {
@@ -358,7 +358,7 @@
   "mins": 60,
   "neg": 0.25,
   "note": "स्रोत: MPSC प्रश्नपत्रिका (संच A) व आयोगाची अंतिम उत्तरतालिका. आयोगाने रद्द केलेले प्रश्न 26 वगळले.",
-  "count": 99,
+  "count": 98,
   "file": "pyq/grc2023m2.json"
  },
  {
