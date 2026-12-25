@@ -15,11 +15,11 @@ const save = (on) => { try { localStorage.setItem(KEY, JSON.stringify({ on, t: D
 export const subActive = () => !!saved()?.on;
 export const billingAvailable = () => native;
 
+// NP थेट return करू नका: Capacitor plugin proxy ला `await` केल्यास JS त्याचे .then() बोलावते व Android वर ते कधीच पूर्ण होत नाही.
 async function plugin() {
-  if (NP) return NP;
+  if (NP) return;
   const m = await import('@capgo/native-purchases');
   NP = m.NativePurchases; TYPE = m.PURCHASE_TYPE;
-  return NP;
 }
 
 const isOurs = (p) => p && p.productIdentifier === PREMIUM.PRODUCT && (p.purchaseState === undefined || String(p.purchaseState) === '1');
@@ -28,7 +28,7 @@ const isOurs = (p) => p && p.productIdentifier === PREMIUM.PRODUCT && (p.purchas
 export async function refreshSub() {
   if (!native) return subActive();
   try {
-    const np = await plugin();
+    await plugin(); const np = NP;
     const { purchases } = await np.getPurchases({ productType: TYPE.SUBS });
     save((purchases || []).some(isOurs));
   } catch (e) {
@@ -42,7 +42,7 @@ export async function priceText() {
   const fallback = `₹${PREMIUM.PRICE}`;
   if (!native) return fallback;
   try {
-    const np = await plugin();
+    await plugin(); const np = NP;
     const { products } = await np.getProducts({ productIdentifiers: [PREMIUM.PRODUCT], productType: TYPE.SUBS });
     const p = (products || []).find((x) => x.identifier === PREMIUM.PLAN) || (products || [])[0];
     return p?.priceString || fallback;
@@ -53,7 +53,7 @@ export async function priceText() {
 export async function buyPremium() {
   if (!native) return { ok: false, msg: 'सदस्यता Play Store वरील गुलाल अ‍ॅपमधूनच घेता येते' };
   try {
-    const np = await plugin();
+    await plugin(); const np = NP;
     const r = await np.isBillingSupported().catch(() => ({ isBillingSupported: true }));
     if (r && r.isBillingSupported === false) return { ok: false, msg: 'या फोनवर Google Play खरेदी उपलब्ध नाही' };
     const t = await np.purchaseProduct({ productIdentifier: PREMIUM.PRODUCT, planIdentifier: PREMIUM.PLAN, productType: TYPE.SUBS, quantity: 1 });
@@ -72,11 +72,11 @@ export async function buyPremium() {
 // आधी घेतलेली सदस्यता परत मिळवा (फोन बदलल्यावर)
 export async function restorePremium() {
   if (!native) return false;
-  try { const np = await plugin(); await np.restorePurchases(); } catch (_) { /* ठीक */ }
+  try { await plugin(); const np = NP; await np.restorePurchases(); } catch (_) { /* ठीक */ }
   return refreshSub();
 }
 
 export async function manageSub() {
   if (!native) return;
-  try { const np = await plugin(); await np.manageSubscriptions(); } catch (_) { /* ठीक */ }
+  try { await plugin(); const np = NP; await np.manageSubscriptions(); } catch (_) { /* ठीक */ }
 }

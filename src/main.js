@@ -30,7 +30,8 @@ import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
 import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
 import { PREMIUM } from './config.js';
 import { captureReferrer, referredBy, claimDone, markClaimDone, deviceId, codeFor, inviteUrl, premUntil, setPremUntil, refDaysLeft, REF_DAYS, REF_MAX } from './referral.js';
-import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, afterQuestions, beforeReel, setAdFree, showRewarded } from './ads.js';
+import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, afterQuestions, beforeReel, setAdFree, showRewarded, showBox, hideBox, boxSlotHtml, boxAdsOn } from './ads.js';
+import { ADS as ADCFG } from './config.js';
 import { QUIZ, APP, POINTS_PER_CORRECT } from './config.js';
 import { backend } from './backend.js';
 import { TRICKS, TRICK_COUNT } from './tricks.js';
@@ -109,7 +110,7 @@ const arcade = createArcade({ addXp: (n) => store.addXp(n), level: (x) => userLe
 const planner = createPlanner({ store, today, ymd, mr, mrT: (t) => mrT(t), esc, ic, i3d, exam: () => exam(), examBase: (e) => examBase(e), subj, subjectStats: (sid) => subjectStats(sid),
   pyqFor: (eid) => pyqFor(eid), pyqStats: () => pyqStats(), noticesFor: (id) => noticesFor(id), hasCa: () => !!caCur(), PER_TEST: QUIZ.PER_TEST,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), view: () => view, confirmBox: (...a) => confirmBox(...a) });
-const reels = createReels({ backend, esc, mr, ic, i3d, beforeReel: () => beforeReel(), user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
+const reels = createReels({ backend, esc, mr, ic, i3d, beforeReel: () => beforeReel(), showBox, hideBox, boxSlotHtml, boxAdsOn, reelsPerAd: () => (ADCFG.REEL_BOX ? ADCFG.REELS_PER_AD : 0), user: () => user, playerName: () => player?.name || user?.name || '', view: () => view,
   go: (v) => go(v), render: () => render(), toast: (m) => toast(m), tabbar: () => tabbar(), confirmBox: (...a) => confirmBox(...a),
   shareText: (t) => shareText(t), appUrl: () => inviteUrl(user ? codeFor(user.uid) : ''), native: () => Capacitor.isNativePlatform() });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
@@ -1379,7 +1380,23 @@ function resultView() {
       <button class="btn ghost ra-share" data-act="share">${ic('share', 'il')} ${isLD() ? 'शेअर करा' : 'मित्रांना पाठवा'}</button>
       <button class="btn link" data-act="tab" data-v="home">मुख्य पानावर जा</button>
     </div>
+    ${ADCFG.RESULT_BOX && boxAdsOn() ? `<div class="box-ad res-box" id="res-box"><small>जाहिरात</small>${boxSlotHtml('निकाल पानाच्या तळाशी 300×250 जाहिरात')}</div>` : ''}
   </main>`;
+}
+// निकाल पानाच्या तळाशी चौकोनी जाहिरात: जागा पूर्ण दिसली की दाखवा, वर गेल्यावर काढा (खालची पट्टी परत)
+let resIo = null;
+function bindResultBox() {
+  resIo?.disconnect(); resIo = null;
+  const el = document.getElementById('res-box');
+  if (!el) { hideBox('result'); return; }
+  resIo = new IntersectionObserver(([e]) => {
+    if (view !== 'result') { hideBox('result'); return; }
+    if (e.isIntersecting && e.intersectionRatio >= 0.95) {
+      const b = e.target.getBoundingClientRect();
+      showBox('result', 'BOTTOM', innerHeight - b.bottom + 12);
+    } else hideBox('result');
+  }, { threshold: [0, 0.5, 0.95] });
+  resIo.observe(el);
 }
 
 function reviewCard(q, opts, correct, choice, idx) {
@@ -2402,7 +2419,9 @@ function premiumView() {
       <div class="prem-price"><strong>${esc(premPrice)}</strong><span>/ महिना</span></div>
       <small>दिवसाला १ रुपयापेक्षाही कमी • कधीही रद्द करा</small>
     </section>
-    <section class="prem-list">${B.map(([i, t, d]) => `<div class="prem-row"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em>${ic('check')}</em></div>`).join('')}</section>
+    <section class="prem-list">${B.map(([i, t, d], k) => (k === 1 || k === 2)
+      ? `<button class="prem-row prem-go" data-act="pat-open" data-k="${k === 2 ? 'model' : 'pattern'}"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em class="prem-open">उघडा ›</em></button>`
+      : `<div class="prem-row"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em>${ic('check')}</em></div>`).join('')}</section>
     ${on ? `<section class="prem-on"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${sub ? 'Google Play सदस्यता • दर महिन्याला आपोआप नूतनीकरण' : refDaysLeft() && !permPremium() ? `मित्र-आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : permPremium() ? 'Admin • सर्व विभाग मोफत उघडे' : 'सर्व विभाग उघडे'}</small>
       ${sub ? '<button class="btn ghost" data-act="prem-manage">सदस्यता व्यवस्थापित / रद्द करा</button>' : ''}</section>` : ''}
     ${!sub ? `<button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(premPrice)}/महिना — प्रीमियम सुरू करा`}</button>
@@ -2426,7 +2445,7 @@ function premiumBlock() {
   const rows = [];
   const m = caCur();
   if (m) rows.push(['ca-open', 'g1', 'news', 'चालू घडामोडी', `${mrT(esc(m.name))} • ${mr(m.items.length)} विषय`, 'नवीन']);
-  if (isMpscGat(exam()?.id) && patCard()) rows.push(['pat-open', 'g2', 'scope', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + सराव पेपर', '२०२७']);
+  rows.push(['pat-open', 'g2', 'scope', 'पुढच्या परीक्षेचा अंदाज', 'विषयवार प्रश्न + अंदाज-पेपर (प्रीमियम)', '२०२७']); // सर्व परीक्षांसाठी दिसावे (आधी फक्त गट-ब/क निवडल्यास)
   rows.push(['tr-open', 'g3', 'brain', 'युक्त्या व स्मरणतंत्रे', `${mr(TRICK_COUNT)} ट्रिक्स व शॉर्टकट`, '']);
   rows.push(['ar-open', 'g4', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', arcade.levelTag()]);
   if (isLD()) {
@@ -2504,6 +2523,7 @@ function render(keepAnim = false) {
   if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
   if (view === 'reels') reels.bind();
+  if (view === 'result') bindResultBox(); else if (resIo) { resIo.disconnect(); resIo = null; hideBox('result'); }
 }
 
 document.addEventListener('input', (e) => { reels.input(e.target); });
@@ -2579,7 +2599,7 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
-    case 'pat-open': if (isMpscGat(exam().id)) patTrack = `${exam().id}-pre`; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-open': patTrack = isMpscGat(exam().id) ? `${exam().id}-pre` : 'grc-pre'; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'me-tab': meTab = el.dataset.v; render(); window.scrollTo(0, 0); return;
     case 'pat-track': patTrack = el.dataset.k; render(); return;
     case 'premium-info': go('premium'); priceText().then((p) => { if (p && p !== premPrice) { premPrice = p; if (view === 'premium') render(); } }); return;

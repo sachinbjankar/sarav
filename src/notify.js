@@ -19,18 +19,19 @@ const saveSettings = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s))
 export const isNative = () => Capacitor.isNativePlatform();
 
 let LN = null;
+// LN थेट return करू नका: plugin proxy ला `await` केल्यास Android वर कायम अडकते (.then).
 async function plugin() {
-  if (!isNative()) return null;
+  if (!isNative()) return false;
   if (!LN) LN = (await import('@capacitor/local-notifications')).LocalNotifications;
-  return LN;
+  return true;
 }
 
 export async function permissionState() {
-  const p = await plugin(); if (!p) return 'web';
+  if (!(await plugin())) return 'web'; const p = LN;
   try { return (await p.checkPermissions()).display; } catch (_) { return 'denied'; }
 }
 export async function askPermission() {
-  const p = await plugin(); if (!p) return 'web';
+  if (!(await plugin())) return 'web'; const p = LN;
   try { return (await p.requestPermissions()).display; } catch (_) { return 'denied'; }
 }
 
@@ -48,7 +49,7 @@ const DAILY_TEXT = [
  * ctx: { doneToday, streak, exam: {title, date(ISO), nikalDate(ISO)|null} | null, examName }
  */
 export async function reschedule(ctx) {
-  const p = await plugin(); if (!p) return;
+  if (!(await plugin())) return; const p = LN;
   const s = notifySettings();
   try {
     const pending = await p.getPending();
@@ -92,7 +93,7 @@ export async function reschedule(ctx) {
 }
 
 export async function testNotification() {
-  const p = await plugin(); if (!p) return false;
+  if (!(await plugin())) return false; const p = LN;
   if ((await permissionState()) !== 'granted' && (await askPermission()) !== 'granted') return false;
   await p.schedule({ notifications: [{ id: ID.test, title: '🔔 गुलाल — चाचणी सूचना', body: 'सूचना व्यवस्थित काम करत आहेत! रोज सराव करत राहा 💪', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { go: 'home' } }] });
   return true;
@@ -100,7 +101,7 @@ export async function testNotification() {
 
 // सूचनेवर टॅप → योग्य पानावर
 export async function onTap(handler) {
-  const p = await plugin(); if (!p) return;
+  if (!(await plugin())) return; const p = LN;
   p.addListener('localNotificationActionPerformed', (e) => handler(e.notification?.extra?.go || 'home'));
 }
 

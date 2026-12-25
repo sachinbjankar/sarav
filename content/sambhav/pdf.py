@@ -9,7 +9,7 @@ FS = os.path.join(ROOT, 'node_modules', '@fontsource')
 def b64(p): return base64.b64encode(open(p, 'rb').read()).decode()
 FONTS = ''.join(
     f"@font-face{{font-family:'{fam}';font-weight:{w};src:url(data:font/woff2;base64,{b64(os.path.join(FS, d, 'files', f'{d}-{sub}-{w}-normal.woff2'))}) format('woff2');unicode-range:{rng};}}"
-    for fam, d, ws in [('Mukta', 'mukta', [400, 600, 700]), ('Baloo 2', 'baloo-2', [700, 800])]
+    for fam, d, ws in [('Mukta', 'mukta', [400, 600, 700]), ('Baloo 2', 'baloo-2', [700, 800]), ('Noto Dev', 'noto-sans-devanagari', [400, 600, 700])]
     for w in ws
     for sub, rng in [('devanagari', 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF'), ('latin', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD')]
     if os.path.exists(os.path.join(FS, d, 'files', f'{d}-{sub}-{w}-normal.woff2')))
@@ -23,7 +23,7 @@ e = html.escape
 CSS = FONTS + """
 @page{size:A4;margin:16mm 14mm 16mm 14mm}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Mukta',sans-serif;color:#1E1B2E;font-size:10.6pt;line-height:1.45}
+body{margin:0;font-family:'Noto Dev','Mukta',sans-serif;color:#1E1B2E;font-size:10.6pt;line-height:1.45}
 .hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #D6246E;padding-bottom:8px;margin-bottom:8px}
 .hd svg{width:46px;height:46px;flex:none}
 .hd .b{flex:1}
