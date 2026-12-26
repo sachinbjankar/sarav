@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "7431675193",
+    "project_id": "gulal-b6de9",
+    "storage_bucket": "gulal-b6de9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:7431675193:android:1fe304b0674345a16b5ce8",
+        "android_client_info": {
+          "package_name": "in.sachivapps.sarav"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "7431675193-vsje6nhbs4fc2384goh0l88tl96l4omu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaGAdETvaAD05hFEpPKZi0mO-C_FB7sEI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "7431675193-vsje6nhbs4fc2384goh0l88tl96l4omu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

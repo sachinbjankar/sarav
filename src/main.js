@@ -25,7 +25,7 @@ import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { createMandal } from './mandal.js';
 import { createGad } from './gad.js';
-import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
+import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, syncTopics, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, nextExam, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
@@ -2842,6 +2842,7 @@ async function refreshNotify() {
   if (!isNative()) return;
   notifyPerm = await permissionState();
   const c = notifyCtx(); if (c) await reschedule(c);
+  syncTopics(store.get().exam);
 }
 // पहिली चाचणी पूर्ण झाल्यावर एकदाच विचारा
 async function maybeAskNotify() {

@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor-community/admob": "8.4.2",
     "@capacitor-community/in-app-review": "^8.0.0",
+    "@capacitor-firebase/messaging": "^8.0.0",
     "@capacitor/android": "^8.6.2",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.2",
@@ -29,5 +30,10 @@
     "@capacitor/cli": "^8.6.2",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
     "vite": "5.4.10"
+  },
+  "overrides": {
+    "@capacitor-firebase/messaging": {
+      "firebase": "$firebase"
+    }
   }
 }
