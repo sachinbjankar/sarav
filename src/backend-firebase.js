@@ -131,9 +131,24 @@ export const backend = {
     await b.commit();
     return { ok: true };
   },
-  async prizeWinner(wk) {
-    const s = await getDoc(doc(db, 'weekly', `w${wk}`));
-    return s.exists() && s.data().win ? { w: wk, ...s.data().win } : null;
+  // स्पर्धेची क्रमवारी, विजेता, स्वतःचे गुण व (फक्त विजेत्यासाठी) पत्ता
+  async prizeSeason(sid) {
+    const s = await getDoc(doc(db, 'season', sid)); if (!s.exists()) return null;
+    const x = s.data(); const win = x.win ? { ...x.win, at: x.winAt?.toMillis?.() || 0 } : null;
+    return { top: x.top || [], n: x.n || 0, win };
+  },
+  async prizeMine(sid) {
+    const u = auth.currentUser; if (!u) return null;
+    const s = await getDoc(doc(db, 'season', sid, 'scores', u.uid));
+    return s.exists() ? s.data() : null;
+  },
+  async prizeClaimed(sid) {
+    const u = auth.currentUser; if (!u) return false;
+    return (await getDoc(doc(db, 'season', sid, 'claim', u.uid))).exists();
+  },
+  async prizeClaim(sid, c) {
+    const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });
+    await setDoc(doc(db, 'season', sid, 'claim', u.uid), { ...c, at: serverTimestamp() });
   },
 
   // ---- निकालापूर्वी निकाल: एका परीक्षेसाठी प्रति वापरकर्ता एक नोंद ----

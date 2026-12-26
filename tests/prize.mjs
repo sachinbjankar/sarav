@@ -28,32 +28,53 @@ await ok('इतरांची उत्तरे दिसत नाहीत'
 await ok('स्वतःची दिसते', assertSucceeds(getDoc(doc(A, `weekly/w${wk}/entries/a`))));
 await ok('काढून पुन्हा भरता येत नाही', assertFails(deleteDoc(doc(A, `weekly/w${wk}/entries/a`))));
 await ok('गुण बदलता येत नाहीत', assertFails(updateDoc(doc(A, `weekly/w${wk}/entries/a`), { net: 99 })));
-await ok('विजेता लिहिता येत नाही', assertFails(setDoc(doc(A, `weekly/w${wk - 1}`), { win: { uid: 'a' } })));
-await ok('विजेता सर्वांना दिसतो', assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), `weekly/w${wk - 1}`))));
+await ok('क्रमवारी लिहिता येत नाही', assertFails(setDoc(doc(A, 'season/s1'), { win: { uid: 'a' } })));
+await ok('गुण लिहिता येत नाहीत', assertFails(setDoc(doc(A, 'season/s1/scores/a'), { total: 999 })));
 
 // रँकिंग गुण (आठवडा क्रमांकाचा तोच नियम वापरतात)
 await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'players/a'), { name: 'चाचणी', dist: '', tot: 0, tests: 0, last: new Date(Date.now() - 6e5), lastExam: '' }));
 await ok('रँकिंग गुण जमा होतात', assertSucceeds(updateDoc(doc(A, 'players/a'), { t_police: 80, [`w${wk}_police`]: 80, tot: 80, tests: 1, last: serverTimestamp(), lastExam: 'police' })));
 
-// विजेता-निवड: मागील आठवड्याच्या नोंदी
+// स्पर्धा: ३ आठवडे. पहिला व दुसरा पूर्ण → क्रमवारी; तिसरा पूर्ण → विजेता
+const W0 = wk - 3; const at = (w, u) => `weekly/w${w}/entries/${u}`;
 await env.withSecurityRulesDisabled(async (c) => {
-  const db = c.firestore(); const W = `weekly/w${wk - 1}/entries/`;
-  await setDoc(doc(db, W + 'fake'), entry({ net: 99, ans: sheet(40, 0) }));          // खोटे गुण
-  await setDoc(doc(db, W + 'fast'), entry({ net: 95, ans: sheet(95, 0), secs: 90 })); // अशक्य वेग
-  await setDoc(doc(db, W + 'slow'), entry({ net: 70, ans: sheet(70, 0), secs: 4000 }));
-  await setDoc(doc(db, W + 'best'), entry({ name: 'विजेता', net: 70, ans: sheet(75, 20), secs: 3500 })); // 75-20*.25
-  await setDoc(doc(db, W + 'low'), entry({ net: 30, ans: sheet(30, 0) }));
-  await setDoc(doc(db, `weekly/w${wk - 4}/entries/old`), entry());
+  const db = c.firestore(); const put2 = (w, u, o) => setDoc(doc(db, at(w, u)), entry(o));
+  await put2(W0, 'star', { net: 95, ans: sheet(95, 0) });                                   // एकदाच आला: 95
+  for (const w of [W0, W0 + 1, W0 + 2]) {
+    await put2(w, 'best', { name: 'सीता पाटील', net: 45, ans: sheet(50, 20), secs: 3000 });      // 135
+    await put2(w, 'slow', { name: 'गीता', net: 45, ans: sheet(45, 0), secs: 4000 });             // 135, जास्त वेळ
+    await put2(w, 'fake', { net: 99, ans: sheet(40, 0) });
+    await put2(w, 'fast', { net: 95, ans: sheet(95, 0), secs: 90 });
+  }
+  await put2(W0, 'neg', { net: -10, ans: sheet(0, 40) }); await put2(W0 + 1, 'neg', { net: 20, ans: sheet(20, 0) }); // 20
+  await put2(wk - 8, 'old', {});
 });
 fs.mkdirSync('/tmp/pub', { recursive: true }); execSync('rm -rf /tmp/pub/pyq && cp -r public/pyq /tmp/pub/');
-fs.writeFileSync('/tmp/pub/prize.json', JSON.stringify({ on: true, from: '2026-01-05', minSecs: 600 }));
-const run = () => execSync('python3 scripts/weekly_prize.py', { env: { ...process.env, TEST_PROJECT: PID, TEST_PUBLIC: '/tmp/pub', FS_API: 'http://127.0.0.1:8080/v1' } }).toString();
-console.log(run()); console.log(run());
-{
-  const FSX = 'http://127.0.0.1:8080/v1/projects/demo-gulal/databases/(default)/documents'; const H = { headers: { Authorization: 'Bearer owner' } };
-  const w = await (await fetch(`${FSX}/weekly/w${wk - 1}`, H)).json(); const f = w.fields?.win?.mapValue?.fields;
-  if (f?.uid?.stringValue !== 'best' || f.net.doubleValue !== 70 || w.fields.n.integerValue !== '3') throw new Error(`चुकीचा विजेता ${JSON.stringify(w)}`);
-  if ((await fetch(`${FSX}/weekly/w${wk - 4}/entries/old`, H)).status !== 404) throw new Error('जुनी नोंद राहिली');
-}
-console.log(`सर्व ठीक (${n} नियम + विजेता + जुनी नोंद काढणे)`);
+const iso = new Date(W0 * 604800000 + 345600000).toISOString().slice(0, 10);
+const run = (weeks) => { fs.writeFileSync('/tmp/pub/prize.json', JSON.stringify({ season: { on: true, start: iso, weeks, minSecs: 600 } })); return execSync('python3 scripts/weekly_prize.py', { env: { ...process.env, TEST_PROJECT: PID, TEST_PUBLIC: '/tmp/pub', FS_API: 'http://127.0.0.1:8080/v1' } }).toString().trim(); };
+const g = async (p) => { const r = await fetch(`http://127.0.0.1:8080/v1/projects/${PID}/databases/(default)/documents/${p}`, { headers: { Authorization: 'Bearer owner' } }); return r.status === 200 ? (await r.json()).fields : null; };
+const must = (c, t) => { if (!c) throw new Error(`चूक: ${t}`); n++; console.log('ok', t); };
+console.log(run(8));
+let f = await g(`season/s${W0}`);
+must(f && !f.win && f.n.integerValue === '4', 'स्पर्धा चालू असताना विजेता नाही, ४ वैध विद्यार्थी');
+const top = f.top.arrayValue.values.map((x) => x.mapValue.fields);
+must(top.map((x) => x.total.doubleValue).join() === '135,135,95,20', 'बेरीज बरोबर');
+must(top[0].name.stringValue === 'सीता' && !JSON.stringify(f).includes('पाटील'), 'फक्त पहिले नाव');
+must((await g(`season/s${W0}/scores/slow`)).rank.integerValue === '2', 'समान बेरीज → कमी वेळ पुढे');
+must(!(await g(at(wk - 8, 'old'))), 'जुनी नोंद काढली');
+const adr = { name: 'सीता पाटील', phone: '9876543210', addr: 'शिवाजी चौक, इस्लामपूर', pin: '415409', at: serverTimestamp() };
+const claim = (u, o = {}) => setDoc(doc(env.authenticatedContext(u).firestore(), `season/s${W0}/claim/${u}`), { ...adr, ...o });
+await ok('विजेता ठरण्यापूर्वी पत्ता नाही', assertFails(claim('best')));
+console.log(run(3)); f = await g(`season/s${W0}`);
+must(f.win?.mapValue.fields.uid.stringValue === 'best', 'विजेता बरोबर');
+must(run(3).includes('already decided'), 'विजेता बदलत नाही');
+await ok('दुसऱ्याला पत्ता भरता येत नाही', assertFails(claim('slow')));
+await ok('चुकीचा नंबर नाही', assertFails(claim('best', { phone: '12345' })));
+await ok('विजेता पत्ता भरतो', assertSucceeds(claim('best')));
+await ok('पत्ता इतरांना दिसत नाही', assertFails(getDoc(doc(env.authenticatedContext('slow').firestore(), `season/s${W0}/claim/best`))));
+await ok('स्वतःचे गुण दिसतात', assertSucceeds(getDoc(doc(env.authenticatedContext('best').firestore(), `season/s${W0}/scores/best`))));
+await ok('इतरांचे गुण दिसत नाहीत', assertFails(getDoc(doc(env.authenticatedContext('slow').firestore(), `season/s${W0}/scores/best`))));
+await fetch(`http://127.0.0.1:8080/v1/projects/${PID}/databases/(default)/documents/season/s${W0}?updateMask.fieldPaths=winAt`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { winAt: { timestampValue: new Date(Date.now() - 16 * 864e5).toISOString() } } }) });
+await ok('१५ दिवसांनंतर पत्ता नाही', assertFails(claim('best')));
+console.log(`सर्व ठीक (${n})`);
 await env.cleanup(); process.exit(0);

@@ -57,7 +57,6 @@ service cloud.firestore {
     }
 
     // 🎁 साप्ताहिक बक्षीस: एका खात्याची व एका फोनची आठवड्याला एकच नोंद; उत्तरे फक्त स्वतःला दिसतात.
-    // विजेता (weekly/w<n>.win) फक्त scripts/weekly_prize.py लिहितो.
     match /weekly/{w} {
       allow get: if true;
       match /entries/{uid} {
@@ -80,6 +79,28 @@ service cloud.firestore {
         allow get: if request.auth != null;
         allow create: if request.auth != null && w == 'w' + string(week())
           && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // 🏆 २ महिन्यांची बक्षीस स्पर्धा: क्रमवारी, गुण व विजेता फक्त scripts/weekly_prize.py लिहितो.
+    // पत्ता (claim): फक्त विजेताच, १५ दिवसांत भरू शकतो; तो फक्त त्यालाच (व Firebase console मध्ये टीमला) दिसतो.
+    match /season/{s} {
+      allow get: if true;
+      match /scores/{uid} {
+        allow get: if isMe(uid);
+      }
+      match /claim/{uid} {
+        allow get: if isMe(uid);
+        allow create, update: if isMe(uid)
+          && get(/databases/$(database)/documents/season/$(s)).data.win.uid == uid
+          && request.time < get(/databases/$(database)/documents/season/$(s)).data.winAt + duration.value(15, 'd')
+          && request.resource.data.keys().hasOnly(['name', 'phone', 'addr', 'pin', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60
+          && request.resource.data.phone is string && request.resource.data.phone.matches('[6-9][0-9]{9}')
+          && request.resource.data.addr is string && request.resource.data.addr.size() >= 10 && request.resource.data.addr.size() <= 300
+          && request.resource.data.pin is string && request.resource.data.pin.matches('[1-9][0-9]{5}')
+          && request.resource.data.at == request.time;
+        allow delete: if isMe(uid);
       }
     }
 

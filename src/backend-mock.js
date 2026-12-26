@@ -97,7 +97,15 @@ export const backend = {
   },
 
   async prizeSubmit(p) { await wait(); db.prize ||= {}; if (db.prize[p.w]) return { ok: false, reason: 'used' }; db.prize[p.w] = p; save(); return { ok: true }; },
-  async prizeWinner() { return null; },
+  // डेमो क्रमवारी (तपासणी पानासाठी). ?pzwin=1 → विजेता-पान
+  async prizeSeason() {
+    const top = SAMPLE.slice(0, 10).map(([n, dist], i) => ({ name: n.split(' ')[0], dist, total: 318.5 - i * 11.25 }));
+    const w = /pzwin/.test(location.search) && db.session;
+    return { top, n: 146, win: w ? { uid: db.session, name: 'Test', dist: 'पुणे', total: 318.5, at: Date.now() - 864e5 } : null };
+  },
+  async prizeMine() { return db.session ? { rank: 7, total: 251, n: 4, w: {} } : null; },
+  async prizeClaimed() { return !!db.claim; },
+  async prizeClaim(_, c) { db.claim = c; save(); },
 
   // ---- निकालापूर्वी निकाल ----
   // डेमो: खऱ्या विद्यार्थ्यांऐवजी नमुना वितरण (स्पष्टपणे "डेमो" म्हणून दाखवले जाते).

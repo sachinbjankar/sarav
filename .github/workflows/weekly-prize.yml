@@ -1,5 +1,5 @@
-name: Weekly prize winner
-# दर सोमवारी पहाटे मागील आठवड्याचा विजेता निवडतो (public/prize.json मध्ये "on": true असेल तरच).
+name: Prize contest
+# दर सोमवारी पहाटे क्रमवारी; स्पर्धेच्या शेवटी विजेता (public/prize.json → season.on).
 on:
   schedule:
     - cron: '20 19 * * 0'
