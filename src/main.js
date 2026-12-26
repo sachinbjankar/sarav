@@ -993,7 +993,7 @@ function homeViewLD() {
       ${ca ? tile('data-act="ca-open"', 'news', 'चालू घडामोडी') : tile('data-act="tr-open"', 'star', 'युक्त्या व ट्रिक्स')}
       ${tile('data-act="tab" data-v="nikal"', 'trophy', live ? 'निकालापूर्वी निकाल ●' : 'निकालापूर्वी निकाल')}
       ${tile('data-act="prep-open"', 'clip', m.firm ? `माझी तयारी ${mr(m.score)}%` : 'माझी तयारी')}
-      ${isMpscGat(e.id) ? tile('data-act="pat-open"', 'target', 'परीक्षेचा अंदाज') : tile('data-act="ty-home"', 'keys', 'टायपिंग सराव')}
+      ${patOwn(e.id) ? tile('data-act="pat-open"', 'target', 'परीक्षेचा अंदाज') : tile('data-act="ty-home"', 'keys', 'टायपिंग सराव')}
       ${tile('data-act="ar-open"', 'game', 'खेळा व शिका')}
       ${tile('data-act="md-open"', 'mandal', 'मित्र मंडळ')}
     </section>
@@ -1044,7 +1044,7 @@ function drawerHtml() {
         ${tile('#F1ECFF', 'keys', 'टायपिंग सराव', 'GCC • मराठी/इंग्रजी', 'data-act="ty-home"')}
         ${tile('#FFF1E6', 'books', 'विषयवार सराव', 'मिश्र • चुकलेले • जतन', 'data-act="tab" data-v="prac"')}
         ${tile('#EAF1FF', 'clip', 'माझी तयारी', 'अंदाजित गुण व विषय', 'data-act="prep-open"')}
-        ${isMpscGat(e.id) ? tile('#FFE8F1', 'target', 'परीक्षेचा अंदाज', 'विषयवार व अंदाज-पेपर', 'data-act="pat-open"') : tile('#FFE8F1', 'watch', 'सराव पेपर', 'परीक्षेसारखी वेळ', 'data-act="mock-info"')}
+        ${patOwn(e.id) ? tile('#FFE8F1', 'target', 'परीक्षेचा अंदाज', isMpscGat(e.id) ? 'विषयवार व अंदाज-पेपर' : 'विषयवार पॅटर्न', 'data-act="pat-open"') : tile('#FFE8F1', 'watch', 'सराव पेपर', 'परीक्षेसारखी वेळ', 'data-act="mock-info"')}
         ${tile('#FFF6D6', 'star', 'युक्त्या व ट्रिक्स', `${mr(TRICK_COUNT)} स्मरणतंत्रे`, 'data-act="tr-open"')}
       </div>
       <p class="dr-lab">स्पर्धा</p>
@@ -1118,7 +1118,7 @@ function pyqDetailView() {
     <div class="gd-art"><span class="gd-tag">${esc(grp)}</span>
       <span class="gd-i a">${i3d('paper')}</span><span class="gd-i b">${i3d('watch')}</span><span class="gd-i c">${i3d('star')}</span></div>
     <h2 class="gd-t">${mrT(esc(p.title))}</h2>
-    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : 'आयोगाचा खरा पेपर • उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.'}${p.date ? ` परीक्षा: ${isoMr(p.date)}.` : ''}</p>
+    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : `${/^(police|talathi)/.test(p.id) ? 'भरती परीक्षेचा' : 'आयोगाचा'} खरा पेपर • उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.`}${p.date ? ` परीक्षा: ${isoMr(p.date)}.` : ''}</p>
     <div class="gd-stats">
       <div class="gd-s">${i3d('clip')}<span><b>${mr(p.count)} प्रश्न</b><small class="mg">${s2 ? `सर्वोत्तम ${mr(s2.best)}` : 'अजून सोडवला नाही'}</small></span></div>
       <div class="gd-s">${i3d('watch')}<span><b>${mr(p.mins)} मिनिटे</b><small class="gd">${s2 ? `${mr(s2.n)} वेळा सोडवला` : 'परीक्षेसारखी वेळ'}</small></span></div>
@@ -2030,7 +2030,7 @@ function pyqView() {
       <button class="py-topic" data-act="go-topic"><span class="wm-ic t">${ic('book')}</span><span class="grow"><b>विषयानुसार मागील प्रश्न</b><small>इतिहास, भूगोल, राज्यघटना… सर्व पेपरमधील खरे प्रश्न एकत्र</small></span><span class="arrow">›</span></button>
     </div>
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
-    ${/^gr[bc]:/.test(pyqChip || '') ? patCard() : ''}
+    ${/^(gr[bc]:|police$|talathi$)/.test(pyqChip || '') ? patCard() : ''}
     ${filt}
     ${body}
     <details class="n-info"><summary>${ic('info', 'il')} उत्तरे व स्रोत</summary><p>प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p></details>
@@ -2043,10 +2043,13 @@ let patLoading = false;
 function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json() : null)).then((x) => { patData = x; }).catch(() => {}); }
 const pct = (v) => `${mr(Math.round(v))}%`;
 function patCard() {
-  if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && !isMpscGat(exam()?.id)) return '';
-  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">${ic('scope')}</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
+  const own = ['police', 'talathi'].includes(pyqChip);
+  if (!own && !modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && !isMpscGat(exam()?.id)) return '';
+  return `<button class="mock-strip pat-strip" data-act="pat-open"${own ? ` data-t="${pyqChip}"` : ''}><span class="ex-ico">${ic('scope')}</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>${own ? 'कोणत्या विषयाचे किती प्रश्न • नेहमी येणारे घटक' : 'कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर'}</small></span><span class="arrow">›</span></button>`;
 }
 let patTab = 'pattern';
+// पोलीस व तलाठी: स्वतःचा पॅटर्न (सराव-पेपर विभाग फक्त गट-ब/क साठी)
+const patOwn = (id) => (isMpscGat(id) ? `${id}-pre` : ['police', 'talathi'].includes(id) ? id : null);
 function patView() {
   const seg = `<div class="pt-seg" role="tablist">${[['pattern', 'विषयवार अंदाज'], ['model', 'अंदाज-पेपर सोडवा']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>पुढच्या परीक्षेचा अंदाज</h1></header>`;
@@ -2075,6 +2078,7 @@ function patView() {
   const d = patData;
   const tr = d.tracks.find((t) => t.id === patTrack) || d.tracks[0];
   const n = tr.papers;
+  const own = !!tr.mins; // पोलीस / तलाठी
   const bar = `<div class="pp-stack">${tr.subj.map((x) => `<i style="flex:${x.q};background:${PAT_COL[x.c] || '#999'}" title="${esc(x.t)}"></i>`).join('')}</div>
     <div class="pp-leg">${tr.subj.map((x) => `<span><i style="background:${PAT_COL[x.c] || '#999'}"></i>${esc(x.t)} <b>${mr(x.q)}</b></span>`).join('')}</div>`;
   const trendChip = (t) => (t === 'up' ? '<em class="pp-tr up">▲ वाढता</em>' : t === 'down' ? '<em class="pp-tr dn">▼ घटता</em>' : '<em class="pp-tr fl">● स्थिर</em>');
@@ -2101,9 +2105,11 @@ function patView() {
 
     <section class="pp-block"><h3>${ic('help', 'il')} प्रश्न कसे विचारले जातात — आणि कसे सोडवायचे</h3>
       ${tr.fmt.map((f) => `<div class="pp-fmt"><div><b>${esc(f.t)}</b><span>${mr(Math.round(f.pct))}%</span></div><p>${esc(f.tip)}</p></div>`).join('')}
-      <p class="pp-note">म्हणजे साधारण दर ${mr(Math.max(1, Math.round(100 / Math.max(tr.fmt[0]?.pct || 1, 1))))} प्रश्नांमागे एक प्रश्न "विधाने" प्रकारचा असतो.</p></section>
+      <p class="pp-note">म्हणजे साधारण दर ${mr(Math.max(1, Math.round(100 / Math.max(tr.fmt[0]?.pct || 1, 1))))} प्रश्नांमागे एक प्रश्न "${own ? esc(tr.fmt[0]?.t || '') : 'विधाने'}" प्रकारचा असतो.</p></section>
 
-    <section class="pp-block"><h3>${ic('calc', 'il')} निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
+    ${own ? `<section class="pp-block"><h3>${ic('calc', 'il')} गुण कपात नाही — सर्व प्रश्न सोडवा</h3>
+      <p class="pp-why">चुकीच्या उत्तराला गुण वजा होत नाहीत. अंदाजाने दिलेल्या उत्तरालाही सरासरी ¼ प्रश्नाचे गुण मिळतात; म्हणून एकही प्रश्न रिकामा सोडू नका.</p>
+      <p class="pp-note">१०० प्रश्न / ${mr(tr.mins)} मिनिटे = प्रत्येक प्रश्नाला सरासरी ${mr(Math.round(tr.mins * 0.6))} सेकंद. आधी मराठी व सामान्य ज्ञान सोडवा; उरलेला वेळ गणिताला द्या.</p></section>` : `<section class="pp-block"><h3>${ic('calc', 'il')} निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
       <p class="pp-why">चुकीच्या उत्तराला ¼ गुण वजा होतो. चार पर्यायांपैकी:</p>
       <div class="pp-ev"><div><b>एकही पर्याय बाद नाही</b><span>सरासरी +०.०६ गुण</span><small>फायदा अगदी कमी — धोका जास्त</small></div>
       <div><b>एक पर्याय नक्की चूक</b><span>सरासरी +०.१७ गुण</span><small>उत्तर द्या</small></div>
@@ -2113,32 +2119,33 @@ function patView() {
     <section class="pp-block"><h3>${ic('recycle', 'il')} जुने प्रश्न पुन्हा येतात</h3>
       <p class="pp-why">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
       ${d.dups.slice(0, 3).map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
-      <button class="btn" data-act="pat-tab" data-k="model">या अंदाजावर आधारित सराव पेपर सोडवा</button></section>
+      <button class="btn" data-act="pat-tab" data-k="model">या अंदाजावर आधारित सराव पेपर सोडवा</button></section>`}
 
     <section class="pp-block pp-method"><h3>हा अंदाज कसा काढला?</h3>
       <ul><li>${esc(tr.note)} — एकूण ${mr(n)} पेपर, ${mr(tr.qs)} प्रश्न.</li>
-      <li>प्रत्येक प्रश्नाचा विषय एक-एक वाचून ठरवला (एकूण ${mr(d.handQs.toLocaleString('en-IN'))} प्रश्न); घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>
-      <li>नवीन पेपरला जास्त वजन: प्रत्येक जुन्या पेपरचे वजन त्यानंतरच्या पेपरच्या ०.६ पट; शिवाय अंदाज गेल्या ३ पेपरच्या मर्यादेपासून ±१ प्रश्नापेक्षा दूर जाऊ दिला नाही.</li>
+      ${own ? '<li>प्रत्येक पेपरमधील विषयाचा वाटा (दर १०० प्रश्नांमागे) काढून सर्व पेपरची सरासरी घेतली; घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>' : `<li>प्रत्येक प्रश्नाचा विषय एक-एक वाचून ठरवला (एकूण ${mr(d.handQs.toLocaleString('en-IN'))} प्रश्न); घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>
+      <li>नवीन पेपरला जास्त वजन: प्रत्येक जुन्या पेपरचे वजन त्यानंतरच्या पेपरच्या ०.६ पट; शिवाय अंदाज गेल्या ३ पेपरच्या मर्यादेपासून ±१ प्रश्नापेक्षा दूर जाऊ दिला नाही.</li>`}
       <li>"जवळजवळ नक्की" = ८०% पेक्षा जास्त पेपरमध्ये आलेला घटक; "खूप शक्यता" = ६०–७९%; "शक्यता" = ४०–५९%.</li></ul>
-      <p class="pp-note">हा मागील पेपरच्या आकड्यांवर आधारित अंदाज आहे — आयोग पॅटर्न बदलू शकतो. प्रश्नसंख्येत साधारण ±३ फरक पडू शकतो.</p></section>`;
+      <p class="pp-note">हा मागील पेपरच्या आकड्यांवर आधारित अंदाज आहे — ${esc(tr.body || 'आयोग')} पॅटर्न बदलू शकतो. प्रश्नसंख्येत साधारण ±३ फरक पडू शकतो.</p></section>`;
   return `${hd}
-  <main class="wrap pat prem">${seg}
-    <div class="pp-chips" role="tablist">${d.tracks.map((t) => `<button role="tab" class="${t.id === tr.id ? 'on' : ''}" data-act="pat-track" data-k="${t.id}">${esc(PAT_SHORT[t.id] || t.title)}</button>`).join('')}</div>
+  <main class="wrap pat prem">${own ? '' : seg}
+    <div class="pp-chips" role="tablist">${[...d.tracks].sort((x, y) => (y.id === patOwn(exam()?.id)) - (x.id === patOwn(exam()?.id))).map((t) => `<button role="tab" class="${t.id === tr.id ? 'on' : ''}" data-act="pat-track" data-k="${t.id}">${esc(PAT_SHORT[t.id] || t.title)}</button>`).join('')}</div>
     <section class="pp-hero">
       ${PRO()}
       <h2>${esc(tr.title)}</h2>
-      <p>पुढील पेपरचा अंदाजित नकाशा — १०० प्रश्नांपैकी कोणत्या विषयाचे किती</p>
+      <p>${tr.id === 'talathi' ? 'मागील (२०२३) परीक्षेचा नकाशा' : 'पुढील पेपरचा अंदाजित नकाशा'} — १०० प्रश्नांपैकी कोणत्या विषयाचे किती</p>
       ${bar}
-      <small class="pp-src">${mr(n)} पेपर (${mr(tr.list[0]?.y || '')}–${mr(tr.list[tr.list.length - 1]?.y || '')}) • ${mr(tr.qs)} प्रश्नांचे विश्लेषण${tr.low ? ' • ⚠️ नवा पॅटर्न, फक्त ' + mr(n) + ' पेपर — अंदाज मर्यादित' : ''}</small>
+      <small class="pp-src">${mr(n)} पेपर (${mr([...new Set([tr.list[0]?.y, tr.list[tr.list.length - 1]?.y])].join('–'))}) • ${mr(tr.qs)} प्रश्नांचे विश्लेषण${tr.low ? ' • ⚠️ ' + (own ? 'फक्त ' : 'नवा पॅटर्न, फक्त ') + mr(n) + ' पेपर — अंदाज मर्यादित' : ''}</small>
     </section>
+    ${tr.alert ? `<p class="pp-alert">${ic('info', 'il')} ${esc(tr.alert)}${tr.id === 'talathi' ? ' <button class="pp-altb" data-act="pat-track" data-k="grc-pre">गट-क पूर्व पाहा ›</button>' : ''}</p>` : ''}
     <h3 class="pp-sec">${ic('pin', 'il')} विषयवार अंदाज व प्राधान्य</h3>
     ${locked ? card(cards[0]) + lockCard : cards.map(card).join('') + rest}
   </main>
   ${tabbar()}`;
 }
-const PAT_COL = { M: '#e8833a', E: '#2e9d6a', C: '#d64545', P: '#3c5bd6', S: '#8a4fd1', H: '#b58a1b', G: '#1d93b8', T: '#5b6b7f', V: '#5aa03c', L: '#a0522d', K: '#9aa0ad', R: '#c2185b' };
+const PAT_COL = { M: '#e8833a', E: '#2e9d6a', C: '#d64545', P: '#3c5bd6', S: '#8a4fd1', H: '#b58a1b', G: '#1d93b8', T: '#5b6b7f', V: '#5aa03c', L: '#a0522d', K: '#9aa0ad', R: '#c2185b', Y: '#c2185b', X: '#0f766e', N: '#e8833a', B: '#7c3aed' };
 const PAT_TIER = { A: 'सर्वोच्च प्राधान्य', B: 'उच्च प्राधान्य', C: 'मध्यम', D: 'कमी' };
-const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-क पूर्व', 'grb-m2': 'गट-ब मुख्य', 'grc-m2': 'गट-क मुख्य' };
+const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-क पूर्व', 'grb-m2': 'गट-ब मुख्य', 'grc-m2': 'गट-क मुख्य', police: 'पोलीस भरती', talathi: 'तलाठी 2023' };
 let patTrack = 'grb-pre';
 // सदस्यता नंतर जोडली जाईल: PREMIUM_LOCK = true केल्यावर फक्त प्रीमियम सदस्यांना पूर्ण विभाग दिसेल.
 const PREMIUM_LOCK = true;
@@ -2701,9 +2708,9 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
-    case 'pat-open': patTrack = isMpscGat(exam().id) ? `${exam().id}-pre` : 'grc-pre'; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-open': patTrack = el.dataset.t || patOwn(exam().id) || 'grc-pre'; if (!modelIndex.length) await loadModels(); patTab = el.dataset.k || (patTrack.includes('-') ? patTab : 'pattern'); go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'me-tab': meTab = el.dataset.v; render(); window.scrollTo(0, 0); return;
-    case 'pat-track': patTrack = el.dataset.k; render(); return;
+    case 'pat-track': patTrack = el.dataset.k; render(); window.scrollTo(0, 0); return;
     case 'premium-info': go('premium'); priceText().then((p) => { if (p && p !== premPrice) { premPrice = p; if (view === 'premium') render(); } }); return;
     case 'prem-buy': return premBuy();
     case 'prem-restore': { toast('तपासत आहे…'); const ok = await restorePremium(); setAdFree(premiumOk); toast(ok ? '★ प्रीमियम परत सुरू झाले' : 'या Google खात्यावर सक्रिय सदस्यता सापडली नाही'); render(); return; }

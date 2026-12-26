@@ -112,3 +112,6 @@ body.ld .rl-top > b { left: 62px; font-size: 20px; top: calc(20px + var(--safe-t
 body.ld .rl-top .rl-plus { width: 44px; height: 44px; }
 /* पहिली चाचणी / आजचा सराव — आजचे मिशनमध्ये पहिले काम */
 body.ld .gm-list > .gx-cta, body.ld .gm-list > .gx-cta.first { margin: 12px 0 4px; border-radius: 18px; }
+/* पोलीस व तलाठी पॅटर्न: सूचना */
+.pp-alert { margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; background: #FFF6D6; color: #4A3600; font-size: 15px; line-height: 1.55; }
+body.ld .pp-altb { border: 0; background: none; color: #B01C5A; font: inherit; font-weight: 800; min-height: 44px; padding: 0; display: block; }
