@@ -1,0 +1,9 @@
+{
+  "appLive": true,
+  "clipsPerReel": 4,
+  "flowModel": "Veo 3.1 - Lite",
+  "postTimeIST": "19:00",
+  "ttsVoice": "Charon",
+  "ttsModel": "gemini-2.5-flash-preview-tts",
+  "targetSeconds": 38
+}
