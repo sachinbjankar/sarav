@@ -122,8 +122,8 @@ export function createMapGame(ctx) {
       return `<button class="mg-mode ${lk ? 'lk' : ''}" data-act="mg-mode" data-id="${m.id}">
         <span class="mg-mi">${m.ic}</span>
         <span class="grow"><b>${esc(m.t)} ${m.hot ? '<em class="mg-hot">🔥</em>' : ''}</b><small>${esc(m.s)}</small>
-        ${bs ? `<i class="mg-best">🏆 सर्वोत्तम ${mr(bs.b)} • ${mr(bs.n)} वेळा खेळले</i>` : ''}</span>
-        <span class="mg-go">${lk ? '🔒' : '▶'}</span></button>`;
+        ${bs ? `<i class="mg-best">सर्वोत्तम ${mr(bs.b)} • ${mr(bs.n)} वेळा खेळले</i>` : ''}</span>
+        <span class="mg-go">${lk ? ic('lock') : ic('play', '', true)}</span></button>`;
     };
     return `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>नकाशा खेळ</h1></header>
     <main class="wrap mg-wrap">

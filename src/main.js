@@ -9,6 +9,7 @@ import '@fontsource/baloo-2/latin-800.css';
 import './style.css';
 import './gulal-colors.css';
 import './gulal.css';
+import './polish.css'; // शेवटी: एकसारखे टॅब, बटणे, अक्षर-आकार
 
 import { Capacitor } from '@capacitor/core';
 import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas } from './questions.js';
@@ -654,7 +655,20 @@ backend.onAuth(async (u) => {
 // जाहिरात फक्त निवडक पानांवर — सराव, मी, विषय-मार्ग, तयारी व प्रश्न सोडवताना स्क्रीन मोकळी
 const AD_VIEWS = new Set(['home', 'pyq', 'exams', 'result', 'review', 'nikal', 'ca', 'arcade']);
 const syncBanner = (v) => { if (AD_VIEWS.has(v) && !arcade.inGame(v)) showBanner(); else hideBanner(); };
-function go(v) {
+// मागे जाण्याचा मार्ग: कुठून आलो ते पान, स्क्रोलची जागा व (मेनूतून आलो असल्यास) मेनू लक्षात ठेवतो
+let trail = [];
+let navDr = null; // मेनूमधून उघडले असल्यास मेनूची स्क्रोल-जागा
+const NO_TRAIL = new Set(['quiz', 'auth', 'welcome', 'nikal-entry', 'typing-run', 'md-new', 'md-join', 'md-ch', 'reel-add', 'mg-play', 'ar-tf', 'ar-pairs', 'ar-posts']);
+function go(v, how = '') {
+  if (v !== view && how !== 'back') {
+    const at = trail.findIndex((x) => x.v === v);
+    if (v === 'home') trail = [];
+    else if (how === 'tab') trail = [{ v: 'home', y: 0 }];
+    else if (at >= 0) trail = trail.slice(0, at);
+    else if (!NO_TRAIL.has(view) && booted) trail.push({ v: view, y: window.scrollY, dr: navDr });
+  }
+  navDr = null;
+  if (v === 'quiz') document.querySelectorAll('.toast').forEach((x) => x.remove());
   view = v;
   syncBanner(v);
   render();
@@ -663,6 +677,19 @@ function go(v) {
   if (v === 'rank') loadRank();
 }
 
+// आधीच्या पानावर त्याच जागी परत; मार्ग नसेल तर ठरलेले पान
+function goBack(fallback = 'home') {
+  let p = trail.pop();
+  while (p && (p.v === view || ((p.v === 'result' || p.v === 'review') && !quiz))) p = trail.pop();
+  if (!p) return go(fallback, 'back');
+  go(p.v, 'back');
+  const put = () => { if (view === p.v) window.scrollTo(0, p.y); };
+  put(); requestAnimationFrame(put); setTimeout(put, 120);
+  if (p.dr != null) { openDrawer(true); const b = modalRoot.querySelector('.dr-body'); if (b) b.scrollTop = p.dr; }
+}
+
+const upTo = (t) => goBack(t);
+let sylDirect = false;
 async function back() {
   if (modalRoot.firstChild) return closeModal(false);
   if (view === 'quiz') {
@@ -670,32 +697,30 @@ async function back() {
       if (await confirmBox('मंडळ आव्हान अर्धवट सोडायचे?<br><small>तोपर्यंतचे गुण मंडळात मोजले जातील — पुन्हा देता येणार नाही.</small>', 'हो, जमा करा', 'नाही')) { stopTimer(); const q = quiz; await mandal.submit(q); quiz = null; go('md-home'); }
       return;
     }
-    if (await confirmBox('चाचणी अर्धवट सोडायची?', 'हो, सोडा', 'नाही')) { stopTimer(); quiz = null; go('home'); }
+    if (await confirmBox('चाचणी अर्धवट सोडायची?', 'हो, सोडा', 'नाही')) { stopTimer(); quiz = null; goBack('home'); }
   } else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
-  else if (view === 'auth') go('me');
-  else if (view === 'prep' && prep.mode() === 'syl') { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
-  else if (view === 'prep') go('home');
-  else if (view === 'ca') go('home');
-  else if (view === 'pyq-topic' || view === 'pyq-search') go('pyq');
-  else if (view === 'pyq-detail') go(pyqFrom === 'home' ? 'home' : 'pyq');
-  else if (view === 'plan') { if (planner.cancelSetup()) render(); else go('home'); }
-  else if (view === 'reels') go('home');
-  else if (view === 'reel-add') go('reels');
-  else if (view === 'reel-admin') go('me');
-  else if (view === 'path') go('prac');
-  else if (view === 'saved' || view === 'rank') go('me');
+  else if (view === 'auth') goBack('me');
+  else if (view === 'prep' && prep.mode() === 'syl' && !sylDirect) { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
+  else if (view === 'prep') { sylDirect = false; goBack('home'); }
+  else if (view === 'pyq-topic' || view === 'pyq-search') goBack('pyq');
+  else if (view === 'pyq-detail') goBack(pyqFrom === 'home' ? 'home' : 'pyq');
+  else if (view === 'plan') { if (planner.cancelSetup()) render(); else goBack('home'); }
+  else if (view === 'reel-add') goBack('reels');
+  else if (view === 'reel-admin') goBack('me');
+  else if (view === 'path') goBack('prac');
+  else if (view === 'saved' || view === 'rank') goBack('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
   else if (arcade.inGame(view)) arcade.click('ar-quit');
-  else if (arcade.backTarget(view)) go(arcade.backTarget(view));
-  else if (mapgame.backTarget(view)) go(mapgame.backTarget(view));
-  else if (nikal.backTarget(view)) go(nikal.backTarget(view));
+  else if (arcade.backTarget(view)) upTo(arcade.backTarget(view));
+  else if (mapgame.backTarget(view)) upTo(mapgame.backTarget(view));
+  else if (nikal.backTarget(view)) upTo(nikal.backTarget(view));
   else if (view === 'result' && quiz?.mandal) go('md-home');
-  else if (mandal.backTarget(view)) go(mandal.backTarget(view));
-  else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t === 'prac' && !store.get().exam ? 'pick' : t); }
+  else if (mandal.backTarget(view)) upTo(mandal.backTarget(view));
+  else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) upTo(t === 'prac' && !store.get().exam ? 'pick' : t); }
   else if (view === 'pick' && !store.get().exam) {
     /* पहिल्यांदा परीक्षा निवडल्याशिवाय पुढे नाही */
-  } else if (view !== 'home') go('home');
+  } else if (view !== 'home') goBack('home');
   else if (Capacitor.isNativePlatform()) {
     const { App } = await import('@capacitor/app');
     App.exitApp();
@@ -749,6 +774,7 @@ function closeModal(val) {
   if (modalResolve) { const r = modalResolve; modalResolve = null; r(val); }
 }
 function toast(msg) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
   const t = document.createElement('div');
   t.className = 'toast';
   t.textContent = msg;
@@ -777,7 +803,7 @@ function tabbar() {
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
-  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab gh-rang${owner === 'reels' ? ' on' : ''}" data-act="rl-feed" aria-label="रंग — ज्ञान रील्स">${ic('reel')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
+  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab gh-rang${owner === 'reels' ? ' on' : ''}" data-act="rl-feed" aria-label="रंग — ज्ञान रील्स">${ic('reel')}<span class="gh-fl">रील्स</span></button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -913,6 +939,8 @@ function goalHero(e, n, done, total, hello, nm) {
   </section>`;
 }
 
+// एकच मोठे बटण: आजचा सराव (नवीन विद्यार्थ्याला ‘पहिली चाचणी’)
+const dailyCta = (first, mins) => `<button class="gx-cta${first ? ' first' : ''}" data-act="start" data-mode="daily">${i3d('target', 'lg')}<span class="grow"><b>${first ? 'पहिली चाचणी द्या' : 'आजचा सराव सुरू करा'}</b><small>${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मिनिटे • लगेच निकाल</small></span><span class="gx-play">${ic('play', '', true)}</span></button>`;
 // 🎨 गुलाल मुख्य पान ‘आजचा अभ्यास’: तारीख-गोळ्या, आजच्या कामांची कार्डे (3D चिन्हे + रंगीत चिप्स), सर्व विभाग
 const ghChip = (t, c) => `<span class="gh-tg ${c}">${t}</span>`;
 function homeViewLD() {
@@ -930,6 +958,7 @@ function homeViewLD() {
   const leftW = 7 - ((new Date().getDay() + 6) % 7);
   const mins = Math.round((QUIZ.PER_TEST * QUIZ.SECONDS_PER_Q) / 60);
   const pt = planner.missionTask();
+  const fresh = !store.get().tests && !doneToday; // नवीन विद्यार्थी — आधी एकच मोठे बटण
   const tasks = [doneToday, !!ms, ...(pt ? [pt.done] : [])];
   const done = tasks.filter(Boolean).length;
   const ca = caCur();
@@ -942,12 +971,12 @@ function homeViewLD() {
     ${bellBtn()}
   </header>
   <main class="wrap gh-main">
-    ${goalHero(e, n, done, tasks.length, hello, nm)}
+    ${fresh ? `${dailyCta(true, mins)}${goalHero(e, n, done, tasks.length, hello, nm)}` : `${goalHero(e, n, done, tasks.length, hello, nm)}${doneToday ? '' : dailyCta(false, mins)}`}
     <div class="gm-h"><b>आजचे मिशन</b><small>${mr(tasks.length)} पैकी ${mr(done)} पूर्ण</small></div>
     <section class="gm-list">
-      <div class="gm-row ${doneToday ? 'done' : ''}">${chk(doneToday)}
-        <span class="grow"><b>दैनिक प्रश्नमंजुषा</b><small>${doneToday ? `आजचे गुण ${mr(d.score)}/${mr(d.total)} • शाब्बास!` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मि. • रँकिंग गुण`}</small></span>
-        <button class="gm-go ${doneToday ? 'ghost' : 'pk'}" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा' : 'सुरू करा'}</button></div>
+      ${doneToday ? `<div class="gm-row done">${chk(true)}
+        <span class="grow"><b>दैनिक प्रश्नमंजुषा</b><small>आजचे गुण ${mr(d.score)}/${mr(d.total)} • शाब्बास!</small></span>
+        <button class="gm-go ghost" data-act="start" data-mode="daily">पुन्हा</button></div>` : ''}
       <div class="gm-row ${ms ? 'done' : ''}">${chk(!!ms)}
         <span class="grow"><b>साप्ताहिक LIVE टेस्ट <i class="gm-live">● LIVE</i></b><small>${ms ? `✓ दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि. • ${leftW === 1 ? 'आज रात्री १२ पर्यंत!' : 'रविवारपर्यंत'}` : 'पेपर लोड होत आहे…'}</small></span>
         <button class="gm-go ${ms ? 'ghost' : 'gd'}" data-act="wm-start"${tpl ? '' : ' disabled'}>${ms ? 'पुन्हा' : 'आता द्या'}</button></div>
@@ -958,17 +987,16 @@ function homeViewLD() {
         <span class="grow"><b>माझा अभ्यास-प्लॅन बनवा</b><small>३० सेकंदांत रोजचे काम आपोआप</small></span><span class="gm-arr">›</span></button>`}
     </section>
     ${mandal.homeCard()}
-    ${ca ? `<button class="gm-ca" data-act="ca-open"><span class="gm-cai">${ic('news')}</span><span class="grow"><b>चालू घडामोडी — ${mrT(esc(ca.name))} ${proTag()}</b><small>${mr(ca.items.length)} महत्त्वाचे विषय • प्रश्नांची चाचणी</small></span><span class="gm-arr">›</span></button>` : ''}
-    ${reels.homeStrip()}
-    <div class="gh-sh"><b>सर्व विभाग</b><button class="gh-link" data-act="fab-menu">सर्व ›</button></div>
+    <div class="gh-sh"><b>आणखी सराव</b><button class="gh-link" data-act="dr-open">सर्व विभाग ›</button></div>
     <section class="gm-tiles">
-      ${tile('data-act="tab" data-v="pyq"', 'paper', 'मागील पेपर')}
+      ${ca ? tile('data-act="ca-open"', 'news', 'चालू घडामोडी') : tile('data-act="tr-open"', 'star', 'युक्त्या व ट्रिक्स')}
       ${tile('data-act="tab" data-v="nikal"', 'trophy', live ? 'निकालापूर्वी निकाल ●' : 'निकालापूर्वी निकाल')}
-      ${tile('data-act="tab" data-v="prac"', 'books', 'विषयवार सराव')}
       ${tile('data-act="prep-open"', 'clip', m.firm ? `माझी तयारी ${mr(m.score)}%` : 'माझी तयारी')}
-      ${isMpscGat(e.id) ? tile('data-act="pat-open"', 'target', 'परीक्षेचा अंदाज') : tile('data-act="tr-open"', 'star', 'युक्त्या व ट्रिक्स')}
+      ${isMpscGat(e.id) ? tile('data-act="pat-open"', 'target', 'परीक्षेचा अंदाज') : tile('data-act="ty-home"', 'keys', 'टायपिंग सराव')}
       ${tile('data-act="ar-open"', 'game', 'खेळा व शिका')}
+      ${tile('data-act="md-open"', 'mandal', 'मित्र मंडळ')}
     </section>
+    ${reels.homeStrip()}
     <button class="gm-pro" data-act="premium-info"><span class="gm-proi">${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम</b><small>${premiumOk() ? 'सक्रिय • सर्व वैशिष्ट्ये खुली' : 'जाहिराती नाहीत • अंदाज पेपर + PDF • ट्रिक्स'}</small></span><span class="gm-pp">${premiumOk() ? 'सक्रिय' : `₹${mr(PREMIUM.PRICE)}/महिना`}</span></button>
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
@@ -979,37 +1007,6 @@ function homeViewLD() {
   ${tabbar()}`;
 }
 
-// ▶ मधले बटण: खालून उघडणारी पर्याय-यादी — वर प्लॅनरनुसार पुढचे काम, खाली सर्व वैशिष्ट्ये
-function fabSheet() {
-  const nt = planner.nextTask();
-  const e = exam();
-  const doneToday = store.dailyFor(e.id).date === today();
-  const top = nt ? { act: nt.act, t: nt.t, sub: 'पुढचे काम (प्लॅनरनुसार)', icon: nt.icon }
-    : !doneToday ? { act: 'data-act="start" data-mode="daily"', t: 'दैनिक प्रश्नमंजुषा', sub: 'आजचे मिशन', icon: 'target' }
-    : { act: 'data-act="pl-open"', t: planner.has() ? 'आजचे सर्व काम पूर्ण! 🎉' : 'माझा प्लॅन बनवा', sub: planner.has() ? 'प्लॅनर पाहा' : '३० सेकंदांत रोजचा अभ्यास-प्लॅन', icon: 'cal' };
-  const F = [
-    ['data-act="start" data-mode="daily"', 'target', '#FDE4EE', 'दैनिक प्रश्नमंजुषा'],
-    ['data-act="wm-start"', 'watch', '#EFE7FC', 'LIVE टेस्ट'],
-    ['data-act="tab" data-v="pyq"', 'paper', '#FFF0D6', 'मागील पेपर'],
-    ['data-act="start" data-mode="mixed"', 'books', '#E3EEFF', 'मिश्र सराव'],
-    ['data-act="start" data-mode="wrong"', 'redo', '#FDE4EE', 'चुकलेले प्रश्न'],
-    ['data-act="pl-open"', 'cal', '#E2F5EA', 'माझा प्लॅनर'],
-    ['data-act="tab" data-v="nikal"', 'trophy', '#FFF0D6', 'निकालापूर्वी निकाल'],
-    ['data-act="md-open"', 'star', '#FDE4EE', 'मित्र मंडळ'],
-    ['data-act="mock-info"', 'clip', '#E3EEFF', 'सराव पेपर'],
-    ['data-act="ca-open"', 'news', '#E2F5EA', 'चालू घडामोडी'],
-    ['data-act="ar-open"', 'game', '#EFE7FC', 'खेळा व शिका'],
-    ['data-act="ty-home"', 'keys', '#E3EEFF', 'टायपिंग सराव'],
-  ];
-  return `<div class="gh-sbg" data-act="fab-close"></div>
-  <div class="gh-sheet" role="dialog" aria-label="काय सुरू करायचे?">
-    <i class="gh-grab"></i>
-    <button class="gh-next" ${top.act}>${i3d(top.icon)}<span class="grow"><small>${top.sub}</small><b>${top.t}</b></span><span class="gh-ngo">सुरू</span></button>
-    <b class="gh-st">काय सुरू करायचे?</b>
-    <div class="gh-fgrid">${F.map(([a, icn, bg, t]) => `<button class="gh-ft" ${a}><span style="background:${bg}">${i3d(icn)}</span><b>${t}</b></button>`).join('')}</div>
-  </div>
-  <button class="gh-fab gh-fab-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>`;
-}
 // ☰ बाजूचा मेनू (मुख्य पानावरील वरचे बटण) — ‘बेंटो’ रचना: वर प्रगती-पट्टी, परीक्षा कार्ड, अभ्यास/स्पर्धा टाइल्स
 function drawerHtml() {
   const a = avatarOf(store.get().av);
@@ -1030,11 +1027,11 @@ function drawerHtml() {
         <div class="grow"><b>${nm ? esc(nm) : 'नमस्कार!'}</b><small>${a ? `${goalLine(a)} ›` : user ? 'तुमचं ध्येय-अवतार निवडा ›' : 'खाते तयार करा / लॉगिन ›'}</small></div>
         <button class="dr-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>
       </div>
-      <div class="dr-stats">
+      ${store.get().tests || st.seen ? `<div class="dr-stats">
         <div><b>${ic('flame', 'il')} ${mr(store.streak())}</b><small>दिवस सलग</small></div>
         <div><b>${st.seen ? `${mr(st.acc)}%` : '–'}</b><small>अचूकता</small></div>
         <div><b>${mr(store.get().tests || 0)}</b><small>चाचण्या</small></div>
-      </div>
+      </div>` : `<button class="dr-first" data-act="start" data-mode="daily">${ic('play', 'il', true)} पहिली चाचणी द्या — १० प्रश्न</button>`}
     </div>
     <nav class="dr-body">
       <button class="dr-ex" data-act="tab" data-v="pick">${i3d('target')}<span class="grow"><b>${esc(e.name || e.short)}</b><small>${left === null ? 'तुमची परीक्षा' : left === 0 ? 'परीक्षा आज आहे — शुभेच्छा!' : `तुमची परीक्षा • ${mr(left)} दिवस बाकी`}</small></span><em>बदला</em></button>
@@ -1044,6 +1041,10 @@ function drawerHtml() {
         ${tile('#EAF1FF', 'paper', 'मागील पेपर', 'मागील वर्षे • स्पष्टीकरणासह', 'data-act="tab" data-v="pyq"')}
         ${tile('#E9F9F1', 'news', 'चालू घडामोडी', ca ? mrT(esc(ca.name)) : 'महिन्यानुसार प्रश्न', 'data-act="ca-open"')}
         ${tile('#F1ECFF', 'keys', 'टायपिंग सराव', 'GCC • मराठी/इंग्रजी', 'data-act="ty-home"')}
+        ${tile('#FFF1E6', 'books', 'विषयवार सराव', 'मिश्र • चुकलेले • जतन', 'data-act="tab" data-v="prac"')}
+        ${tile('#EAF1FF', 'clip', 'माझी तयारी', 'अंदाजित गुण व विषय', 'data-act="prep-open"')}
+        ${isMpscGat(e.id) ? tile('#FFE8F1', 'target', 'परीक्षेचा अंदाज', 'विषयवार व अंदाज-पेपर', 'data-act="pat-open"') : tile('#FFE8F1', 'watch', 'सराव पेपर', 'परीक्षेसारखी वेळ', 'data-act="mock-info"')}
+        ${tile('#FFF6D6', 'star', 'युक्त्या व ट्रिक्स', `${mr(TRICK_COUNT)} स्मरणतंत्रे`, 'data-act="tr-open"')}
       </div>
       <p class="dr-lab">स्पर्धा</p>
       <div class="dr-grid">
@@ -1051,6 +1052,7 @@ function drawerHtml() {
         ${tile('#FFF6D6', 'trophy', 'निकालापूर्वी निकाल', nikal.isLive() ? 'आता चालू — उत्तरे भरा!' : 'अंदाजित गुण व रँक', 'data-act="tab" data-v="nikal"', nikal.isLive() ? 'LIVE' : '')}
         ${tile('#FFEBDD', 'castle', 'गड सर करा', gad.line(), 'data-act="tab" data-v="gad"', 'नवीन')}
         ${tile('#EEF2FF', 'chart', 'रँकिंग', 'राज्य • जिल्हा क्रमवारी', 'data-act="tab" data-v="rank"')}
+        ${tile('#F1ECFF', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', 'data-act="ar-open"', '', true)}
         ${tile('linear-gradient(135deg,#FFE3EE,#FFF1D6)', 'reel', 'रंग — ज्ञान रील्स', 'रोज नवीन ज्ञान-रील्स', 'data-act="rl-feed"', '', true)}
       </div>
       <button class="dr-prem" data-act="premium-info">${i3d('crown')}<span class="grow"><b>गुलाल प्रीमियम</b><small>${premiumOk() ? 'सक्रिय • सर्व विभाग उघडे' : 'जाहिरातमुक्त • अंदाज पेपर'}</small></span><em class="${premiumOk() ? 'on' : ''}">${premiumOk() ? 'सक्रिय' : `₹${mr(PREMIUM.PRICE)}/महिना`}</em></button>
@@ -1062,8 +1064,8 @@ function drawerHtml() {
     </nav>
   </aside>`;
 }
-function openDrawer() { modalRoot.innerHTML = `<div class="gh-sheet-root gh-drawer-root">${drawerHtml()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
-function openFab() { modalRoot.innerHTML = `<div class="gh-sheet-root">${fabSheet()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
+function openDrawer(still = false) { modalRoot.innerHTML = `<div class="gh-sheet-root gh-drawer-root${still === true ? ' in still' : ''}">${drawerHtml()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
+
 
 // 👋 पहिल्यांदा उघडल्यावर स्वागत पान (गुलाल रचना)
 const WELCOME_KEY = 'gulal.welcomed';
@@ -1431,6 +1433,12 @@ function resultView() {
       ${mandal.resultCard(quiz)}
       ${isLD() ? resBadge(pct) + glTicket(pct, total, min, sec) : owlBox}
       ${lvlBox}
+      <div class="res-top">
+        <button class="btn primary" data-act="review">${ic('list', 'il')} उत्तरे पाहा</button>
+        <button class="btn ghost" data-act="share">${ic('share', 'il')} शेअर करा</button>
+        ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील धडा ${mr(nextIdx + 1)} →</button>` : ''}
+        ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
+      </div>
       ${isLD() ? '' : `<div class="score-ring" style="--p:${quiz.score / total}">
         <div><b>${mr(quiz.score)}</b><span>/${mr(total)}</span></div>
       </div>
@@ -1449,12 +1457,8 @@ function resultView() {
       ${ptsLine}
     </section>
     <div class="stack res-act">
-      ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील धडा ${mr(nextIdx + 1)} →</button>` : ''}
-      ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
-      <button class="btn primary ra-review" data-act="review">${isLD() ? 'उत्तरे पाहा' : 'उत्तरे व स्पष्टीकरण पहा'}</button>
       ${isLvl ? `<button class="btn ghost" data-act="path" data-sid="${quiz.sid}">मार्गावर परत जा</button>` : `<button class="btn ghost" data-act="again">${quiz.mandal ? 'मंडळात परत जा' : 'पुन्हा नवीन चाचणी'}</button>`}
-      <button class="btn ghost ra-share" data-act="share">${ic('share', 'il')} ${isLD() ? 'शेअर करा' : 'मित्रांना पाठवा'}</button>
-      <button class="btn link" data-act="tab" data-v="home">मुख्य पानावर जा</button>
+      <button class="btn ghost" data-act="tab" data-v="home">मुख्य पानावर जा</button>
     </div>
     ${ADCFG.RESULT_BOX && boxAdsOn() ? `<div class="box-ad res-box" id="res-box"><small>जाहिरात</small>${boxSlotHtml('निकाल पानाच्या तळाशी 300×250 जाहिरात')}</div>` : ''}
   </main>`;
@@ -1698,7 +1702,7 @@ function meView() {
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
       ${reels.meRow()}
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
-      ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
+      ${user ? '<button data-act="logout">' + ic('logout', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
     <section class="me-card danger-zone">
       <b>${ic('warn', 'il')} धोकादायक</b>
@@ -1859,7 +1863,7 @@ function pathView() {
   }
   return `
   <header class="top slim path-top" style="--c:${s.color}">
-    <button class="icon-btn" data-act="tab" data-v="home" aria-label="मागे">${ic('back')}</button>
+    <button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button>
     <span class="pt-ic">${sic(s.id)}</span>
     <div class="grow"><h1>${s.name}</h1><p>धडा ${mr(cur + 1)} • ${mr(Object.values(p.st).reduce((a, b) => a + b, 0))} ★ मिळवले</p></div>
   </header>
@@ -2489,6 +2493,8 @@ function refCard() {
 
 // ---------- गुलाल प्रीमियम: ₹२९/महिना सदस्यता ----------
 let premPrice = `₹${PREMIUM.PRICE}`;
+// ‘₹29.00’ → ‘₹२९’ (सर्वत्र एकसारखी किंमत)
+const priceMr = () => mr(String(premPrice).replace(/[.,]00(?=\D*$)/, '').replace(/\s+/g, ''));
 let premBusy = false;
 function premiumView() {
   const on = premiumOk();
@@ -2507,7 +2513,7 @@ function premiumView() {
       <span class="prem-crown">${ic('crown')}</span>
       <b>गुलाल प्रीमियम</b>
       <p>टॉपर्सची तयारी, जाहिरातींशिवाय</p>
-      <div class="prem-price"><strong>${esc(premPrice)}</strong><span>/ महिना</span></div>
+      <div class="prem-price"><strong>${esc(priceMr())}</strong><span>/ महिना</span></div>
       <small>दिवसाला १ रुपयापेक्षाही कमी • कधीही रद्द करा</small>
     </section>
     <section class="prem-list">${B.map(([i, t, d], k) => (k === 1 || k === 2)
@@ -2515,10 +2521,10 @@ function premiumView() {
       : `<div class="prem-row"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em>${ic('check')}</em></div>`).join('')}</section>
     ${on ? `<section class="prem-on"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${sub ? 'Google Play सदस्यता • दर महिन्याला आपोआप नूतनीकरण' : refDaysLeft() && !permPremium() ? `मित्र-आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : permPremium() ? 'Admin • सर्व विभाग मोफत उघडे' : 'सर्व विभाग उघडे'}</small>
       ${sub ? '<button class="btn ghost" data-act="prem-manage">सदस्यता व्यवस्थापित / रद्द करा</button>' : ''}</section>` : ''}
-    ${!sub ? `<button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(premPrice)}/महिना — प्रीमियम सुरू करा`}</button>
-    <button class="btn link" data-act="prem-restore">आधी घेतलेली सदस्यता परत मिळवा</button>` : ''}
+    ${!sub ? '<button class="btn link" data-act="prem-restore">आधी घेतलेली सदस्यता परत मिळवा</button>' : ''}
     <p class="muted small prem-foot">पेमेंट Google Play मार्फत (UPI / कार्ड). दर महिन्याला आपोआप नूतनीकरण; Play Store → पेमेंट व सदस्यता मधून कधीही रद्द करा. मोफत प्रीमियम हवे? <a data-act="tab" data-v="me">मित्राला आमंत्रण द्या — ${mr(REF_DAYS)} दिवस मोफत</a>.</p>
-  </main>`;
+  </main>
+  ${!sub ? `<div class="prem-bar"><button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(priceMr())}/महिना — प्रीमियम सुरू करा`}</button></div>` : ''}`;
 }
 async function premBuy() {
   if (premBusy) return;
@@ -2632,6 +2638,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
+  navDr = el.closest('.gh-drawer') ? (modalRoot.querySelector('.dr-body')?.scrollTop || 0) : null;
   if (act === 'modal-yes') return closeModal(true);
   if (act === 'modal-pick') return closeModal(el.dataset.v);
   if (act === 'modal-get') {
@@ -2641,7 +2648,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'modal-no') { if (e.target === el) closeModal(false); return; }
   if (el.classList.contains('disabled')) return;
   if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
-  if (act === 'fab-menu') return openFab();
+  if (act === 'fab-menu') return openDrawer();
   if (act === 'dr-open') return openDrawer();
   if (act === 'dr-me') { meTab = el.dataset.v; go('me'); window.scrollTo(0, 0); return; }
   if (act === 'py-filt') return openPyFilt();
@@ -2677,7 +2684,7 @@ document.addEventListener('click', async (e) => {
     case 'nt-time': updateSetting('time', el.dataset.v); await refreshNotify(); return render();
     case 'nt-test': if (await testNotification()) toast('५ सेकंदांत चाचणी सूचना येईल 🔔'); else toast('सूचनांना परवानगी द्या'); return;
     case 'ex-open':
-      if (el.dataset.v === 'syl') { sylId = null; prep.setMode('syl'); go('prep'); window.scrollTo(0, 0); return; }
+      if (el.dataset.v === 'syl') { sylDirect = view !== 'prep'; sylId = null; prep.setMode('syl'); go('prep'); window.scrollTo(0, 0); return; }
       return go('exams');
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
@@ -2762,7 +2769,7 @@ document.addEventListener('click', async (e) => {
     case 'tab':
       if (view === 'result') quiz = null;
       if (el.dataset.v === 'auth') { authMode = 'signup'; authMsg = ''; }
-      return go(el.dataset.v);
+      return go(el.dataset.v, el.closest('.tabbar') ? 'tab' : '');
     case 'pick-exam':
       store.setExam(el.dataset.id);
       rankExam = '';

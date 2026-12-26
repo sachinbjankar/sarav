@@ -102,6 +102,15 @@ const ICONS = {
   // रँकिंग: निळ्या पाटीवर वाढते खांब
   chart: `<defs>${G('ch3a', '#8AB4FF', '#3D5BD9')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#ch3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
     <rect x="18" y="34" width="6" height="12" rx="2" fill="#fff"/><rect x="29" y="25" width="6" height="21" rx="2" fill="#fff"/><rect x="40" y="18" width="6" height="28" rx="2" fill="#FFD54F"/>`,
+  // खेळ: वीज, कोडे, भवन, नकाशा
+  bolt: `<defs>${G('bolt3a', '#FFD54F', '#F08C00')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#bolt3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M35 15 L20 35 h10 l-3 13 L44 27 H33 z" fill="#fff"/>`,
+  puzzle: `<defs>${G('puzzle3a', '#B79CFF', '#6A3BE0')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#puzzle3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M19 23 h8 a5 5 0 1 1 9 0 h9 v8 a5 5 0 1 1 0 9 v7 H19 z" fill="#fff"/>`,
+  bhavan: `<defs>${G('bhavan3a', '#7FD9B0', '#168A55')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#bhavan3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M16 29 L32 18 L48 29 z" fill="#fff"/><path d="M20 32 h4 v10 h-4z M30 32 h4 v10 h-4z M40 32 h4 v10 h-4z" fill="#fff"/><rect x="17" y="43.500" width="30" height="4" rx="2" fill="#fff"/>`,
+  map: `<defs>${G('map3a', '#8AB4FF', '#3D5BD9')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#map3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M17 24 l10 -4 10 4 10 -4 v22 l-10 4 -10 -4 -10 4 z" fill="#fff"/><path d="M27 20 v22 M37 24 v22" stroke="#8AB4FF" stroke-width="2"/><circle cx="32" cy="31" r="4" fill="#D6246E"/>`,
   // प्रीमियम: सोनेरी पाटीवर मुकुट
   crown: `<defs>${G('cr3a', '#FFD54F', '#F08C00')}</defs>${SH}<rect x="9" y="9" width="46" height="44" rx="15" fill="url(#cr3a)"/><path d="M17 17 h18" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
     <path d="M17 41 L19 24 L27 32 L32 20 L37 32 L45 24 L47 41 Z" fill="#fff"/><rect x="17" y="42" width="30" height="4" rx="2" fill="#fff"/>`,

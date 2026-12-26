@@ -88,7 +88,7 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
           return `<button class="ty-item ${b ? (done ? 'done' : 'tried') : ''}" data-act="ty-open" data-id="${p.id}">
             <span class="ty-code">${mr(p.code)}</span>
             <span class="grow"><b>${esc(p.text.split(/\s+/).slice(0, 6).join(' '))}…</b><small>${dateMr(p.date)} • ${mr(p.words)} शब्द</small></span>
-            <span class="ty-best">${b ? `${done ? '✅' : '🕒'} ${mr(b.best)}<small>WPM</small>` : '›'}</span>
+            <span class="ty-best">${b ? `${done ? ic('ok', 'il') : ic('clock', 'il')} ${mr(b.best)}<small>WPM</small>` : '›'}</span>
           </button>`;
         }).join('')}</div>`).join('');
     }
@@ -100,20 +100,20 @@ export function createTyping({ go, render, toast, confirmBox, tabbar, ads }) {
         <small>उतारा निवडा → ७ मिनिटांत टाइप करा → गती (WPM), अचूकता व चुकीचे शब्द लगेच पाहा</small>
       </section>
       ${isNative() || window.innerWidth < 760 ? `<section class="ty-dev">
-        <b>💡 टायपिंग मोबाईलपेक्षा कीबोर्डवर करा — परीक्षेसारखा सराव</b>
-        <div class="ty-opt"><span>💻</span><div class="grow"><b>पर्याय १: संगणक / लॅपटॉपवर उघडा</b>
+        <b>टायपिंग मोबाईलपेक्षा कीबोर्डवर करा — परीक्षेसारखा सराव</b>
+        <div class="ty-opt"><span>${ic('laptop')}</span><div class="grow"><b>पर्याय १: संगणक / लॅपटॉपवर उघडा</b>
           <small>ही लिंक स्वतःला WhatsApp / ई-मेल करा आणि संगणकाच्या ब्राउझरमध्ये (Chrome) उघडा — अ‍ॅप इन्स्टॉल न करता थेट टायपिंग सराव सुरू होईल.</small>
           <code class="ty-url">${TYPING_WEB_URL.replace('https://', '')}</code>
-          <div class="ty-btns"><button class="btn primary" data-act="ty-share">📲 लिंक पाठवा</button><button class="btn ghost" data-act="ty-copy">🔗 कॉपी करा</button></div></div></div>
-        <div class="ty-opt"><span>⌨️</span><div class="grow"><b>पर्याय २: मोबाईलला कीबोर्ड जोडा</b>
+          <div class="ty-btns"><button class="btn primary" data-act="ty-share">${ic('share', 'il')} लिंक पाठवा</button><button class="btn ghost" data-act="ty-copy">${ic('copy', 'il')} कॉपी करा</button></div></div></div>
+        <div class="ty-opt"><span>${ic('keys')}</span><div class="grow"><b>पर्याय २: मोबाईलला कीबोर्ड जोडा</b>
           <small>ब्लूटूथ कीबोर्ड: फोनच्या Settings → Bluetooth → कीबोर्ड जोडा (Pair). किंवा OTG केबलने USB कीबोर्ड लावा. मग इथेच उतारा उघडून टाइप करा. मराठीसाठी Gboard मध्ये “मराठी” भाषा सुरू करा.</small></div></div>
-      </section>` : `<section class="ty-dev pc"><b>💻 तुम्ही संगणकावर आहात — छान!</b><small>मराठी उताऱ्यांसाठी Windows मध्ये Settings → Time &amp; Language → Language → Marathi जोडा व “Marathi (INSCRIPT)” कीबोर्ड निवडा (Win + Space ने भाषा बदला).</small></section>`}
+      </section>` : `<section class="ty-dev pc"><b>${ic('laptop', 'il')} तुम्ही संगणकावर आहात — छान!</b><small>मराठी उताऱ्यांसाठी Windows मध्ये Settings → Time &amp; Language → Language → Marathi जोडा व “Marathi (INSCRIPT)” कीबोर्ड निवडा (Win + Space ने भाषा बदला).</small></section>`}
       <div class="ty-tabs">
         <button class="${sel.lang === 'mr' ? 'on' : ''}" data-act="ty-lang" data-v="mr">मराठी</button>
         <button class="${sel.lang === 'en' ? 'on' : ''}" data-act="ty-lang" data-v="en">English</button>
       </div>
       <div class="ty-chips">${speeds.map((x) => `<button class="${x.speed === sel.speed ? 'on' : ''}" data-act="ty-speed" data-v="${x.speed}">${mr(x.speed)} WPM <small>(${mr(x.count)})</small></button>`).join('')}</div>
-      ${sel.lang === 'mr' ? '<p class="ty-note">📱 मोबाईलवर मराठी टाइप करण्यासाठी Gboard मध्ये “मराठी” कीबोर्ड सुरू करा. परीक्षेत संगणकावर ISM/इनस्क्रिप्ट कीबोर्ड असतो — हा सराव शब्द, शुद्धलेखन व गतीसाठी आहे.</p>' : ''}
+      ${sel.lang === 'mr' ? '<p class="ty-note">मोबाईलवर मराठी टाइप करण्यासाठी Gboard मध्ये “मराठी” कीबोर्ड सुरू करा. परीक्षेत संगणकावर ISM/इनस्क्रिप्ट कीबोर्ड असतो — हा सराव शब्द, शुद्धलेखन व गतीसाठी आहे.</p>' : ''}
       ${body}
       <p class="muted small n-disc">स्रोत: ${esc(index?.source || 'महाराष्ट्र राज्य परीक्षा परिषद, पुणे')}. मूळ उताऱ्यांतील शब्द व चुका जशाच्या तशा ठेवल्या आहेत. ${sel.lang === 'mr' ? 'मराठी उतारे PDF वरून OCR ने तयार केले आहेत; एखादा शब्द चुकीचा दिसल्यास Instagram @sarav.mpsc.police वर कळवा.' : ''}</p>
     </main>

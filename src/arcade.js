@@ -1,6 +1,7 @@
 // 🎮 सराव खेळ — खरे की खोटे, जोड्या जुळवा, पद ओळखा (+ नकाशा खेळ)
 import { TF, PAIRS, POSTS, POST_Q } from './arcade-data.js';
 import { ic } from './icons.js';
+import { i3d } from './icons3d.js';
 
 const MR = '०१२३४५६७८९';
 const mr = (n) => String(n).replace(/\d/g, (d) => MR[d]);
@@ -70,11 +71,11 @@ function addXP(game, score) {
 const RANKS = ['नवशिका', 'अभ्यासू', 'जिद्दी', 'तयारीत', 'पक्का', 'अधिकारी', 'कलेक्टर'];
 
 export const AR_GAMES = [
-  { id: 'gad', ic: '🏰', t: 'गड सर करा', s: 'प्रश्न सोडवा, मशाली पेटवा, गड चढा', tag: 'तुमच्या परीक्षेचे विषय', g: 'g3', free: true, act: 'tab', v: 'gad' },
-  { id: 'tf', ic: '⚡', t: 'खरे की खोटे?', s: '६० सेकंद • कार्ड डावीकडे/उजवीकडे सरकवा', tag: 'विधान प्रश्नांचा सराव', g: 'g1', free: true },
-  { id: 'pairs', ic: '🧩', t: 'जोड्या जुळवा', s: 'समाजसुधारक, वृत्तपत्रे, समित्या, योजना', tag: 'सर्वाधिक विचारला जाणारा घटक', g: 'g2' },
-  { id: 'posts', ic: '🏛️', t: 'पद ओळखा', s: 'राष्ट्रपती ते CAG — कलम, नियुक्ती, शपथ', tag: '३ जीव • पदे गोळा करा', g: 'g3' },
-  { id: 'map', ic: '🗺️', t: 'नकाशा खेळ', s: 'राज्ये, जिल्हे, नद्यांचा प्रवाह, ठिकाणे', tag: '१० खेळ', g: 'g4', act: 'mg-open' },
+  { id: 'gad', ic: 'castle', t: 'गड सर करा', s: 'प्रश्न सोडवा, मशाली पेटवा, गड चढा', tag: 'तुमच्या परीक्षेचे विषय', g: 'g3', free: true, act: 'tab', v: 'gad' },
+  { id: 'tf', ic: 'bolt', t: 'खरे की खोटे?', s: '६० सेकंद • कार्ड डावीकडे/उजवीकडे सरकवा', tag: 'विधान प्रश्नांचा सराव', g: 'g1', free: true },
+  { id: 'pairs', ic: 'puzzle', t: 'जोड्या जुळवा', s: 'समाजसुधारक, वृत्तपत्रे, समित्या, योजना', tag: 'सर्वाधिक विचारला जाणारा घटक', g: 'g2' },
+  { id: 'posts', ic: 'bhavan', t: 'पद ओळखा', s: 'राष्ट्रपती ते CAG — कलम, नियुक्ती, शपथ', tag: '३ जीव • पदे गोळा करा', g: 'g3' },
+  { id: 'map', ic: 'map', t: 'नकाशा खेळ', s: 'राज्ये, जिल्हे, नद्यांचा प्रवाह, ठिकाणे', tag: '१० खेळ', g: 'g4', act: 'mg-open' },
 ];
 
 export function createArcade(ctx) {
@@ -99,25 +100,25 @@ export function createArcade(ctx) {
       const lk = locked(gm); const best = p.best[gm.id];
       return `<button class="ar-tile ${gm.g} ${lk ? 'lk' : ''}" data-act="${gm.act || 'ar-play'}" ${gm.v ? `data-v="${gm.v}"` : ''} data-id="${gm.id}">
         <span class="ar-tile-bg"></span>
-        <span class="ar-tile-ic">${gm.ic}</span>
+        <span class="ar-tile-ic">${i3d(gm.ic)}</span>
         <span class="ar-tile-tx"><em>${esc(gm.tag)}</em><b>${esc(gm.t)}</b><small>${esc(gm.s)}</small>
-        ${best ? `<i>🏆 ${mr(Math.round(best))}</i>` : ''}</span>
-        <span class="ar-tile-go">${lk ? '🔒' : '▶'}</span></button>`;
+        ${best ? `<i>${ic('trophy', 'il')} ${mr(Math.round(best))}</i>` : ''}</span>
+        <span class="ar-tile-go">${lk ? ic('lock') : ic('play', '', true)}</span></button>`;
     };
     return `<div class="ar-screen">
-    <header class="ar-head"><button class="ar-x" data-act="back" aria-label="मागे">‹</button><h1>🎮 खेळा व शिका</h1><button class="ar-x" data-act="ar-sound" aria-label="आवाज चालू/बंद">${soundOn() ? '🔊' : '🔇'}</button></header>
+    <header class="ar-head"><button class="ar-x" data-act="back" aria-label="मागे">${ic('back')}</button><h1>खेळा व शिका</h1><button class="ar-x" data-act="ar-sound" aria-label="आवाज चालू/बंद">${ic(soundOn() ? 'vol' : 'mute')}</button></header>
     <main class="ar-main">
       <section class="ar-player">
         <div class="ar-badge"><span>${mr(L.L)}</span><small>पद</small></div>
         <div class="grow"><b>${RANKS[Math.min(RANKS.length - 1, Math.floor((L.L - 1) / 2))]}</b>
           <div class="ar-xp"><i style="width:${pct}%"></i></div>
           <small>पुढील पदासाठी ${mr(L.need - L.cur)} XP • सर्व सरावाचे XP एकत्र</small></div>
-        <div class="ar-streak"><span>🔥</span><b>${mr(p.streak || 0)}</b><small>दिवस</small></div>
+        <div class="ar-streak"><span>${ic('flame', '', true)}</span><b>${mr(p.streak || 0)}</b><small>दिवस</small></div>
       </section>
-      <p class="ar-why">📊 मागील ८७ प्रश्नपत्रिकांच्या विश्लेषणावरून — ज्या घटकांवर सर्वाधिक प्रश्न येतात, तेच खेळांत.</p>
+      <p class="ar-why">मागील ८७ प्रश्नपत्रिकांच्या विश्लेषणावरून — ज्या घटकांवर सर्वाधिक प्रश्न येतात, तेच खेळांत.</p>
       <div class="ar-grid">${AR_GAMES.map(tile).join('')}</div>
-      ${AR_GAMES.some(locked) ? `<section class="ar-lock"><b>🔒 सर्व खेळ प्रीमियममध्ये</b><p>"खरे की खोटे" व नकाशा अभ्यास मोफत. जोड्या, पद ओळखा व सर्व नकाशा खेळ प्रीमियम सदस्यांसाठी.</p><button class="ar-btn gold" data-act="premium-info">★ गुलाल प्रीमियम</button></section>` : ''}
-      <section class="ar-coll"><b>🏛️ पदांचा संग्रह</b><small>${mr(p.posts.length)}/${mr(POSTS.length)} पदे गोळा केली</small>
+      ${AR_GAMES.some(locked) ? `<section class="ar-lock"><b>${ic('lock', 'il')} सर्व खेळ प्रीमियममध्ये</b><p>"खरे की खोटे" व नकाशा अभ्यास मोफत. जोड्या, पद ओळखा व सर्व नकाशा खेळ प्रीमियम सदस्यांसाठी.</p><button class="ar-btn gold" data-act="premium-info">${ic('crown', 'il')} गुलाल प्रीमियम</button></section>` : ''}
+      <section class="ar-coll"><b>पदांचा संग्रह</b><small>${mr(p.posts.length)}/${mr(POSTS.length)} पदे गोळा केली</small>
         <div class="ar-coll-row">${POSTS.map((x) => `<span class="${p.posts.includes(x.id) ? 'on' : ''}" title="${esc(x.n)}">${p.posts.includes(x.id) ? x.ic : '?'}</span>`).join('')}</div></section>
     </main></div>`;
   }
