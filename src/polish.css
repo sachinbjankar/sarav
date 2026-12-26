@@ -108,6 +108,5 @@ body.ld .n-link, body.ld .ca-src { display: inline-flex; align-items: center; mi
 body.ld :is(.ty-tabs, .ty-chips, .rl-wrap, .rl-feed, .rl-item) small { font-size: 13px; }
 body.ld .prem-foot a, body.ld .prem-foot button { min-height: 44px; }
 body.ld .pb-ms button { min-height: 44px; }
-body.ld .rl-back { margin-right: 8px; }
-body.ld .rl-back + * { font-size: 20px; }
-body.ld [data-act='rl-add'].icon-btn, body.ld .rl-top [data-act='rl-add'] { width: 44px; height: 44px; }
+body.ld .rl-top > b { left: 62px; font-size: 20px; top: calc(20px + var(--safe-t)); }
+body.ld .rl-top .rl-plus { width: 44px; height: 44px; }
