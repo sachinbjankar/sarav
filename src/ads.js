@@ -30,7 +30,7 @@ export async function initAds() {
   if (native) document.documentElement.classList.add('native');
   if (publicWeb) { document.documentElement.classList.add('noads'); setAdHeight(0); return; }
   if (!native) {
-    setAdHeight(56);
+    setAdHeight(bannerWanted ? 56 : 0);
     return;
   }
   try {
@@ -48,7 +48,7 @@ export async function initAds() {
       consentNote = ' (consent फॉर्म नाही)';
     }
     await AdMob.initialize({ initializeForTesting: ADS.TESTING });
-    AdMob.addListener(mod.BannerAdPluginEvents.SizeChanged, (size) => setAdHeight(size.height || 0));
+    AdMob.addListener(mod.BannerAdPluginEvents.SizeChanged, (size) => setAdHeight(bannerWanted ? size.height || 0 : 0));
     AdMob.addListener(mod.BannerAdPluginEvents.Loaded, () => note('banner', 'दिसली ✓'));
     AdMob.addListener(mod.BannerAdPluginEvents.FailedToLoad, (e) => { note('banner', 'नाही: ' + errText(e)); bannerShown = false; });
     ready = true;
@@ -84,6 +84,8 @@ export async function showBanner() {
         isTesting: ADS.TESTING,
       });
       bannerShown = true;
+      // जाहिरात येईपर्यंत विद्यार्थी मुख्य पानावर परत गेला असेल तर पट्टी लपवा
+      if (!bannerWanted) return hideBanner();
       // दाखवत असताना पान बदलले (टॅब-पट्टी आली/गेली) तर नवीन जागी पुन्हा
       if (usedMargin !== bannerMargin) { try { await AdMob.removeBanner(); } catch (_) {} bannerShown = false; if (bannerWanted) showBanner(); }
     }

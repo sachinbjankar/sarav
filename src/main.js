@@ -652,8 +652,8 @@ backend.onAuth(async (u) => {
 });
 
 // ---------- नेव्हिगेशन ----------
-// जाहिरात फक्त निवडक पानांवर — सराव, मी, विषय-मार्ग, तयारी व प्रश्न सोडवताना स्क्रीन मोकळी
-const AD_VIEWS = new Set(['home', 'pyq', 'exams', 'result', 'review', 'nikal', 'ca', 'arcade']);
+// जाहिरात फक्त निवडक पानांवर — मुख्य पान, सराव, मी, विषय-मार्ग, तयारी व प्रश्न सोडवताना स्क्रीन मोकळी
+const AD_VIEWS = new Set(['pyq', 'exams', 'result', 'review', 'nikal', 'ca', 'arcade']);
 const syncBanner = (v) => { if (AD_VIEWS.has(v) && !arcade.inGame(v)) showBanner(); else hideBanner(); };
 // मागे जाण्याचा मार्ग: कुठून आलो ते पान, स्क्रोलची जागा व (मेनूतून आलो असल्यास) मेनू लक्षात ठेवतो
 let trail = [];
