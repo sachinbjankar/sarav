@@ -9,14 +9,25 @@ const env = await initializeTestEnvironment({ projectId: PID, firestore: { rules
 const wk = Math.floor((Date.now() + 19800000 - 345600000) / 604800000);
 // खऱ्या पेपरमधून १०० प्रश्न
 const idx = JSON.parse(fs.readFileSync('public/pyq/index.json')); const key = [];
-for (const p of idx) { if (key.length >= 100) break; const f = `public/pyq/${p.id}.json`; if (!fs.existsSync(f)) continue; for (const q of JSON.parse(fs.readFileSync(f)).q) if (key.length < 100) key.push([`${p.id}:${q.n}`, q.a]); }
+for (const p of idx) { if (key.length >= 100) break; const f = `public/${p.file}`; for (const q of JSON.parse(fs.readFileSync(f)).q) if (key.length < 100) key.push([`${p.id}:${q.n}`, q.a]); }
 const ids = key.map((k) => k[0]).join(',');
 const sheet = (right, wrong) => key.map(([, a], i) => (i < right ? a : i < right + wrong ? (a + 1) % 4 : '-')).join('');
 const entry = (o = {}) => ({ name: 'चाचणी', dist: 'पुणे', exam: 'police', net: 60, total: 100, secs: 3000, ids, ans: sheet(60, 0), dev: 'd1', at: serverTimestamp(), ...o });
 const put = (uid, e, w = wk, dev = e.dev) => { const db = env.authenticatedContext(uid).firestore(); const b = writeBatch(db); b.set(doc(db, `weekly/w${w}/entries/${uid}`), e); b.set(doc(db, `weekly/w${w}/devs/${dev}`), { uid }); return b.commit(); };
+// अपयश आल्यास कोणती अट चुकते ते दाखवा
+async function why() {
+  const src = fs.readFileSync('firestore.rules', 'utf8'); const at = src.indexOf('allow create', src.indexOf('match /entries/{uid} {\n        allow get: if isMe(uid);')); const end = src.indexOf(';', at);
+  const cl = src.slice(at, end).replace('allow create: if ', '').split('&&').map((x) => x.trim());
+  for (const c of cl) {
+    const e2 = await initializeTestEnvironment({ projectId: 'demo-why', firestore: { rules: src.slice(0, at) + `allow create: if ${c}` + src.slice(end) } });
+    const db = e2.authenticatedContext('a').firestore(); const b = writeBatch(db); b.set(doc(db, `weekly/w${wk}/entries/a`), entry()); b.set(doc(db, `weekly/w${wk}/devs/d1`), { uid: 'a' });
+    try { await b.commit(); console.log('  चालते:', c); } catch (x) { console.log('  अडते :', c, String(x.message).slice(0, 200)); }
+    await e2.clearFirestore();
+  }
+}
 let n = 0; const ok = async (t, p) => { await p; n++; console.log('ok', t); };
 
-await ok('पहिली नोंद', assertSucceeds(put('a', entry())));
+await ok('पहिली नोंद', assertSucceeds(put('a', entry())).catch(async (e) => { await why(); throw e; }));
 await ok('तीच व्यक्ती पुन्हा नाही', assertFails(put('a', entry({ net: 90 }))));
 await ok('त्याच फोनवरून दुसरे खाते नाही', assertFails(put('b', entry())));
 await ok('दुसरा फोन चालतो', assertSucceeds(put('b', entry({ dev: 'd2' }))));

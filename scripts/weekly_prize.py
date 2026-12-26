@@ -65,11 +65,12 @@ num = lambda v: float(v or 0)
 
 
 def questions(pid, cache={}):
-    if pid not in cache:
-        f = os.path.join(ROOT, "pyq", f"{pid}.json")
-        p = json.load(open(f, encoding="utf-8")) if re.fullmatch(r"[\w-]+", pid) and os.path.exists(f) else {"q": []}
-        cache[pid] = {str(q["n"]): q["a"] for q in p["q"]}
-    return cache[pid]
+    if not cache:   # पेपरची फाइल index.json मधील नावाने (काहींना -v2 इ. नाव असते)
+        for p in json.load(open(os.path.join(ROOT, "pyq", "index.json"), encoding="utf-8")):
+            cache[p["id"]] = p["file"]
+    if isinstance(cache.get(pid), str):
+        cache[pid] = {str(q["n"]): q["a"] for q in json.load(open(os.path.join(ROOT, cache[pid]), encoding="utf-8"))["q"]}
+    return cache.get(pid) or {}
 
 
 def recount(e, negs, min_secs):
