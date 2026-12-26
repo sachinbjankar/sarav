@@ -96,6 +96,9 @@ export const backend = {
     save();
   },
 
+  async prizeSubmit(p) { await wait(); db.prize ||= {}; if (db.prize[p.w]) return { ok: false, reason: 'used' }; db.prize[p.w] = p; save(); return { ok: true }; },
+  async prizeWinner() { return null; },
+
   // ---- निकालापूर्वी निकाल ----
   // डेमो: खऱ्या विद्यार्थ्यांऐवजी नमुना वितरण (स्पष्टपणे "डेमो" म्हणून दाखवले जाते).
   async nikalSubmit(examId, entryId, score) {

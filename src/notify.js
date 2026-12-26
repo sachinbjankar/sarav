@@ -4,12 +4,12 @@
 //  • परीक्षा आठवण: ३० दिवस / ७ दिवस / उद्या / आज + ‘निकालापूर्वी निकाल’ सुरू
 //  • रविवार पेपर: मागील प्रश्नपत्रिका सोडवण्याची आठवण
 //  • ३ दिवस अ‍ॅप उघडले नाही तर एक आठवण
-// नवीन पेपर/प्रश्न आल्याची तात्काळ सूचना (push) — Firebase Cloud Messaging सुरू झाल्यावर.
+//  • तात्काळ सूचना (push): नवीन पेपर, परीक्षेची तारीख, निकाल — Firebase Cloud Messaging (topics; पाठवणे: .github/workflows/notify.yml)
 import { Capacitor } from '@capacitor/core';
 import { ic } from './icons.js';
 
 const KEY = 'sarav.notify';
-const DEF = { on: true, daily: true, time: '19:00', exam: true, sunday: true, comeback: true, asked: false };
+const DEF = { on: true, daily: true, time: '19:00', exam: true, sunday: true, comeback: true, news: true, asked: false };
 const ID = { daily: 100, exam: 200, sunday: 300, comeback: 400, test: 999 };
 const D = '०१२३४५६७८९';
 const mr = (n) => String(n).replace(/\d/g, (d) => D[d]);
@@ -99,10 +99,48 @@ export async function testNotification() {
   return true;
 }
 
+// ---------- तात्काळ सूचना (push) ----------
+// फोन दोन गटांत (topic) नोंदवला जातो: all + निवडलेली परीक्षा (ex_grc). सेटिंग बंद केल्यास नोंद काढली जाते.
+const TOPICS = 'sarav.topics';
+let FM = null;
+let fmBusy = false;
+async function push() {
+  if (!isNative()) return false;
+  try { if (!FM) FM = (await import('@capacitor-firebase/messaging')).FirebaseMessaging; return true; } catch (_) { return false; }
+}
+export async function syncTopics(examId) {
+  if (fmBusy || !(await push())) return; const m = FM;
+  const s = notifySettings();
+  const want = s.on && s.news && (await permissionState()) === 'granted' ? ['all', ...(examId ? [`ex_${examId}`] : [])] : [];
+  let have = [];
+  try { have = JSON.parse(localStorage.getItem(TOPICS) || '[]'); } catch (_) { /* ignore */ }
+  if (want.join() === have.join()) return;
+  fmBusy = true;
+  try {
+    for (const topic of have.filter((t) => !want.includes(t))) { await m.unsubscribeFromTopic({ topic }); have = have.filter((t) => t !== topic); }
+    for (const topic of want.filter((t) => !have.includes(t))) { await m.subscribeToTopic({ topic }); have = [...have, topic]; }
+  } catch (_) { /* इंटरनेट नाही — पुढच्या वेळी */ }
+  try { localStorage.setItem(TOPICS, JSON.stringify(want.every((t) => have.includes(t)) && have.length === want.length ? want : have)); } catch (_) { /* ignore */ }
+  fmBusy = false;
+}
+async function pushListeners(handler) {
+  if (!(await push())) return; const m = FM; const p = LN;
+  try {
+    await p?.createChannel?.({ id: 'news', name: 'नवीन पेपर व परीक्षा बातम्या', importance: 4, visibility: 1 });
+    m.addListener('notificationActionPerformed', (e) => handler(e.notification?.data?.go || 'home'));
+    // ॲप उघडे असताना आलेली सूचनाही दिसावी
+    m.addListener('notificationReceived', (e) => {
+      const n = e.notification || {};
+      if (n.title) p?.schedule({ notifications: [{ id: 500 + (Date.now() % 400), title: n.title, body: n.body || '', channelId: 'news', extra: { go: n.data?.go || 'home' } }] }).catch(() => {});
+    });
+  } catch (_) { /* ignore */ }
+}
+
 // सूचनेवर टॅप → योग्य पानावर
 export async function onTap(handler) {
   if (!(await plugin())) return; const p = LN;
   p.addListener('localNotificationActionPerformed', (e) => handler(e.notification?.extra?.go || 'home'));
+  pushListeners(handler);
 }
 
 export function updateSetting(k, v) { const s = notifySettings(); s[k] = v; saveSettings(s); return s; }
@@ -124,6 +162,7 @@ export function notifyCard(perm) {
     <label class="nt-row nt-main"><span class="nt-ic">${ic('bell')}</span><span class="grow"><b>सर्व सूचना</b><small>अ‍ॅप बंद असतानाही आठवण</small></span>
       <input type="checkbox" class="nt-sw" data-nt="on" ${s.on ? 'checked' : ''}><i class="nt-tg"></i></label>
     ${warn}
+    ${row('news', 'scroll', 'नवीन पेपर व परीक्षा बातम्या', 'नवीन पेपर, तारीख बदल, निकाल — लगेच')}
     ${row('daily', 'zap', 'आजची प्रश्नमंजुषा आठवण', 'चाचणी बाकी असेल तरच')}
     <div class="nt-times ${s.on && s.daily ? '' : 'off'}">${times.map(([v, l]) => `<button class="${s.time === v ? 'on' : ''}" data-act="nt-time" data-v="${v}">${l}</button>`).join('')}</div>
     ${row('exam', 'cal', 'परीक्षा आठवण', '३० दिवस, ७ दिवस, उद्या, आज + निकाल सुरू')}

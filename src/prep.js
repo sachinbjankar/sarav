@@ -146,10 +146,10 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
     const co = coOf(exam().id);
     const cut = co ? (() => { const [a1, b1] = pt(co, 98); const [a2, b2] = pt(co, 134); return `<line x1="${a1.toFixed(0)}" y1="${b1.toFixed(0)}" x2="${a2.toFixed(0)}" y2="${b2.toFixed(0)}" class="pb-cut" stroke="#1E2A5A" stroke-width="3" stroke-dasharray="4 3"/><text x="${(a2 + (co > 50 ? 4 : -4)).toFixed(0)}" y="${(b2 - 5).toFixed(0)}" text-anchor="${co > 50 ? 'start' : 'end'}" class="pb-gt pb-cutt">कट-ऑफ ${mr(co)}</text>`; })() : '';
     const v = ready ? sc : 0; const [nx, ny] = pt(v, 60);
-    return `<svg class="pb-gauge" viewBox="0 ${co ? -20 : 0} 320 ${co ? 192 : 172}" role="img" aria-label="अंदाजित गुण ${ready ? sc : 'अजून नाही'}">${arcs}${cut}
+    return `<svg class="pb-gauge" viewBox="0 ${co ? -20 : 0} 320 ${co ? 206 : 186}" role="img" aria-label="अंदाजित गुण ${ready ? sc : 'अजून नाही'}">${arcs}${cut}
       ${ready ? `<line class="pb-needle" x1="${cx}" y1="${cy}" x2="${nx.toFixed(0)}" y2="${ny.toFixed(0)}" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` : ''}<circle cx="${cx}" cy="${cy}" r="11" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#1E2A5A"/>
       <text x="${cx}" y="${cy - 58}" text-anchor="middle" class="pb-gn">${ready ? mr(sc) : '?'}</text><text x="${cx}" y="${cy - 40}" text-anchor="middle" class="pb-gs">/१०० अंदाजित गुण</text>
-      <text x="26" y="168" class="pb-gt" fill="#FFB3A8">सुरुवात</text><text x="294" y="168" text-anchor="end" class="pb-gt" fill="#B8F5D6">उत्तम तयारी</text></svg>`;
+      <text x="30" y="170" class="pb-gt" fill="#FFB3A8">सुरुवात</text><text x="290" y="170" text-anchor="end" class="pb-gt" fill="#B8F5D6">उत्तम तयारी</text></svg>`;
   }
 
   // मुख्य पानावरील कार्ड
@@ -181,6 +181,7 @@ export function createPrep({ exam, subj, poolOf, tabbar, sylSection, diagShort, 
       ${coOf(ex.id) ? `<p class="pb-conote">${coNote(ex.id)}</p>` : ''}
       ${e.firm ? `<div class="pb-confrow">${confHtml(e.conf)}${e.conf < 3 ? `<small>${mr(e.conf === 1 ? 60 : 150)} प्रश्नांनंतर ${CONF[e.conf + 1]}</small>` : ''}</div>` : ''}
       ${(() => { const sp = speed(); const acc = e.rows.filter((x) => x.acc !== null); const a = acc.length ? Math.round((acc.reduce((s, x) => s + x.acc * x.n, 0) / acc.reduce((s, x) => s + x.n, 0)) * 100) : null;
+        if (!e.n) return `<button class="pb-first" data-act="start" data-mode="daily">${ic('play', 'il', true)} पहिली चाचणी द्या</button>`;
         return `<div class="pb-chips"><div><b>${ic('flame', 'il fl')}${mr(store.streak())}</b><small>सलग दिवस</small></div><div><b>${mr(e.n)}</b><small>प्रश्न</small></div><div><b>${a !== null ? `${mr(a)}%` : '—'}</b><small>अचूकता</small></div><div><b class="${sp && sp > examSecs() * 1.15 ? 'slow' : ''}">${sp ? `${mr(sp)}<i>से.</i>` : '—'}</b><small>प्रति प्रश्न</small></div></div>`; })()}` : ''}
     </header>`;
     let body = '';

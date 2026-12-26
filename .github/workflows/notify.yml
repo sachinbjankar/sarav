@@ -1,0 +1,31 @@
+name: Send notification
+# विद्यार्थ्यांना तात्काळ सूचना. Actions → Send notification → Run workflow.
+# send = yes निवडल्याशिवाय फक्त तपासणी होते; कोणालाही सूचना जात नाही.
+on:
+  workflow_dispatch:
+    inputs:
+      title: { description: 'शीर्षक (६५ अक्षरांपर्यंत)', required: true }
+      body: { description: 'मजकूर', required: true }
+      go: { description: 'टॅप केल्यावर उघडणारे पान', type: choice, options: [home, exams, pyq, nikal, daily], default: home }
+      topic: { description: 'कोणाला', type: choice, options: [all, ex_mpsc, ex_grb, ex_grc, ex_police, ex_talathi, ex_zp], default: all }
+      send: { description: 'खरोखर पाठवायची?', type: choice, options: ['no', 'yes'], default: 'no' }
+  push:
+    branches: [next]
+    paths: [scripts/notify.py, .github/workflows/notify.yml]
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - run: pip install -q google-auth requests && python3 scripts/notify.py
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          TITLE: ${{ inputs.title || 'चाचणी सूचना' }}
+          BODY: ${{ inputs.body || 'ही फक्त तपासणी आहे' }}
+          GO: ${{ inputs.go || 'home' }}
+          TOPIC: ${{ inputs.topic || 'all' }}
+          SEND: ${{ github.event_name == 'workflow_dispatch' && inputs.send || 'no' }}

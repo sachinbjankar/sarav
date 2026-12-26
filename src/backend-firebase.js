@@ -18,7 +18,6 @@ import {
   getFirestore, doc, collection, getDoc, setDoc, updateDoc, deleteDoc, query, where, orderBy, limit, getDocs,
   getCountFromServer, increment, serverTimestamp, writeBatch, addDoc, arrayUnion, arrayRemove, deleteField,
 } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 import { firebaseConfig } from './config.js';
 import { codeFor } from './referral.js';
 import { scoreField, weekIndex } from './backend-common.js';
@@ -26,7 +25,6 @@ import { scoreField, weekIndex } from './backend-common.js';
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const fns = getFunctions(app, 'asia-south1');
 
 const toUser = (u) => (u ? { uid: u.uid, email: u.email, name: u.displayName || '' } : null);
 
@@ -55,6 +53,7 @@ export const backend = {
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password));
     await deleteDoc(doc(db, 'players', u.uid));
     await deleteDoc(doc(db, 'users', u.uid));
+    try { await deleteDoc(doc(db, 'refclaims', u.uid)); } catch (_) { /* नसेल */ }
     try { await deleteDoc(doc(db, 'refcodes', codeFor(u.uid))); } catch (_) { /* नसेल */ }
     try { const mine = await getDocs(query(collection(db, 'reels'), where('uid', '==', u.uid))); await Promise.all(mine.docs.map((d) => deleteDoc(d.ref))); } catch (_) { /* नसेल */ }
     // 👥 मित्र मंडळ: स्वतःचे निकाल व आव्हाने पुसा; अध्यक्ष असल्यास मंडळ हटवा, नाहीतर सोडा
@@ -82,9 +81,10 @@ export const backend = {
     if (!(await getDoc(r)).exists()) await setDoc(r, { uid });
     return code;
   },
-  // मित्राने खाते तयार केल्यावर दावा — सर्व तपासणी व +५ दिवस सर्व्हरवर (functions/index.js → claimReferral)
+  // मित्राने खाते तयार केल्यावर दावा नोंदवा — तपासणी व +५ दिवस scripts/referrals.py देतो (GitHub Action, दर अर्ध्या तासाने)
   async claimReferral(code, dev) {
-    try { return (await httpsCallable(fns, 'claimReferral')({ code, dev })).data; }
+    const uid = auth.currentUser?.uid; if (!uid) return { ok: false, reason: 'login' };
+    try { await setDoc(doc(db, 'refclaims', uid), { code: String(code).toUpperCase(), dev: String(dev || '').slice(0, 64), at: serverTimestamp() }); return { ok: true }; }
     catch (e) { return { ok: false, reason: e.code || 'error' }; }
   },
 
@@ -117,6 +117,23 @@ export const backend = {
     const f = scoreField(exam, period);
     const snap = await getDocs(query(collection(db, 'players'), orderBy(f, 'desc'), limit(50)));
     return snap.docs.map((d) => ({ uid: d.id, name: d.data().name, dist: d.data().dist, pts: d.data()[f] || 0 }));
+  },
+
+  // ---- 🎁 साप्ताहिक बक्षीस: आठवड्याला एका खात्याची व एका फोनची एकच नोंद (बदलता येत नाही) ----
+  async prizeSubmit(p) {
+    const u = auth.currentUser; if (!u) return { ok: false, reason: 'err' };
+    const w = doc(db, 'weekly', `w${p.w}`); const dev = String(p.dev || '').slice(0, 64) || u.uid;
+    if ((await getDoc(doc(w, 'entries', u.uid))).exists()) return { ok: false, reason: 'used' };
+    if ((await getDoc(doc(w, 'devs', dev))).exists()) return { ok: false, reason: 'device' };
+    const b = writeBatch(db);
+    b.set(doc(w, 'entries', u.uid), { name: p.name.slice(0, 30), dist: p.dist.slice(0, 30), exam: p.exam, net: p.net, total: p.total, secs: p.secs, ids: p.ids, ans: p.ans, dev, at: serverTimestamp() });
+    b.set(doc(w, 'devs', dev), { uid: u.uid });
+    await b.commit();
+    return { ok: true };
+  },
+  async prizeWinner(wk) {
+    const s = await getDoc(doc(db, 'weekly', `w${wk}`));
+    return s.exists() && s.data().win ? { w: wk, ...s.data().win } : null;
   },
 
   // ---- निकालापूर्वी निकाल: एका परीक्षेसाठी प्रति वापरकर्ता एक नोंद ----

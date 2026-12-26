@@ -476,7 +476,7 @@ export function createMandal(d) {
     if (!user()) return '';
     const st = lsGet().st || {};
     const m = mine[0];
-    if (!m) return `<button class="md-home" data-act="md-open"><img class="md-hthumb" src="./mandal/win-sq.webp" alt="" loading="lazy"><span class="grow"><b>मित्र मंडळ <em class="md-new-tag">नवीन</em></b><small>मित्रांचा गट बनवा • रोज एकच पेपर — कोण पहिला?</small></span><span class="gm-arr">›</span></button>`;
+    if (!m) return ''; // गट नसेल तर मुख्य पानावर फक्त टाइल
     const s = st[m.code]; const fresh = s && s.day === today();
     const line = fresh ? (s.done ? `आज #${mr(s.rank)} • ${mr(s.doneN)}/${mr(s.n)} जणांनी दिले` : `${mr(s.doneN)}/${mr(s.n)} मित्रांनी आव्हान दिले — तुमचे बाकी!`) : 'आजचे मंडळ आव्हान तयार आहे';
     return `<button class="md-home ${fresh && s.done ? 'done' : ''}" data-act="md-go" data-c="${m.code}"><span class="md-hpic"><img class="md-hthumb" src="./mandal/exam-sq.webp" alt="" loading="lazy">${badge(m.crest, 'mini')}</span><span class="grow"><b>${esc(m.name)}${mine.length > 1 ? ` <em class="md-more">+${mr(mine.length - 1)}</em>` : ''}</b><small>${line}</small></span><span class="md-hgo">${fresh && s.done ? 'पाहा' : 'खेळा'}</span></button>`;

@@ -1,0 +1,23 @@
+name: Weekly prize winner
+# दर सोमवारी पहाटे मागील आठवड्याचा विजेता निवडतो (public/prize.json मध्ये "on": true असेल तरच).
+on:
+  schedule:
+    - cron: '20 19 * * 0'
+    - cron: '20 1 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: weekly-prize
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            public
+          sparse-checkout-cone-mode: true
+      - run: pip install -q google-auth requests && python3 scripts/weekly_prize.py
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}

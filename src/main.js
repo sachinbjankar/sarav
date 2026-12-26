@@ -9,6 +9,7 @@ import '@fontsource/baloo-2/latin-800.css';
 import './style.css';
 import './gulal-colors.css';
 import './gulal.css';
+import './polish.css'; // शेवटी: एकसारखे टॅब, बटणे, अक्षर-आकार
 
 import { Capacitor } from '@capacitor/core';
 import { SUBJECTS, EXAMS, QUESTIONS, loadBank, full, LV_MIX, examLevels, tagHas } from './questions.js';
@@ -23,7 +24,10 @@ import { createPlanner } from './planner.js';
 import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { createMandal } from './mandal.js';
-import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, markAsked, isNative } from './notify.js';
+import { createCareer } from './career.js';
+import { createPrize } from './prize.js';
+import { createGad } from './gad.js';
+import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, syncTopics, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, nextExam, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
@@ -126,6 +130,36 @@ const mandal = createMandal({
   pyqList: (eid) => pyqFor(eid).filter((p) => !p.model && !p.draft),
   loadPyq: () => (pyqIndex.length ? Promise.resolve() : loadPyqIndex()),
   startChallenge: (ctx) => startMandal(ctx),
+});
+// 🧭 करिअर मार्ग — वय व शिक्षणानुसार कोणत्या सरकारी परीक्षा (src/career.js, public/career.json)
+const career = createCareer({
+  mr, esc, ic, i3d, view: () => view, go: (v) => go(v), render: () => render(), tabbar: () => (store.get().exam ? tabbar() : ''),
+  localJson: (p) => localJson(p), remoteJson: (p, m) => remoteJson(p, m), share: (t) => shareText(t),
+  practise: (id) => { if (store.get().exam !== id) { store.setExam(id); rankExam = ''; syncProgress(); toast(`${examById[id].name} निवडली`); } go('home'); },
+});
+const careerRow = () => `<button class="cr-row" data-act="cr-open">${i3d('map')}<span class="grow"><b>करिअर मार्ग</b><small>तुमच्या वय व शिक्षणावर कोणत्या सरकारी परीक्षा देता येतील?</small></span>${ic('chev')}</button>`;
+// 🎁 साप्ताहिक बक्षीस — LIVE टेस्टचा पहिला क्रमांक (src/prize.js, public/prize.json)
+const prize = createPrize({
+  mr, esc, ic, i3d, backend, view: () => view, go: (v) => go(v), render: () => render(), tabbar: () => tabbar(), user: () => user, deviceId: () => deviceId(),
+  playerName: () => player?.name || user?.name || '', playerDist: () => player?.dist || '', localJson: (p) => localJson(p), remoteJson: (p, m) => remoteJson(p, m),
+});
+// 🏰 गड सर करा — प्रश्न सोडवून मशाली पेटवत गड चढा (src/gad.js)
+const gad = createGad({
+  mr, esc, mrT: (t) => mrD(t), toast: (m) => toast(m), examId: () => exam().id,
+  subjects: () => exam().subjects.map((sid) => ({ sid, n: { panchayat: 'पंचायत राज', paryavaran: 'पर्यावरण', csat: 'CSAT', buddhimatta: 'बुद्धिमत्ता' }[sid] || subj[sid].name })),
+  // कार्डात मावतील असेच छोटे प्रश्न
+  question: (sid) => {
+    const e = exam(); let best = null;
+    for (let t = 0; t < 8; t++) {
+      const list = (sid ? fromSubject(e, sid, 8) : balanced(e, 8)).map(full).filter((q) => q?.o?.length === 4 && !/<[a-z]/i.test(q.q));
+      const ok = list.find((q) => q.q.length <= 120 && !q.q.includes('\n') && q.o.every((o) => String(o).length <= 42));
+      if (ok) return ok;
+      best = best || list.sort((a, b) => a.q.length - b.q.length)[0] || null;
+    }
+    return best;
+  },
+  record: (q, ok) => { store.record(q.id, ok, q.s); },
+  share: (n) => shareText(`🏰 मी 'गुलाल' ॲपमध्ये ${mr(n)} ${n > 1 ? 'गड सर केले' : 'गड सर केला'}! प्रश्न सोडवा, मशाली पेटवा आणि तुम्हीही गड चढा.\n${inviteUrl(user ? codeFor(user.uid) : '')}`),
 });
 const nikal = createNikal({ backend, go: (v) => go(v), render: () => render(), toast: (m) => toast(m), confirmBox: (...a) => confirmBox(...a), exam, tabbar: () => tabbar(), user: () => user, noticeById });
 
@@ -524,6 +558,7 @@ async function finish() {
     try { localStorage.setItem(PYQ_KEY, JSON.stringify(st)); } catch (_) { /* ignore */ }
   }
   quiz.secs = Math.round((Date.now() - quiz.started) / 1000);
+  if (quiz.mode === 'wmock' && !quiz.learn) prize.submit(quiz);
   quiz.pts = quiz.ranked ? score * POINTS_PER_CORRECT : 0;
   let xp = score * POINTS_PER_CORRECT;
   if (quiz.mode === 'level') {
@@ -596,7 +631,7 @@ async function claimPendingReferral() {
   const r = referredBy();
   if (!user || !r || claimDone()) return;
   const res = await backend.claimReferral(r.code, deviceId());
-  if (res?.ok) { markClaimDone(); toast(`मित्राच्या आमंत्रणाची नोंद झाली — त्यांना ${mr(REF_DAYS)} दिवस प्रीमियम मिळाले`); }
+  if (res?.ok) { markClaimDone(); toast(`मित्राच्या आमंत्रणाची नोंद झाली — त्यांना ${mr(REF_DAYS)} दिवस प्रीमियम मिळतील`); }
   else if (['used', 'self', 'device', 'old', 'max', 'code'].includes(res?.reason)) markClaimDone(); // पुन्हा प्रयत्न नको
 }
 
@@ -622,8 +657,10 @@ backend.onAuth(async (u) => {
       await claimPendingReferral();
       syncProgress();
       flushScores();
+      prize.flush();
     } catch (_) { /* ऑफलाइन */ }
   }
+  prize.load();
   await reels.refreshAdmin();
   setAdFree(premiumOk);
   if (['me', 'rank', 'auth', 'home', 'reel-add'].includes(view)) {
@@ -632,10 +669,23 @@ backend.onAuth(async (u) => {
 });
 
 // ---------- नेव्हिगेशन ----------
-// जाहिरात फक्त निवडक पानांवर — सराव, मी, विषय-मार्ग, तयारी व प्रश्न सोडवताना स्क्रीन मोकळी
-const AD_VIEWS = new Set(['home', 'pyq', 'exams', 'result', 'review', 'nikal', 'ca', 'arcade']);
+// जाहिरात फक्त निवडक पानांवर — मुख्य पान, सराव, मी, विषय-मार्ग, तयारी व प्रश्न सोडवताना स्क्रीन मोकळी
+const AD_VIEWS = new Set(['pyq', 'exams', 'result', 'review', 'nikal', 'ca', 'arcade']);
 const syncBanner = (v) => { if (AD_VIEWS.has(v) && !arcade.inGame(v)) showBanner(); else hideBanner(); };
-function go(v) {
+// मागे जाण्याचा मार्ग: कुठून आलो ते पान, स्क्रोलची जागा व (मेनूतून आलो असल्यास) मेनू लक्षात ठेवतो
+let trail = [];
+let navDr = null; // मेनूमधून उघडले असल्यास मेनूची स्क्रोल-जागा
+const NO_TRAIL = new Set(['quiz', 'auth', 'welcome', 'nikal-entry', 'typing-run', 'md-new', 'md-join', 'md-ch', 'reel-add', 'mg-play', 'ar-tf', 'ar-pairs', 'ar-posts']);
+function go(v, how = '') {
+  if (v !== view && how !== 'back') {
+    const at = trail.findIndex((x) => x.v === v);
+    if (v === 'home') trail = [];
+    else if (how === 'tab') trail = [{ v: 'home', y: 0 }];
+    else if (at >= 0) trail = trail.slice(0, at);
+    else if (!NO_TRAIL.has(view) && booted) trail.push({ v: view, y: window.scrollY, dr: navDr });
+  }
+  navDr = null;
+  if (v === 'quiz') document.querySelectorAll('.toast').forEach((x) => x.remove());
   view = v;
   syncBanner(v);
   render();
@@ -644,6 +694,19 @@ function go(v) {
   if (v === 'rank') loadRank();
 }
 
+// आधीच्या पानावर त्याच जागी परत; मार्ग नसेल तर ठरलेले पान
+function goBack(fallback = 'home') {
+  let p = trail.pop();
+  while (p && (p.v === view || ((p.v === 'result' || p.v === 'review') && !quiz))) p = trail.pop();
+  if (!p) return go(fallback, 'back');
+  go(p.v, 'back');
+  const put = () => { if (view === p.v) window.scrollTo(0, p.y); };
+  put(); requestAnimationFrame(put); setTimeout(put, 120);
+  if (p.dr != null) { openDrawer(true); const b = modalRoot.querySelector('.dr-body'); if (b) b.scrollTop = p.dr; }
+}
+
+const upTo = (t) => goBack(t);
+let sylDirect = false;
 async function back() {
   if (modalRoot.firstChild) return closeModal(false);
   if (view === 'quiz') {
@@ -651,32 +714,31 @@ async function back() {
       if (await confirmBox('मंडळ आव्हान अर्धवट सोडायचे?<br><small>तोपर्यंतचे गुण मंडळात मोजले जातील — पुन्हा देता येणार नाही.</small>', 'हो, जमा करा', 'नाही')) { stopTimer(); const q = quiz; await mandal.submit(q); quiz = null; go('md-home'); }
       return;
     }
-    if (await confirmBox('चाचणी अर्धवट सोडायची?', 'हो, सोडा', 'नाही')) { stopTimer(); quiz = null; go('home'); }
-  } else if (view === 'review') go('result');
+    if (await confirmBox('चाचणी अर्धवट सोडायची?', 'हो, सोडा', 'नाही')) { stopTimer(); quiz = null; goBack('home'); }
+  } else if (career.back()) return;
+  else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
-  else if (view === 'auth') go('me');
-  else if (view === 'prep' && prep.mode() === 'syl') { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
-  else if (view === 'prep') go('home');
-  else if (view === 'ca') go('home');
-  else if (view === 'pyq-topic' || view === 'pyq-search') go('pyq');
-  else if (view === 'pyq-detail') go(pyqFrom === 'home' ? 'home' : 'pyq');
-  else if (view === 'plan') { if (planner.cancelSetup()) render(); else go('home'); }
-  else if (view === 'reels') go('home');
-  else if (view === 'reel-add') go('reels');
-  else if (view === 'reel-admin') go('me');
-  else if (view === 'path') go('prac');
-  else if (view === 'saved' || view === 'rank') go('me');
+  else if (view === 'auth') goBack('me');
+  else if (view === 'prep' && prep.mode() === 'syl' && !sylDirect) { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
+  else if (view === 'prep') { sylDirect = false; goBack('home'); }
+  else if (view === 'pyq-topic' || view === 'pyq-search') goBack('pyq');
+  else if (view === 'pyq-detail') goBack(pyqFrom === 'home' ? 'home' : 'pyq');
+  else if (view === 'plan') { if (planner.cancelSetup()) render(); else goBack('home'); }
+  else if (view === 'reel-add') goBack('reels');
+  else if (view === 'reel-admin') goBack('me');
+  else if (view === 'path') goBack('prac');
+  else if (view === 'saved' || view === 'rank') goBack('me');
   else if (view === 'mg-play') mapgame.click('mg-quit');
   else if (arcade.inGame(view)) arcade.click('ar-quit');
-  else if (arcade.backTarget(view)) go(arcade.backTarget(view));
-  else if (mapgame.backTarget(view)) go(mapgame.backTarget(view));
-  else if (nikal.backTarget(view)) go(nikal.backTarget(view));
+  else if (arcade.backTarget(view)) upTo(arcade.backTarget(view));
+  else if (mapgame.backTarget(view)) upTo(mapgame.backTarget(view));
+  else if (nikal.backTarget(view)) upTo(nikal.backTarget(view));
   else if (view === 'result' && quiz?.mandal) go('md-home');
-  else if (mandal.backTarget(view)) go(mandal.backTarget(view));
-  else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) go(t === 'prac' && !store.get().exam ? 'pick' : t); }
+  else if (mandal.backTarget(view)) upTo(mandal.backTarget(view));
+  else if (typing.isTyping(view)) { const t = await typing.backTarget(view); if (t) upTo(t === 'prac' && !store.get().exam ? 'pick' : t); }
   else if (view === 'pick' && !store.get().exam) {
     /* पहिल्यांदा परीक्षा निवडल्याशिवाय पुढे नाही */
-  } else if (view !== 'home') go('home');
+  } else if (view !== 'home') goBack('home');
   else if (Capacitor.isNativePlatform()) {
     const { App } = await import('@capacitor/app');
     App.exitApp();
@@ -730,6 +792,7 @@ function closeModal(val) {
   if (modalResolve) { const r = modalResolve; modalResolve = null; r(val); }
 }
 function toast(msg) {
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
   const t = document.createElement('div');
   t.className = 'toast';
   t.textContent = msg;
@@ -758,7 +821,7 @@ function tabbar() {
     `<button class="tab ${owner === id ? 'on' : ''}" data-act="tab" data-v="${id}">${ic(icon, 'tab-ic')}${label}${dot ? '<i class="tab-dot"></i>' : ''}</button>`;
   const n = nextFor(exam()?.id);
   const dot = nikal.isLive() || (n && n.left !== null && n.left >= 0 && n.left <= 7);
-  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab gh-rang${owner === 'reels' ? ' on' : ''}" data-act="rl-feed" aria-label="रंग — ज्ञान रील्स">${ic('reel')}</button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
+  if (isLD()) return `<nav class="tabbar tabbar5 gh-nav">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}<button class="gh-fab gh-rang${owner === 'reels' ? ' on' : ''}" data-act="rl-feed" aria-label="रंग — ज्ञान रील्स">${ic('reel')}<span class="gh-fl">रील्स</span></button>${tab('pyq', 'scroll', 'पेपर')}${tab('me', 'user', 'मी')}</nav>`;
   return `<nav class="tabbar tabbar5">${tab('home', 'home', 'आज')}${tab('prac', 'target', 'सराव')}${tab('pyq', 'scroll', 'पेपर')}${tab('exams', 'cal', 'परीक्षा', dot)}${tab('me', 'user', 'मी')}</nav>`;
 }
 
@@ -795,6 +858,7 @@ function pickView() {
           <span class="xc-row"><span class="xc-lv l${lvl}">${[1, 2, 3].map((k) => `<i class="${k <= lvl ? 'on' : ''}"></i>`).join('')} ${LBL[lvl]}</span><span class="xc-pat">${esc(e.pattern.split('•').slice(0, 2).join('•'))}</span></span></span>
         <span class="xc-ck">${store.get().exam === e.id ? ic('check') : ''}</span>
       </button>`; }).join('')}
+    ${careerRow()}
     <p class="muted small xc-note">काठिण्य म्हणजे त्या परीक्षेसाठी ॲपमधील प्रश्नांची पातळी. विषय व अभ्यासक्रम निवडल्यानंतर “माझी तयारी” मध्ये दिसतील.</p>
   </main>`;
 }
@@ -894,6 +958,8 @@ function goalHero(e, n, done, total, hello, nm) {
   </section>`;
 }
 
+// एकच मोठे बटण: आजचा सराव (नवीन विद्यार्थ्याला ‘पहिली चाचणी’)
+const dailyCta = (first, mins) => `<button class="gx-cta${first ? ' first' : ''}" data-act="start" data-mode="daily">${i3d('target', 'lg')}<span class="grow"><b>${first ? 'पहिली चाचणी द्या' : 'आजचा सराव सुरू करा'}</b><small>${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मिनिटे • लगेच निकाल</small></span><span class="gx-play">${ic('play', '', true)}</span></button>`;
 // 🎨 गुलाल मुख्य पान ‘आजचा अभ्यास’: तारीख-गोळ्या, आजच्या कामांची कार्डे (3D चिन्हे + रंगीत चिप्स), सर्व विभाग
 const ghChip = (t, c) => `<span class="gh-tg ${c}">${t}</span>`;
 function homeViewLD() {
@@ -911,6 +977,7 @@ function homeViewLD() {
   const leftW = 7 - ((new Date().getDay() + 6) % 7);
   const mins = Math.round((QUIZ.PER_TEST * QUIZ.SECONDS_PER_Q) / 60);
   const pt = planner.missionTask();
+  const fresh = !store.get().tests && !doneToday; // नवीन विद्यार्थी — आधी एकच मोठे बटण
   const tasks = [doneToday, !!ms, ...(pt ? [pt.done] : [])];
   const done = tasks.filter(Boolean).length;
   const ca = caCur();
@@ -926,12 +993,14 @@ function homeViewLD() {
     ${goalHero(e, n, done, tasks.length, hello, nm)}
     <div class="gm-h"><b>आजचे मिशन</b><small>${mr(tasks.length)} पैकी ${mr(done)} पूर्ण</small></div>
     <section class="gm-list">
-      <div class="gm-row ${doneToday ? 'done' : ''}">${chk(doneToday)}
-        <span class="grow"><b>दैनिक प्रश्नमंजुषा</b><small>${doneToday ? `आजचे गुण ${mr(d.score)}/${mr(d.total)} • शाब्बास!` : `${mr(QUIZ.PER_TEST)} प्रश्न • ${mr(mins)} मि. • रँकिंग गुण`}</small></span>
-        <button class="gm-go ${doneToday ? 'ghost' : 'pk'}" data-act="start" data-mode="daily">${doneToday ? 'पुन्हा' : 'सुरू करा'}</button></div>
+    ${doneToday ? '' : dailyCta(fresh, mins)}
+      ${doneToday ? `<div class="gm-row done">${chk(true)}
+        <span class="grow"><b>दैनिक प्रश्नमंजुषा</b><small>आजचे गुण ${mr(d.score)}/${mr(d.total)} • शाब्बास!</small></span>
+        <button class="gm-go ghost" data-act="start" data-mode="daily">पुन्हा</button></div>` : ''}
       <div class="gm-row ${ms ? 'done' : ''}">${chk(!!ms)}
         <span class="grow"><b>साप्ताहिक LIVE टेस्ट <i class="gm-live">● LIVE</i></b><small>${ms ? `✓ दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि. • ${leftW === 1 ? 'आज रात्री १२ पर्यंत!' : 'रविवारपर्यंत'}` : 'पेपर लोड होत आहे…'}</small></span>
         <button class="gm-go ${ms ? 'ghost' : 'gd'}" data-act="wm-start"${tpl ? '' : ' disabled'}>${ms ? 'पुन्हा' : 'आता द्या'}</button></div>
+      ${prize.homeRow()}
       ${pt ? `<div class="gm-row ${pt.done ? 'done' : ''}">${chk(pt.done)}
         <span class="grow"><b>प्लॅनर: ${pt.t}</b><small>${pt.done ? 'आजचे प्लॅनर काम पूर्ण' : esc(pt.sub || '')}</small></span>
         <button class="gm-go ${pt.done ? 'ghost' : 'lt'}" ${pt.done ? 'data-act="pl-open"' : pt.act}>${pt.done ? 'प्लॅनर' : 'सुरू करा'}</button></div>`
@@ -939,17 +1008,17 @@ function homeViewLD() {
         <span class="grow"><b>माझा अभ्यास-प्लॅन बनवा</b><small>३० सेकंदांत रोजचे काम आपोआप</small></span><span class="gm-arr">›</span></button>`}
     </section>
     ${mandal.homeCard()}
-    ${ca ? `<button class="gm-ca" data-act="ca-open"><span class="gm-cai">${ic('news')}</span><span class="grow"><b>चालू घडामोडी — ${mrT(esc(ca.name))} ${proTag()}</b><small>${mr(ca.items.length)} महत्त्वाचे विषय • प्रश्नांची चाचणी</small></span><span class="gm-arr">›</span></button>` : ''}
-    ${reels.homeStrip()}
-    <div class="gh-sh"><b>सर्व विभाग</b><button class="gh-link" data-act="fab-menu">सर्व ›</button></div>
+    <div class="gh-sh"><b>आणखी सराव</b><button class="gh-link" data-act="dr-open">सर्व विभाग ›</button></div>
+    ${careerRow()}
     <section class="gm-tiles">
-      ${tile('data-act="tab" data-v="pyq"', 'paper', 'मागील पेपर')}
+      ${ca ? tile('data-act="ca-open"', 'news', 'चालू घडामोडी') : tile('data-act="tr-open"', 'star', 'युक्त्या व ट्रिक्स')}
       ${tile('data-act="tab" data-v="nikal"', 'trophy', live ? 'निकालापूर्वी निकाल ●' : 'निकालापूर्वी निकाल')}
-      ${tile('data-act="tab" data-v="prac"', 'books', 'विषयवार सराव')}
       ${tile('data-act="prep-open"', 'clip', m.firm ? `माझी तयारी ${mr(m.score)}%` : 'माझी तयारी')}
-      ${isMpscGat(e.id) ? tile('data-act="pat-open"', 'target', 'परीक्षेचा अंदाज') : tile('data-act="tr-open"', 'star', 'युक्त्या व ट्रिक्स')}
+      ${patOwn(e.id) ? tile('data-act="pat-open"', 'target', 'परीक्षेचा अंदाज') : tile('data-act="ty-home"', 'keys', 'टायपिंग सराव')}
       ${tile('data-act="ar-open"', 'game', 'खेळा व शिका')}
+      ${tile('data-act="md-open"', 'mandal', 'मित्र मंडळ')}
     </section>
+    ${reels.homeStrip()}
     <button class="gm-pro" data-act="premium-info"><span class="gm-proi">${ic('crown')}</span><span class="grow"><b>गुलाल प्रीमियम</b><small>${premiumOk() ? 'सक्रिय • सर्व वैशिष्ट्ये खुली' : 'जाहिराती नाहीत • अंदाज पेपर + PDF • ट्रिक्स'}</small></span><span class="gm-pp">${premiumOk() ? 'सक्रिय' : `₹${mr(PREMIUM.PRICE)}/महिना`}</span></button>
     ${user ? '' : `
     <button class="join-strip" data-act="tab" data-v="auth">
@@ -960,37 +1029,6 @@ function homeViewLD() {
   ${tabbar()}`;
 }
 
-// ▶ मधले बटण: खालून उघडणारी पर्याय-यादी — वर प्लॅनरनुसार पुढचे काम, खाली सर्व वैशिष्ट्ये
-function fabSheet() {
-  const nt = planner.nextTask();
-  const e = exam();
-  const doneToday = store.dailyFor(e.id).date === today();
-  const top = nt ? { act: nt.act, t: nt.t, sub: 'पुढचे काम (प्लॅनरनुसार)', icon: nt.icon }
-    : !doneToday ? { act: 'data-act="start" data-mode="daily"', t: 'दैनिक प्रश्नमंजुषा', sub: 'आजचे मिशन', icon: 'target' }
-    : { act: 'data-act="pl-open"', t: planner.has() ? 'आजचे सर्व काम पूर्ण! 🎉' : 'माझा प्लॅन बनवा', sub: planner.has() ? 'प्लॅनर पाहा' : '३० सेकंदांत रोजचा अभ्यास-प्लॅन', icon: 'cal' };
-  const F = [
-    ['data-act="start" data-mode="daily"', 'target', '#FDE4EE', 'दैनिक प्रश्नमंजुषा'],
-    ['data-act="wm-start"', 'watch', '#EFE7FC', 'LIVE टेस्ट'],
-    ['data-act="tab" data-v="pyq"', 'paper', '#FFF0D6', 'मागील पेपर'],
-    ['data-act="start" data-mode="mixed"', 'books', '#E3EEFF', 'मिश्र सराव'],
-    ['data-act="start" data-mode="wrong"', 'redo', '#FDE4EE', 'चुकलेले प्रश्न'],
-    ['data-act="pl-open"', 'cal', '#E2F5EA', 'माझा प्लॅनर'],
-    ['data-act="tab" data-v="nikal"', 'trophy', '#FFF0D6', 'निकालापूर्वी निकाल'],
-    ['data-act="md-open"', 'star', '#FDE4EE', 'मित्र मंडळ'],
-    ['data-act="mock-info"', 'clip', '#E3EEFF', 'सराव पेपर'],
-    ['data-act="ca-open"', 'news', '#E2F5EA', 'चालू घडामोडी'],
-    ['data-act="ar-open"', 'game', '#EFE7FC', 'खेळा व शिका'],
-    ['data-act="ty-home"', 'keys', '#E3EEFF', 'टायपिंग सराव'],
-  ];
-  return `<div class="gh-sbg" data-act="fab-close"></div>
-  <div class="gh-sheet" role="dialog" aria-label="काय सुरू करायचे?">
-    <i class="gh-grab"></i>
-    <button class="gh-next" ${top.act}>${i3d(top.icon)}<span class="grow"><small>${top.sub}</small><b>${top.t}</b></span><span class="gh-ngo">सुरू</span></button>
-    <b class="gh-st">काय सुरू करायचे?</b>
-    <div class="gh-fgrid">${F.map(([a, icn, bg, t]) => `<button class="gh-ft" ${a}><span style="background:${bg}">${i3d(icn)}</span><b>${t}</b></button>`).join('')}</div>
-  </div>
-  <button class="gh-fab gh-fab-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>`;
-}
 // ☰ बाजूचा मेनू (मुख्य पानावरील वरचे बटण) — ‘बेंटो’ रचना: वर प्रगती-पट्टी, परीक्षा कार्ड, अभ्यास/स्पर्धा टाइल्स
 function drawerHtml() {
   const a = avatarOf(store.get().av);
@@ -1011,11 +1049,11 @@ function drawerHtml() {
         <div class="grow"><b>${nm ? esc(nm) : 'नमस्कार!'}</b><small>${a ? `${goalLine(a)} ›` : user ? 'तुमचं ध्येय-अवतार निवडा ›' : 'खाते तयार करा / लॉगिन ›'}</small></div>
         <button class="dr-x" data-act="fab-close" aria-label="बंद करा">${ic('x')}</button>
       </div>
-      <div class="dr-stats">
+      ${store.get().tests || st.seen ? `<div class="dr-stats">
         <div><b>${ic('flame', 'il')} ${mr(store.streak())}</b><small>दिवस सलग</small></div>
         <div><b>${st.seen ? `${mr(st.acc)}%` : '–'}</b><small>अचूकता</small></div>
         <div><b>${mr(store.get().tests || 0)}</b><small>चाचण्या</small></div>
-      </div>
+      </div>` : `<button class="dr-first" data-act="start" data-mode="daily">${ic('play', 'il', true)} पहिली चाचणी द्या — १० प्रश्न</button>`}
     </div>
     <nav class="dr-body">
       <button class="dr-ex" data-act="tab" data-v="pick">${i3d('target')}<span class="grow"><b>${esc(e.name || e.short)}</b><small>${left === null ? 'तुमची परीक्षा' : left === 0 ? 'परीक्षा आज आहे — शुभेच्छा!' : `तुमची परीक्षा • ${mr(left)} दिवस बाकी`}</small></span><em>बदला</em></button>
@@ -1025,12 +1063,19 @@ function drawerHtml() {
         ${tile('#EAF1FF', 'paper', 'मागील पेपर', 'मागील वर्षे • स्पष्टीकरणासह', 'data-act="tab" data-v="pyq"')}
         ${tile('#E9F9F1', 'news', 'चालू घडामोडी', ca ? mrT(esc(ca.name)) : 'महिन्यानुसार प्रश्न', 'data-act="ca-open"')}
         ${tile('#F1ECFF', 'keys', 'टायपिंग सराव', 'GCC • मराठी/इंग्रजी', 'data-act="ty-home"')}
+        ${tile('#FFF1E6', 'books', 'विषयवार सराव', 'मिश्र • चुकलेले • जतन', 'data-act="tab" data-v="prac"')}
+        ${tile('#EAF1FF', 'clip', 'माझी तयारी', 'अंदाजित गुण व विषय', 'data-act="prep-open"')}
+        ${patOwn(e.id) ? tile('#FFE8F1', 'target', 'परीक्षेचा अंदाज', isMpscGat(e.id) ? 'विषयवार व अंदाज-पेपर' : 'विषयवार पॅटर्न', 'data-act="pat-open"') : tile('#FFE8F1', 'watch', 'सराव पेपर', 'परीक्षेसारखी वेळ', 'data-act="mock-info"')}
+        ${tile('#FFF6D6', 'star', 'युक्त्या व ट्रिक्स', `${mr(TRICK_COUNT)} स्मरणतंत्रे`, 'data-act="tr-open"')}
       </div>
+      <div class="dr-grid cr-dr">${tile('#E9F4FF', 'map', 'करिअर मार्ग', 'वय व शिक्षणानुसार सरकारी परीक्षा', 'data-act="cr-open"', 'नवीन', true)}</div>
       <p class="dr-lab">स्पर्धा</p>
       <div class="dr-grid">
         ${tile('#FFE8F1', 'mandal', 'मित्र मंडळ', md || 'मित्रांसोबत रोज स्पर्धा', 'data-act="md-open"', 'नवीन')}
         ${tile('#FFF6D6', 'trophy', 'निकालापूर्वी निकाल', nikal.isLive() ? 'आता चालू — उत्तरे भरा!' : 'अंदाजित गुण व रँक', 'data-act="tab" data-v="nikal"', nikal.isLive() ? 'LIVE' : '')}
-        ${tile('#EEF2FF', 'chart', 'रँकिंग', 'राज्य • जिल्हा क्रमवारी', 'data-act="tab" data-v="rank"', '', true)}
+        ${tile('#FFEBDD', 'castle', 'गड सर करा', gad.line(), 'data-act="tab" data-v="gad"', 'नवीन')}
+        ${tile('#EEF2FF', 'chart', 'रँकिंग', 'राज्य • जिल्हा क्रमवारी', 'data-act="tab" data-v="rank"')}
+        ${tile('#F1ECFF', 'game', 'खेळा व शिका', 'खरे-खोटे • जोड्या • नकाशा', 'data-act="ar-open"', '', true)}
         ${tile('linear-gradient(135deg,#FFE3EE,#FFF1D6)', 'reel', 'रंग — ज्ञान रील्स', 'रोज नवीन ज्ञान-रील्स', 'data-act="rl-feed"', '', true)}
       </div>
       <button class="dr-prem" data-act="premium-info">${i3d('crown')}<span class="grow"><b>गुलाल प्रीमियम</b><small>${premiumOk() ? 'सक्रिय • सर्व विभाग उघडे' : 'जाहिरातमुक्त • अंदाज पेपर'}</small></span><em class="${premiumOk() ? 'on' : ''}">${premiumOk() ? 'सक्रिय' : `₹${mr(PREMIUM.PRICE)}/महिना`}</em></button>
@@ -1042,8 +1087,8 @@ function drawerHtml() {
     </nav>
   </aside>`;
 }
-function openDrawer() { modalRoot.innerHTML = `<div class="gh-sheet-root gh-drawer-root">${drawerHtml()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
-function openFab() { modalRoot.innerHTML = `<div class="gh-sheet-root">${fabSheet()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
+function openDrawer(still = false) { modalRoot.innerHTML = `<div class="gh-sheet-root gh-drawer-root${still === true ? ' in still' : ''}">${drawerHtml()}</div>`; requestAnimationFrame(() => modalRoot.querySelector('.gh-sheet-root')?.classList.add('in')); }
+
 
 // 👋 पहिल्यांदा उघडल्यावर स्वागत पान (गुलाल रचना)
 const WELCOME_KEY = 'gulal.welcomed';
@@ -1095,12 +1140,12 @@ function pyqDetailView() {
     <div class="gd-art"><span class="gd-tag">${esc(grp)}</span>
       <span class="gd-i a">${i3d('paper')}</span><span class="gd-i b">${i3d('watch')}</span><span class="gd-i c">${i3d('star')}</span></div>
     <h2 class="gd-t">${mrT(esc(p.title))}</h2>
-    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : 'आयोगाचा खरा पेपर • उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.'}${p.date ? ` परीक्षा: ${isoMr(p.date)}.` : ''}</p>
+    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : `${/^(police|talathi)/.test(p.id) ? 'भरती परीक्षेचा' : 'आयोगाचा'} खरा पेपर • ${p.key === 'book' ? 'उत्तरे प्रश्नसंग्रह पुस्तकातील, आम्ही तपासून दुरुस्त केलेली • अपूर्ण प्रश्न वगळले.' : 'उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.'}`}${p.date ? ` परीक्षा: ${p.key === 'book' ? mr(p.date.slice(0, 4)) : isoMr(p.date)}.` : ''}</p>
     <div class="gd-stats">
       <div class="gd-s">${i3d('clip')}<span><b>${mr(p.count)} प्रश्न</b><small class="mg">${s2 ? `सर्वोत्तम ${mr(s2.best)}` : 'अजून सोडवला नाही'}</small></span></div>
       <div class="gd-s">${i3d('watch')}<span><b>${mr(p.mins)} मिनिटे</b><small class="gd">${s2 ? `${mr(s2.n)} वेळा सोडवला` : 'परीक्षेसारखी वेळ'}</small></span></div>
     </div>
-    <div class="gd-chips">${p.neg ? ghChip(`−${mr(p.neg)} वजा`, 'p1') : ghChip('वजा गुण नाहीत', 'p4')}${ghChip(en ? 'मराठी / English' : 'मराठी', 'p2')}${ghChip('स्पष्टीकरणासह', 'p3')}</div>
+    <div class="gd-chips">${p.neg ? ghChip(`−${mr(p.neg)} वजा`, 'p1') : ghChip('वजा गुण नाहीत', 'p4')}${ghChip(en ? 'मराठी / English' : 'मराठी', 'p2')}${p.noex ? '' : ghChip('स्पष्टीकरणासह', 'p3')}</div>
     ${en ? `<div class="seg mode-lang gd-lang">
       <button class="${pyqLang === 'mr' ? 'on' : ''}" data-act="pyq-lang" data-v="mr">मराठी</button>
       <button class="${pyqLang === 'en' ? 'on' : ''}" data-act="pyq-lang" data-v="en">English</button></div>` : ''}
@@ -1370,6 +1415,15 @@ function glTicket(pct, total, min, sec) {
     </div>`;
 }
 
+// निकाल आल्यावर विद्यार्थ्याचे स्वतःचे ध्येय-चिन्ह उडी मारून येते (पुन्हा काढल्यावर नाही)
+function resBadge(pct) {
+  const a = avatarOf(store.get().av) || avatarOf('dhyey');
+  const first = !quiz.badgeShown; quiz.badgeShown = true;
+  const win = pct >= 60;
+  const dust = first && win ? Array.from({ length: 16 }, (_, k) => { const an = (k / 16) * 6.283; const r = 62 + (k % 4) * 16; return `<i style="--x:${Math.round(Math.cos(an) * r)}px;--y:${Math.round(Math.sin(an) * r * 0.75)}px;--s:${5 + (k % 5) * 3}px;background:${['#F0287F', '#FFB400', '#FF6A1F', '#9A4BE0', '#1FB45F'][k % 5]}"></i>`; }).join('') : '';
+  return `<div class="rb ${first ? (win ? 'win' : 'soft') : ''}">${dust}<img src="${avSrc(a.id)}" alt="${esc(a.mr)}"></div>`;
+}
+
 function resultView() {
   const total = quiz.items.length;
   const wrong = quiz.answers.filter((a) => a && !a.ok && a.choice !== -1).length;
@@ -1400,8 +1454,15 @@ function resultView() {
   <main class="wrap">
     <section class="result">
       ${mandal.resultCard(quiz)}
-      ${isLD() ? glTicket(pct, total, min, sec) : owlBox}
+      ${prize.resultCard(quiz)}
+      ${isLD() ? resBadge(pct) + glTicket(pct, total, min, sec) : owlBox}
       ${lvlBox}
+      <div class="res-top">
+        <button class="btn primary" data-act="review">${ic('list', 'il')} उत्तरे पाहा</button>
+        <button class="btn ghost" data-act="share">${ic('share', 'il')} शेअर करा</button>
+        ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील धडा ${mr(nextIdx + 1)} →</button>` : ''}
+        ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
+      </div>
       ${isLD() ? '' : `<div class="score-ring" style="--p:${quiz.score / total}">
         <div><b>${mr(quiz.score)}</b><span>/${mr(total)}</span></div>
       </div>
@@ -1420,12 +1481,8 @@ function resultView() {
       ${ptsLine}
     </section>
     <div class="stack res-act">
-      ${hasNext ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${nextIdx}">पुढील धडा ${mr(nextIdx + 1)} →</button>` : ''}
-      ${isLvl && !quiz.stars ? `<button class="btn go" data-act="start" data-mode="level" data-sid="${quiz.sid}" data-lvl="${quiz.lvl}">पुन्हा प्रयत्न करा</button>` : ''}
-      <button class="btn primary ra-review" data-act="review">${isLD() ? 'उत्तरे पाहा' : 'उत्तरे व स्पष्टीकरण पहा'}</button>
       ${isLvl ? `<button class="btn ghost" data-act="path" data-sid="${quiz.sid}">मार्गावर परत जा</button>` : `<button class="btn ghost" data-act="again">${quiz.mandal ? 'मंडळात परत जा' : 'पुन्हा नवीन चाचणी'}</button>`}
-      <button class="btn ghost ra-share" data-act="share">${ic('share', 'il')} ${isLD() ? 'शेअर करा' : 'मित्रांना पाठवा'}</button>
-      <button class="btn link" data-act="tab" data-v="home">मुख्य पानावर जा</button>
+      <button class="btn ghost" data-act="tab" data-v="home">मुख्य पानावर जा</button>
     </div>
     ${ADCFG.RESULT_BOX && boxAdsOn() ? `<div class="box-ad res-box" id="res-box"><small>जाहिरात</small>${boxSlotHtml('निकाल पानाच्या तळाशी 300×250 जाहिरात')}</div>` : ''}
   </main>`;
@@ -1669,7 +1726,7 @@ function meView() {
       <button data-act="tab" data-v="pick">${ic('target', 'il')}<span class="grow"><b>परीक्षा बदला</b><small>सध्या: ${esc(e.name)}</small></span><span class="arrow">›</span></button>
       ${reels.meRow()}
       <a href="${APP.privacyUrl}" target="_blank" rel="noopener">${ic('shield', 'il')}<span class="grow"><b>गोपनीयता धोरण</b><small>तुमची माहिती कशी वापरली जाते</small></span><span class="arrow">›</span></a>
-      ${user ? '<button data-act="logout">' + ic('back', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
+      ${user ? '<button data-act="logout">' + ic('logout', 'il') + '<span class="grow"><b>लॉगआउट</b><small>या फोनवरून बाहेर पडा</small></span></button>' : ''}
     </section>
     <section class="me-card danger-zone">
       <b>${ic('warn', 'il')} धोकादायक</b>
@@ -1830,7 +1887,7 @@ function pathView() {
   }
   return `
   <header class="top slim path-top" style="--c:${s.color}">
-    <button class="icon-btn" data-act="tab" data-v="home" aria-label="मागे">${ic('back')}</button>
+    <button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button>
     <span class="pt-ic">${sic(s.id)}</span>
     <div class="grow"><h1>${s.name}</h1><p>धडा ${mr(cur + 1)} • ${mr(Object.values(p.st).reduce((a, b) => a + b, 0))} ★ मिळवले</p></div>
   </header>
@@ -1996,10 +2053,10 @@ function pyqView() {
       <button class="py-topic" data-act="go-topic"><span class="wm-ic t">${ic('book')}</span><span class="grow"><b>विषयानुसार मागील प्रश्न</b><small>इतिहास, भूगोल, राज्यघटना… सर्व पेपरमधील खरे प्रश्न एकत्र</small></span><span class="arrow">›</span></button>
     </div>
     <div class="pyq-chips" role="tablist">${chips.map((c) => `<button role="tab" class="${c.id === pyqChip ? 'on' : ''}" data-act="pyq-chip" data-c="${c.id}">${c.label} <small>${mr(c.n)}</small></button>`).join('')}</div>
-    ${/^gr[bc]:/.test(pyqChip || '') ? patCard() : ''}
+    ${/^(gr[bc]:|police$|talathi$)/.test(pyqChip || '') ? patCard() : ''}
     ${filt}
     ${body}
-    <details class="n-info"><summary>${ic('info', 'il')} उत्तरे व स्रोत</summary><p>प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p></details>
+    <details class="n-info"><summary>${ic('info', 'il')} उत्तरे व स्रोत</summary><p>प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका; तलाठी — परीक्षा संस्थेने दाखवलेली उत्तरे). पोलीस भरती २०१६ च्या पेपरची अधिकृत उत्तरतालिका उपलब्ध नाही; ती उत्तरे प्रश्नसंग्रहातील असून आम्ही तपासली आहेत. रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p></details>
   </main>
   ${tabbar()}`;
 }
@@ -2009,10 +2066,13 @@ let patLoading = false;
 function loadPat() { return fetch('pyq/pattern.json').then((r) => (r.ok ? r.json() : null)).then((x) => { patData = x; }).catch(() => {}); }
 const pct = (v) => `${mr(Math.round(v))}%`;
 function patCard() {
-  if (!modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && !isMpscGat(exam()?.id)) return '';
-  return `<button class="mock-strip pat-strip" data-act="pat-open"><span class="ex-ico">${ic('scope')}</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर</small></span><span class="arrow">›</span></button>`;
+  const own = ['police', 'talathi'].includes(pyqChip);
+  if (!own && !modelIndex.length && !/^gr[bc]:/.test(pyqChip || '') && !isMpscGat(exam()?.id)) return '';
+  return `<button class="mock-strip pat-strip" data-act="pat-open"${own ? ` data-t="${pyqChip}"` : ''}><span class="ex-ico">${ic('scope')}</span><span class="grow"><b>पुढच्या परीक्षेचा अंदाज ${proTag()}</b><small>${own ? 'कोणत्या विषयाचे किती प्रश्न • नेहमी येणारे घटक' : 'कोणत्या विषयाचे किती प्रश्न येतील • त्यावर आधारित सराव पेपर'}</small></span><span class="arrow">›</span></button>`;
 }
 let patTab = 'pattern';
+// पोलीस व तलाठी: स्वतःचा पॅटर्न (सराव-पेपर विभाग फक्त गट-ब/क साठी)
+const patOwn = (id) => (isMpscGat(id) ? `${id}-pre` : ['police', 'talathi'].includes(id) ? id : null);
 function patView() {
   const seg = `<div class="pt-seg" role="tablist">${[['pattern', 'विषयवार अंदाज'], ['model', 'अंदाज-पेपर सोडवा']].map(([k, l]) => `<button role="tab" class="${patTab === k ? 'on' : ''}" data-act="pat-tab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const hd = `<header class="top slim"><button class="icon-btn" data-act="back" aria-label="मागे">${ic('back')}</button><h1>पुढच्या परीक्षेचा अंदाज</h1></header>`;
@@ -2041,6 +2101,7 @@ function patView() {
   const d = patData;
   const tr = d.tracks.find((t) => t.id === patTrack) || d.tracks[0];
   const n = tr.papers;
+  const own = !!tr.mins; // पोलीस / तलाठी
   const bar = `<div class="pp-stack">${tr.subj.map((x) => `<i style="flex:${x.q};background:${PAT_COL[x.c] || '#999'}" title="${esc(x.t)}"></i>`).join('')}</div>
     <div class="pp-leg">${tr.subj.map((x) => `<span><i style="background:${PAT_COL[x.c] || '#999'}"></i>${esc(x.t)} <b>${mr(x.q)}</b></span>`).join('')}</div>`;
   const trendChip = (t) => (t === 'up' ? '<em class="pp-tr up">▲ वाढता</em>' : t === 'down' ? '<em class="pp-tr dn">▼ घटता</em>' : '<em class="pp-tr fl">● स्थिर</em>');
@@ -2067,9 +2128,11 @@ function patView() {
 
     <section class="pp-block"><h3>${ic('help', 'il')} प्रश्न कसे विचारले जातात — आणि कसे सोडवायचे</h3>
       ${tr.fmt.map((f) => `<div class="pp-fmt"><div><b>${esc(f.t)}</b><span>${mr(Math.round(f.pct))}%</span></div><p>${esc(f.tip)}</p></div>`).join('')}
-      <p class="pp-note">म्हणजे साधारण दर ${mr(Math.max(1, Math.round(100 / Math.max(tr.fmt[0]?.pct || 1, 1))))} प्रश्नांमागे एक प्रश्न "विधाने" प्रकारचा असतो.</p></section>
+      <p class="pp-note">म्हणजे साधारण दर ${mr(Math.max(1, Math.round(100 / Math.max(tr.fmt[0]?.pct || 1, 1))))} प्रश्नांमागे एक प्रश्न "${own ? esc(tr.fmt[0]?.t || '') : 'विधाने'}" प्रकारचा असतो.</p></section>
 
-    <section class="pp-block"><h3>${ic('calc', 'il')} निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
+    ${own ? `<section class="pp-block"><h3>${ic('calc', 'il')} गुण कपात नाही — सर्व प्रश्न सोडवा</h3>
+      <p class="pp-why">चुकीच्या उत्तराला गुण वजा होत नाहीत. अंदाजाने दिलेल्या उत्तरालाही सरासरी ¼ प्रश्नाचे गुण मिळतात; म्हणून एकही प्रश्न रिकामा सोडू नका.</p>
+      <p class="pp-note">१०० प्रश्न / ${mr(tr.mins)} मिनिटे = प्रत्येक प्रश्नाला सरासरी ${mr(Math.round(tr.mins * 0.6))} सेकंद. आधी मराठी व सामान्य ज्ञान सोडवा; उरलेला वेळ गणिताला द्या.</p></section>` : `<section class="pp-block"><h3>${ic('calc', 'il')} निगेटिव्ह मार्किंग — अंदाजाने उत्तर द्यावे का?</h3>
       <p class="pp-why">चुकीच्या उत्तराला ¼ गुण वजा होतो. चार पर्यायांपैकी:</p>
       <div class="pp-ev"><div><b>एकही पर्याय बाद नाही</b><span>सरासरी +०.०६ गुण</span><small>फायदा अगदी कमी — धोका जास्त</small></div>
       <div><b>एक पर्याय नक्की चूक</b><span>सरासरी +०.१७ गुण</span><small>उत्तर द्या</small></div>
@@ -2079,32 +2142,33 @@ function patView() {
     <section class="pp-block"><h3>${ic('recycle', 'il')} जुने प्रश्न पुन्हा येतात</h3>
       <p class="pp-why">वेगवेगळ्या वर्षांच्या पेपरमध्ये जवळजवळ तसेच असलेले <b>${mr(d.ndups)}</b> प्रश्न सापडले. काही उदाहरणे:</p>
       ${d.dups.slice(0, 3).map((x) => `<div class="pt-dup"><p>${esc(x.q)}</p><small>उत्तर: <b>${esc(x.a)}</b> • ${x.y.map(mr).join(' व ')}</small></div>`).join('')}
-      <button class="btn" data-act="pat-tab" data-k="model">या अंदाजावर आधारित सराव पेपर सोडवा</button></section>
+      <button class="btn" data-act="pat-tab" data-k="model">या अंदाजावर आधारित सराव पेपर सोडवा</button></section>`}
 
     <section class="pp-block pp-method"><h3>हा अंदाज कसा काढला?</h3>
       <ul><li>${esc(tr.note)} — एकूण ${mr(n)} पेपर, ${mr(tr.qs)} प्रश्न.</li>
-      <li>प्रत्येक प्रश्नाचा विषय एक-एक वाचून ठरवला (एकूण ${mr(d.handQs.toLocaleString('en-IN'))} प्रश्न); घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>
-      <li>नवीन पेपरला जास्त वजन: प्रत्येक जुन्या पेपरचे वजन त्यानंतरच्या पेपरच्या ०.६ पट; शिवाय अंदाज गेल्या ३ पेपरच्या मर्यादेपासून ±१ प्रश्नापेक्षा दूर जाऊ दिला नाही.</li>
+      ${own ? '<li>प्रत्येक पेपरमधील विषयाचा वाटा (दर १०० प्रश्नांमागे) काढून सर्व पेपरची सरासरी घेतली; घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>' : `<li>प्रत्येक प्रश्नाचा विषय एक-एक वाचून ठरवला (एकूण ${mr(d.handQs.toLocaleString('en-IN'))} प्रश्न); घटक ठरवताना शब्दांवरून वर्गीकरण वापरले.</li>
+      <li>नवीन पेपरला जास्त वजन: प्रत्येक जुन्या पेपरचे वजन त्यानंतरच्या पेपरच्या ०.६ पट; शिवाय अंदाज गेल्या ३ पेपरच्या मर्यादेपासून ±१ प्रश्नापेक्षा दूर जाऊ दिला नाही.</li>`}
       <li>"जवळजवळ नक्की" = ८०% पेक्षा जास्त पेपरमध्ये आलेला घटक; "खूप शक्यता" = ६०–७९%; "शक्यता" = ४०–५९%.</li></ul>
-      <p class="pp-note">हा मागील पेपरच्या आकड्यांवर आधारित अंदाज आहे — आयोग पॅटर्न बदलू शकतो. प्रश्नसंख्येत साधारण ±३ फरक पडू शकतो.</p></section>`;
+      <p class="pp-note">हा मागील पेपरच्या आकड्यांवर आधारित अंदाज आहे — ${esc(tr.body || 'आयोग')} पॅटर्न बदलू शकतो. प्रश्नसंख्येत साधारण ±३ फरक पडू शकतो.</p></section>`;
   return `${hd}
-  <main class="wrap pat prem">${seg}
-    <div class="pp-chips" role="tablist">${d.tracks.map((t) => `<button role="tab" class="${t.id === tr.id ? 'on' : ''}" data-act="pat-track" data-k="${t.id}">${esc(PAT_SHORT[t.id] || t.title)}</button>`).join('')}</div>
+  <main class="wrap pat prem">${own ? '' : seg}
+    <div class="pp-chips" role="tablist">${[...d.tracks].sort((x, y) => (y.id === patOwn(exam()?.id)) - (x.id === patOwn(exam()?.id))).map((t) => `<button role="tab" class="${t.id === tr.id ? 'on' : ''}" data-act="pat-track" data-k="${t.id}">${esc(PAT_SHORT[t.id] || t.title)}</button>`).join('')}</div>
     <section class="pp-hero">
       ${PRO()}
       <h2>${esc(tr.title)}</h2>
-      <p>पुढील पेपरचा अंदाजित नकाशा — १०० प्रश्नांपैकी कोणत्या विषयाचे किती</p>
+      <p>${tr.id === 'talathi' ? 'मागील (२०२३) परीक्षेचा नकाशा' : 'पुढील पेपरचा अंदाजित नकाशा'} — १०० प्रश्नांपैकी कोणत्या विषयाचे किती</p>
       ${bar}
-      <small class="pp-src">${mr(n)} पेपर (${mr(tr.list[0]?.y || '')}–${mr(tr.list[tr.list.length - 1]?.y || '')}) • ${mr(tr.qs)} प्रश्नांचे विश्लेषण${tr.low ? ' • ⚠️ नवा पॅटर्न, फक्त ' + mr(n) + ' पेपर — अंदाज मर्यादित' : ''}</small>
+      <small class="pp-src">${mr(n)} पेपर (${mr([...new Set([tr.list[0]?.y, tr.list[tr.list.length - 1]?.y])].join('–'))}) • ${mr(tr.qs)} प्रश्नांचे विश्लेषण${tr.low ? ' • ⚠️ ' + (own ? 'फक्त ' : 'नवा पॅटर्न, फक्त ') + mr(n) + ' पेपर — अंदाज मर्यादित' : ''}</small>
     </section>
+    ${tr.alert ? `<p class="pp-alert">${ic('info', 'il')} ${esc(tr.alert)}${tr.id === 'talathi' ? ' <button class="pp-altb" data-act="pat-track" data-k="grc-pre">गट-क पूर्व पाहा ›</button>' : ''}</p>` : ''}
     <h3 class="pp-sec">${ic('pin', 'il')} विषयवार अंदाज व प्राधान्य</h3>
     ${locked ? card(cards[0]) + lockCard : cards.map(card).join('') + rest}
   </main>
   ${tabbar()}`;
 }
-const PAT_COL = { M: '#e8833a', E: '#2e9d6a', C: '#d64545', P: '#3c5bd6', S: '#8a4fd1', H: '#b58a1b', G: '#1d93b8', T: '#5b6b7f', V: '#5aa03c', L: '#a0522d', K: '#9aa0ad', R: '#c2185b' };
+const PAT_COL = { M: '#e8833a', E: '#2e9d6a', C: '#d64545', P: '#3c5bd6', S: '#8a4fd1', H: '#b58a1b', G: '#1d93b8', T: '#5b6b7f', V: '#5aa03c', L: '#a0522d', K: '#9aa0ad', R: '#c2185b', Y: '#c2185b', X: '#0f766e', N: '#e8833a', B: '#7c3aed' };
 const PAT_TIER = { A: 'सर्वोच्च प्राधान्य', B: 'उच्च प्राधान्य', C: 'मध्यम', D: 'कमी' };
-const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-क पूर्व', 'grb-m2': 'गट-ब मुख्य', 'grc-m2': 'गट-क मुख्य' };
+const PAT_SHORT = { 'grb-pre': 'गट-ब पूर्व', 'grc-pre': 'गट-क पूर्व', 'grb-m2': 'गट-ब मुख्य', 'grc-m2': 'गट-क मुख्य', police: 'पोलीस भरती', talathi: 'तलाठी 2023' };
 let patTrack = 'grb-pre';
 // सदस्यता नंतर जोडली जाईल: PREMIUM_LOCK = true केल्यावर फक्त प्रीमियम सदस्यांना पूर्ण विभाग दिसेल.
 const PREMIUM_LOCK = true;
@@ -2228,7 +2292,7 @@ function pyqItem(id, paper, x, lang = 'mr', src = '') {
   const qt = en ? x.qe : x.q; const o = en ? x.oe : x.o;
   const head = src ? `[${src} • प्र. ${mr(x.n)}] ` : (en ? `Q. ${x.n}. ` : `प्र. ${mr(x.n)}. `);
   return {
-    q: { id: `pyq:${id}:${x.n}`, s: x.s, q: head + qt, o, img: (en && x.imge) || x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(अंदाज-पेपर — स्पष्टीकरण खाली)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : 'आयोगाची अंतिम उत्तरतालिका'})` },
+    q: { id: `pyq:${id}:${x.n}`, s: x.s, q: head + qt, o, img: (en && x.imge) || x.img, x: en ? undefined : paper.ex?.[x.n], e: paper.model ? `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(अंदाज-पेपर — स्पष्टीकरण खाली)` : en ? `Correct answer: (${x.a + 1}) ${o[x.a]}\n(${paper.exams?.[0] === 'police' ? 'official answer key' : 'MPSC final answer key'})` : `योग्य उत्तर: (${L[x.a]}) ${o[x.a]}\n(${paper.key === 'book' ? 'पुस्तकातील उत्तर — आम्ही तपासलेले' : paper.exams?.[0] === 'police' ? 'पोलीस घटकाची अधिकृत उत्तरतालिका' : paper.exams?.[0] === 'talathi' ? 'परीक्षा संस्थेने दिलेले उत्तर' : 'आयोगाची अंतिम उत्तरतालिका'})` },
     opts: o, correct: x.a,
   };
 }
@@ -2343,6 +2407,7 @@ function searchResults() {
   }).join('');
 }
 let qsT = 0;
+document.addEventListener('change', (e) => career.change(e.target));
 document.addEventListener('input', (e) => {
   if (e.target?.id !== 'pyq-q') return;
   pqQ = e.target.value; clearTimeout(qsT);
@@ -2395,6 +2460,7 @@ async function startWeeklyMock() {
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
   const rows = slots;
   startPool({ mode: 'wmock', week: key, title: `LIVE टेस्ट • ${weekRangeMr()}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक LIVE टेस्ट', learn: false });
+  prize.start(quiz, !mockStats()[key]);
 }
 
 // ---------- परीक्षा व सूचना ----------
@@ -2460,6 +2526,8 @@ function refCard() {
 
 // ---------- गुलाल प्रीमियम: ₹२९/महिना सदस्यता ----------
 let premPrice = `₹${PREMIUM.PRICE}`;
+// ‘₹29.00’ → ‘₹२९’ (सर्वत्र एकसारखी किंमत)
+const priceMr = () => mr(String(premPrice).replace(/[.,]00(?=\D*$)/, '').replace(/\s+/g, ''));
 let premBusy = false;
 function premiumView() {
   const on = premiumOk();
@@ -2478,7 +2546,7 @@ function premiumView() {
       <span class="prem-crown">${ic('crown')}</span>
       <b>गुलाल प्रीमियम</b>
       <p>टॉपर्सची तयारी, जाहिरातींशिवाय</p>
-      <div class="prem-price"><strong>${esc(premPrice)}</strong><span>/ महिना</span></div>
+      <div class="prem-price"><strong>${esc(priceMr())}</strong><span>/ महिना</span></div>
       <small>दिवसाला १ रुपयापेक्षाही कमी • कधीही रद्द करा</small>
     </section>
     <section class="prem-list">${B.map(([i, t, d], k) => (k === 1 || k === 2)
@@ -2486,10 +2554,10 @@ function premiumView() {
       : `<div class="prem-row"><span>${ic(i)}</span><div><b>${t}</b><small>${d}</small></div><em>${ic('check')}</em></div>`).join('')}</section>
     ${on ? `<section class="prem-on"><b>${ic('crown', 'il')} प्रीमियम सक्रिय</b><small>${sub ? 'Google Play सदस्यता • दर महिन्याला आपोआप नूतनीकरण' : refDaysLeft() && !permPremium() ? `मित्र-आमंत्रणातून • ${mr(refDaysLeft())} दिवस बाकी` : permPremium() ? 'Admin • सर्व विभाग मोफत उघडे' : 'सर्व विभाग उघडे'}</small>
       ${sub ? '<button class="btn ghost" data-act="prem-manage">सदस्यता व्यवस्थापित / रद्द करा</button>' : ''}</section>` : ''}
-    ${!sub ? `<button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(premPrice)}/महिना — प्रीमियम सुरू करा`}</button>
-    <button class="btn link" data-act="prem-restore">आधी घेतलेली सदस्यता परत मिळवा</button>` : ''}
+    ${!sub ? '<button class="btn link" data-act="prem-restore">आधी घेतलेली सदस्यता परत मिळवा</button>' : ''}
     <p class="muted small prem-foot">पेमेंट Google Play मार्फत (UPI / कार्ड). दर महिन्याला आपोआप नूतनीकरण; Play Store → पेमेंट व सदस्यता मधून कधीही रद्द करा. मोफत प्रीमियम हवे? <a data-act="tab" data-v="me">मित्राला आमंत्रण द्या — ${mr(REF_DAYS)} दिवस मोफत</a>.</p>
-  </main>`;
+  </main>
+  ${!sub ? `<div class="prem-bar"><button class="btn prem-buy" data-act="prem-buy" ${premBusy ? 'disabled' : ''}>${premBusy ? 'थांबा…' : `${esc(priceMr())}/महिना — प्रीमियम सुरू करा`}</button></div>` : ''}`;
 }
 async function premBuy() {
   if (premBusy) return;
@@ -2568,7 +2636,7 @@ function trView() {
 let booted = false;
 function render(keepAnim = false) {
   if (!booted) return;
-  if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
+  if (!store.get().exam && view !== 'pick' && view !== 'career' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: () => mrHtml(patView()), tricks: () => mrHtml(trView()), 'pyq-topic': pyqTopicView, 'pyq-search': pyqSearchView,
@@ -2577,14 +2645,16 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, premium: premiumView, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
-  views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views);
+  views.gad = gad.view; views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views); views.career = career.view; views.prize = prize.view;
   if (view !== 'reels') reels.stop();
+  if (view === 'gad') { if (app.querySelector('.gadk')) return; } else gad.stop(); // खेळ चालू असताना पुन्हा काढू नये
   if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
   app.innerHTML = (views[view] || homeView)();
   { const tb = !!app.querySelector('.tabbar'); document.body.classList.toggle('tabs', tb); setAdAboveTabs(tb); }
   if (view === 'home') bindHeroSlides();
   app.dataset.view = view;
   if (view === 'reels') reels.bind();
+  if (view === 'gad') gad.mount();
   if (view === 'result') bindResultBox(); else if (resIo) { resIo.disconnect(); resIo = null; hideBox('result'); }
 }
 
@@ -2601,6 +2671,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
+  navDr = el.closest('.gh-drawer') ? (modalRoot.querySelector('.dr-body')?.scrollTop || 0) : null;
   if (act === 'modal-yes') return closeModal(true);
   if (act === 'modal-pick') return closeModal(el.dataset.v);
   if (act === 'modal-get') {
@@ -2610,7 +2681,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'modal-no') { if (e.target === el) closeModal(false); return; }
   if (el.classList.contains('disabled')) return;
   if (modalRoot.querySelector('.gh-sheet-root') && el.closest('#modal-root')) { modalRoot.innerHTML = ''; if (act === 'fab-close') return; }
-  if (act === 'fab-menu') return openFab();
+  if (act === 'fab-menu') return openDrawer();
   if (act === 'dr-open') return openDrawer();
   if (act === 'dr-me') { meTab = el.dataset.v; go('me'); window.scrollTo(0, 0); return; }
   if (act === 'py-filt') return openPyFilt();
@@ -2620,6 +2691,8 @@ document.addEventListener('click', async (e) => {
   if (act.startsWith('rl-') && await reels.click(act, el)) return;
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
   if (act.startsWith('md-') && await mandal.click(act, el)) return;
+  if (act.startsWith('pz-') && prize.click(act)) return;
+  if (act.startsWith('cr-') && career.click(act, el)) return;
   if (act.startsWith('ty-') && await typing.click(act, el)) return;
   if (act.startsWith('mg-') && await mapgame.click(act, el)) return;
   if (/^(ar|tf|pr|ps)-/.test(act) && await arcade.click(act, el)) return;
@@ -2646,7 +2719,7 @@ document.addEventListener('click', async (e) => {
     case 'nt-time': updateSetting('time', el.dataset.v); await refreshNotify(); return render();
     case 'nt-test': if (await testNotification()) toast('५ सेकंदांत चाचणी सूचना येईल 🔔'); else toast('सूचनांना परवानगी द्या'); return;
     case 'ex-open':
-      if (el.dataset.v === 'syl') { sylId = null; prep.setMode('syl'); go('prep'); window.scrollTo(0, 0); return; }
+      if (el.dataset.v === 'syl') { sylDirect = view !== 'prep'; sylId = null; prep.setMode('syl'); go('prep'); window.scrollTo(0, 0); return; }
       return go('exams');
     case 'syl-tab': sylId = el.dataset.id; render(); document.querySelector(`.syl-tabs [data-id="${sylId}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); return;
     case 'refer-share': return shareInvite();
@@ -2662,9 +2735,9 @@ document.addEventListener('click', async (e) => {
       try { localStorage.setItem('sarav.pyqlang', pyqLang); } catch (_) { /* ठीक */ }
       el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el));
       return;
-    case 'pat-open': patTrack = isMpscGat(exam().id) ? `${exam().id}-pre` : 'grc-pre'; if (!modelIndex.length) await loadModels(); if (el.dataset.k) patTab = el.dataset.k; go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
+    case 'pat-open': patTrack = el.dataset.t || patOwn(exam().id) || 'grc-pre'; if (!modelIndex.length) await loadModels(); patTab = el.dataset.k || (patTrack.includes('-') ? patTab : 'pattern'); go('pat'); window.scrollTo(0, 0); if (!patData) loadPat().then(() => view === 'pat' && render()); return;
     case 'me-tab': meTab = el.dataset.v; render(); window.scrollTo(0, 0); return;
-    case 'pat-track': patTrack = el.dataset.k; render(); return;
+    case 'pat-track': patTrack = el.dataset.k; render(); window.scrollTo(0, 0); return;
     case 'premium-info': go('premium'); priceText().then((p) => { if (p && p !== premPrice) { premPrice = p; if (view === 'premium') render(); } }); return;
     case 'prem-buy': return premBuy();
     case 'prem-restore': { toast('तपासत आहे…'); const ok = await restorePremium(); setAdFree(premiumOk); toast(ok ? '★ प्रीमियम परत सुरू झाले' : 'या Google खात्यावर सक्रिय सदस्यता सापडली नाही'); render(); return; }
@@ -2731,7 +2804,7 @@ document.addEventListener('click', async (e) => {
     case 'tab':
       if (view === 'result') quiz = null;
       if (el.dataset.v === 'auth') { authMode = 'signup'; authMsg = ''; }
-      return go(el.dataset.v);
+      return go(el.dataset.v, el.closest('.tabbar') ? 'tab' : '');
     case 'pick-exam':
       store.setExam(el.dataset.id);
       rankExam = '';
@@ -2803,6 +2876,7 @@ async function refreshNotify() {
   if (!isNative()) return;
   notifyPerm = await permissionState();
   const c = notifyCtx(); if (c) await reschedule(c);
+  syncTopics(store.get().exam);
 }
 // पहिली चाचणी पूर्ण झाल्यावर एकदाच विचारा
 async function maybeAskNotify() {
