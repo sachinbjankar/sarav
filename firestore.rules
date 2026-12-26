@@ -9,7 +9,7 @@ service cloud.firestore {
 
     // आठवडा क्रमांक (सोमवार ००:०० भारतीय वेळ). अ‍ॅपमधील weekIndex() शी जुळले पाहिजे.
     function week() {
-      return math.floor((request.time.toMillis() + 19800000 - 345600000) / 604800000);
+      return int(math.floor((request.time.toMillis() + 19800000 - 345600000) / 604800000)); // int() हवेच: नाहीतर string() मध्ये ‘2972.0’ येते
     }
     function validName(n) { return n is string && n.size() >= 2 && n.size() <= 30; }
     function validDist(d) { return d is string && d.size() <= 30; }

@@ -26,16 +26,22 @@
 .cr-big { display: block; font-size: 44px; line-height: 1.05; color: #B01C5A; }
 .cr-sum button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #fff; color: #B01C5A; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .cr .cr-gh { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; font-size: 17px; }
-.cr-gh em, .cr-dt summary em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #FDE4EE; color: #B01C5A; }
-.cr-job { background: #fff; border: 1px solid #F0E5EB; border-radius: 18px; padding: 14px; margin: 0 0 10px; }
-.cr-job h3 { font-size: 17px; line-height: 1.35; color: #17121F; }
-.cr-job p { font-size: 15px; line-height: 1.45; }
-.cr-job .cr-p { color: #4F4A5E; }
-.cr-job .cr-m { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 13px; font-weight: 700; color: #3D3850; }
-.cr-t { padding: 3px 9px; border-radius: 999px; background: #E3F5EA; color: #14663F; }
+.cr-gh em, .cr-dt > summary em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #FDE4EE; color: #B01C5A; }
+.cr-job { background: #fff; border: 1px solid #F0E5EB; border-radius: 18px; padding: 0 14px; margin: 0 0 8px; }
+.cr-job > summary { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; list-style: none; }
+.cr-job > summary::-webkit-details-marker { display: none; }
+.cr-job > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 2px; border: solid #77718A; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cr-job[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.cr-job summary .grow { flex: 1; min-width: 0; }
+.cr-job summary b, .cr-job summary small { display: block; }
+.cr-job summary b { font-size: 17px; line-height: 1.35; color: #17121F; }
+.cr-job summary small { font-size: 13px; line-height: 1.4; color: #4F4A5E; }
+.cr-job[open] { padding-bottom: 12px; }
+.cr-job .cr-m { font-size: 15px; font-weight: 700; line-height: 1.45; color: #3D3850; }
+.cr-t { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.35; padding: 3px 9px; border-radius: 999px; background: #E3F5EA; color: #14663F; }
 .cr-t.warn { background: #FFF0D2; color: #7A4B00; }
 .cr-t.wait { background: #EAF1FF; color: #22479B; }
-.cr-job :is(.cr-x, .cr-w, .cr-n) { margin-top: 8px; font-size: 13px; line-height: 1.5; }
+.cr-job :is(.cr-x, .cr-w, .cr-n) { margin-top: 8px; font-size: 15px; line-height: 1.5; }
 .cr-x { color: #7A4B00; font-weight: 700; }
 .cr-x.ok { color: #14663F; }
 .cr-w { color: #22479B; font-weight: 700; }
@@ -44,10 +50,10 @@
 .cr-ft small { font-size: 13px; color: #625C70; }
 .cr-ft button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: #FDE4EE; color: #B01C5A; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .cr-dt { margin: 0 0 10px; border: 1px solid #F0E5EB; border-radius: 18px; background: #FFFBFD; padding: 0 14px; }
-.cr-dt summary { display: flex; align-items: center; gap: 8px; min-height: 52px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
-.cr-dt summary::-webkit-details-marker { display: none; }
-.cr-dt summary::after { content: ''; width: 8px; height: 8px; margin: -4px 4px 0 2px; border: solid #77718A; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.cr-dt[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
+.cr-dt > summary { display: flex; align-items: center; gap: 8px; min-height: 52px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
+.cr-dt > summary::-webkit-details-marker { display: none; }
+.cr-dt > summary::after { content: ''; width: 8px; height: 8px; margin: -4px 4px 0 2px; border: solid #77718A; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cr-dt[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
 .cr-dt.mute summary em { background: #EEE9EC; color: #4F4A5E; }
 .cr-dt.mute { margin-top: 22px; }
 .cr-dt ul { margin: 0 0 12px; padding: 0; list-style: none; }

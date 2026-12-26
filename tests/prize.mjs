@@ -14,12 +14,6 @@ const ids = key.map((k) => k[0]).join(',');
 const sheet = (right, wrong) => key.map(([, a], i) => (i < right ? a : i < right + wrong ? (a + 1) % 4 : '-')).join('');
 const entry = (o = {}) => ({ name: 'चाचणी', dist: 'पुणे', exam: 'police', net: 60, total: 100, secs: 3000, ids, ans: sheet(60, 0), dev: 'd1', at: serverTimestamp(), ...o });
 const put = (uid, e, w = wk, dev = e.dev) => { const db = env.authenticatedContext(uid).firestore(); const b = writeBatch(db); b.set(doc(db, `weekly/w${w}/entries/${uid}`), e); b.set(doc(db, `weekly/w${w}/devs/${dev}`), { uid }); return b.commit(); };
-const base = fs.readFileSync('firestore.rules', 'utf8').match(/function week\(\) \{[\s\S]*?\n    \}/)[0];
-for (const c of ['true', `week() == ${wk}`, `week() is int`, `string(week()) == '${wk}'`, `w == 'w' + string(week())`, `w == 'w${wk}'`, `w == 'w' + string(int(week()))`, `string(week()) == '${wk}.0'`, `week() == ${wk - 1}`]) {
-  const e2 = await initializeTestEnvironment({ projectId: 'demo-why', firestore: { rules: `rules_version = '2'; service cloud.firestore { match /databases/{database}/documents { ${base} match /weekly/{w}/devs/{d} { allow create: if ${c}; } } }` } });
-  try { await setDoc(doc(e2.authenticatedContext('a').firestore(), `weekly/w${wk}/devs/d1`), { uid: 'a' }); console.log('  चालते:', c); } catch (x) { console.log('  अडते :', c, String(x.message).slice(0, 160)); }
-  await e2.clearFirestore();
-}
 let n = 0; const ok = async (t, p) => { await p; n++; console.log('ok', t); };
 
 await ok('पहिली नोंद', assertSucceeds(put('a', entry())));
@@ -36,6 +30,10 @@ await ok('काढून पुन्हा भरता येत नाही
 await ok('गुण बदलता येत नाहीत', assertFails(updateDoc(doc(A, `weekly/w${wk}/entries/a`), { net: 99 })));
 await ok('विजेता लिहिता येत नाही', assertFails(setDoc(doc(A, `weekly/w${wk - 1}`), { win: { uid: 'a' } })));
 await ok('विजेता सर्वांना दिसतो', assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), `weekly/w${wk - 1}`))));
+
+// रँकिंग गुण (आठवडा क्रमांकाचा तोच नियम वापरतात)
+await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'players/a'), { name: 'चाचणी', dist: '', tot: 0, tests: 0, last: new Date(Date.now() - 6e5), lastExam: '' }));
+await ok('रँकिंग गुण जमा होतात', assertSucceeds(updateDoc(doc(A, 'players/a'), { t_police: 80, [`w${wk}_police`]: 80, tot: 80, tests: 1, last: serverTimestamp(), lastExam: 'police' })));
 
 // विजेता-निवड: मागील आठवड्याच्या नोंदी
 await env.withSecurityRulesDisabled(async (c) => {

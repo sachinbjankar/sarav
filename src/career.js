@@ -131,9 +131,8 @@ export function createCareer(d) {
     const line = r.k === 'soon' ? `<span class="cr-t wait">${dMr(r.from)} पासून अर्ज करता येईल</span>`
       : r.special ? '<span class="cr-t warn">१ वर्षाच्या विशेष सवलतीत बसता</span>'
       : left || r.k === 'fin' ? `<span class="cr-t ${r.till - now < 366 * 864e5 ? 'warn' : ''}">${mMr(r.till)} पर्यंत संधी • ${span(now, r.till)}</span>` : '';
-    return `<article class="cr-job">
-      <h3>${esc(j.t)}</h3><p class="cr-p">${esc(j.p)}</p>
-      <p class="cr-m"><span>वय ${ageN(j.age[0])}–${ageN(mx)}</span>${line}</p>
+    return `<details class="cr-job"><summary><span class="grow"><b>${esc(j.t)}</b><small>${esc(j.p)}</small>${line}</span></summary>
+      <p class="cr-m">तुमच्यासाठी वयोमर्यादा: ${ageN(j.age[0])} ते ${ageN(mx)} वर्षे</p>
       ${r.miss.length ? `<p class="cr-x">${ic('warn', 'il')} हवे: ${r.miss.map((n) => n.map((k) => XN[k.slice(2)]).join(' किंवा ')).join(', ')}</p>` : ''}
       ${r.pend ? `<p class="cr-x ok">${ic('check', 'il')} शेवटच्या वर्षात असतानाही सहसा अर्ज करता येतो</p>` : ''}
       ${r.chk ? `<p class="cr-x">${ic('warn', 'il')} ${r.chk}</p>` : ''}
@@ -141,7 +140,7 @@ export function createCareer(d) {
       ${j.when ? `<p class="cr-w">${ic('cal', 'il')} ${esc(j.when)}</p>` : ''}
       ${j.n ? `<p class="cr-n">${esc(j.n)}</p>` : ''}
       <div class="cr-ft"><small>नियम: ${j.y === 'आधीची' ? 'आधीच्या जाहिरातीनुसार' : `${j.y} जाहिरातीनुसार`}</small>${j.app ? `<button data-act="cr-prac" data-id="${j.app}">सराव करा</button>` : ''}</div>
-    </article>`;
+    </details>`;
   }
 
   function resultView() {
@@ -166,7 +165,7 @@ export function createCareer(d) {
       <section class="cr-sum"><div class="grow"><b class="cr-big">${mr(now.length)}</b><span>परीक्षांसाठी आज तुम्ही पात्र आहात</span><small>वय ${span(dob, new Date())} • ${eduN}${f.fin ? ' (शिकत आहे)' : ''} • ${CAT.find(([k]) => k === f.cat)[1]}</small></div>
         <button data-act="cr-edit">${ic('pencil', 'il')} बदला</button></section>
       ${now.length ? `<div class="cr-chips row"><button class="${grp === 'all' ? 'on' : ''}" data-act="cr-grp" data-v="all">सर्व</button>${gs.map((g) => `<button class="${grp === g.id ? 'on' : ''}" data-act="cr-grp" data-v="${g.id}">${esc(g.n.replace(' (केंद्र सरकार)', ''))}</button>`).join('')}</div>
-      ${gs.filter((g) => grp === 'all' || g.id === grp).map(sect).join('')}` : '<p class="cr-empty">सध्याच्या वय व शिक्षणावर आज अर्ज करता येईल अशी परीक्षा नाही. खाली पुढच्या संधी पाहा.</p>'}
+      <p class="cr-note">पात्रता व तपशील पाहण्यासाठी परीक्षेवर दाबा.</p>${gs.filter((g) => grp === 'all' || g.id === grp).map(sect).join('')}` : '<p class="cr-empty">सध्याच्या वय व शिक्षणावर आज अर्ज करता येईल अशी परीक्षा नाही. खाली पुढच्या संधी पाहा.</p>'}
       ${later.length ? `<h2 class="cr-gh">${ic('clock', 'il')} लवकरच पात्र व्हाल <em>${mr(later.length)}</em></h2>
         ${by('fin').length ? `<details class="cr-dt"><summary>${f.edu === '10' ? '१०वी' : 'सध्याचे शिक्षण'} पूर्ण झाल्यावर <em>${mr(by('fin').length)}</em></summary>${by('fin').map(card).join('')}</details>` : ''}
         ${by('soon').length ? `<details class="cr-dt"><summary>वय पूर्ण झाल्यावर <em>${mr(by('soon').length)}</em></summary>${by('soon').sort((a, b) => a.from - b.from).map(card).join('')}</details>` : ''}` : ''}
