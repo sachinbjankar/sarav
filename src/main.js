@@ -1118,12 +1118,12 @@ function pyqDetailView() {
     <div class="gd-art"><span class="gd-tag">${esc(grp)}</span>
       <span class="gd-i a">${i3d('paper')}</span><span class="gd-i b">${i3d('watch')}</span><span class="gd-i c">${i3d('star')}</span></div>
     <h2 class="gd-t">${mrT(esc(p.title))}</h2>
-    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : `${/^(police|talathi)/.test(p.id) ? 'भरती परीक्षेचा' : 'आयोगाचा'} खरा पेपर • उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.`}${p.date ? ` परीक्षा: ${isoMr(p.date)}.` : ''}</p>
+    <p class="gd-d">${p.model ? 'मागील पेपरच्या विश्लेषणावर आधारित सराव पेपर — आयोगाचा पेपर नाही.' : `${/^(police|talathi)/.test(p.id) ? 'भरती परीक्षेचा' : 'आयोगाचा'} खरा पेपर • ${p.key === 'book' ? 'उत्तरे प्रश्नसंग्रह पुस्तकातील, आम्ही तपासून दुरुस्त केलेली • अपूर्ण प्रश्न वगळले.' : 'उत्तरे अधिकृत उत्तरतालिकेनुसार • रद्द प्रश्न वगळले.'}`}${p.date ? ` परीक्षा: ${p.key === 'book' ? mr(p.date.slice(0, 4)) : isoMr(p.date)}.` : ''}</p>
     <div class="gd-stats">
       <div class="gd-s">${i3d('clip')}<span><b>${mr(p.count)} प्रश्न</b><small class="mg">${s2 ? `सर्वोत्तम ${mr(s2.best)}` : 'अजून सोडवला नाही'}</small></span></div>
       <div class="gd-s">${i3d('watch')}<span><b>${mr(p.mins)} मिनिटे</b><small class="gd">${s2 ? `${mr(s2.n)} वेळा सोडवला` : 'परीक्षेसारखी वेळ'}</small></span></div>
     </div>
-    <div class="gd-chips">${p.neg ? ghChip(`−${mr(p.neg)} वजा`, 'p1') : ghChip('वजा गुण नाहीत', 'p4')}${ghChip(en ? 'मराठी / English' : 'मराठी', 'p2')}${ghChip('स्पष्टीकरणासह', 'p3')}</div>
+    <div class="gd-chips">${p.neg ? ghChip(`−${mr(p.neg)} वजा`, 'p1') : ghChip('वजा गुण नाहीत', 'p4')}${ghChip(en ? 'मराठी / English' : 'मराठी', 'p2')}${p.noex ? '' : ghChip('स्पष्टीकरणासह', 'p3')}</div>
     ${en ? `<div class="seg mode-lang gd-lang">
       <button class="${pyqLang === 'mr' ? 'on' : ''}" data-act="pyq-lang" data-v="mr">मराठी</button>
       <button class="${pyqLang === 'en' ? 'on' : ''}" data-act="pyq-lang" data-v="en">English</button></div>` : ''}
@@ -2033,7 +2033,7 @@ function pyqView() {
     ${/^(gr[bc]:|police$|talathi$)/.test(pyqChip || '') ? patCard() : ''}
     ${filt}
     ${body}
-    <details class="n-info"><summary>${ic('info', 'il')} उत्तरे व स्रोत</summary><p>प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका). रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p></details>
+    <details class="n-info"><summary>${ic('info', 'il')} उत्तरे व स्रोत</summary><p>प्रश्न मूळ प्रश्नपत्रिकांवरून घेतले असून उत्तरे अधिकृत उत्तरतालिकेनुसार आहेत (MPSC — आयोगाची उत्तरतालिका; पोलीस भरती — संबंधित पोलीस घटकाची उत्तरतालिका; तलाठी — परीक्षा संस्थेने दाखवलेली उत्तरे). पोलीस भरती २०१६ च्या पेपरची अधिकृत उत्तरतालिका उपलब्ध नाही; ती उत्तरे प्रश्नसंग्रहातील असून आम्ही तपासली आहेत. रद्द केलेले प्रश्न वगळले आहेत. नवीन पेपर नियमितपणे जोडले जातील.</p></details>
   </main>
   ${tabbar()}`;
 }
