@@ -2636,7 +2636,7 @@ function trView() {
 let booted = false;
 function render(keepAnim = false) {
   if (!booted) return;
-  if (!store.get().exam && view !== 'pick' && !typing.isTyping(view)) view = 'pick';
+  if (!store.get().exam && view !== 'pick' && view !== 'career' && !typing.isTyping(view)) view = 'pick';
   const views = {
     pick: pickView, home: homeView, path: pathView, quiz: () => quizView(!keepAnim), result: resultView, review: reviewView,
     saved: savedView, rank: rankView, me: meView, auth: authView, exams: examsView, pyq: pyqView, pat: () => mrHtml(patView()), tricks: () => mrHtml(trView()), 'pyq-topic': pyqTopicView, 'pyq-search': pyqSearchView,
