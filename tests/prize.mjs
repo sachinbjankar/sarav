@@ -49,10 +49,11 @@ fs.mkdirSync('/tmp/pub', { recursive: true }); execSync('rm -rf /tmp/pub/pyq && 
 fs.writeFileSync('/tmp/pub/prize.json', JSON.stringify({ on: true, from: '2026-01-05', minSecs: 600 }));
 const run = () => execSync('python3 scripts/weekly_prize.py', { env: { ...process.env, TEST_PROJECT: PID, TEST_PUBLIC: '/tmp/pub', FS_API: 'http://127.0.0.1:8080/v1' } }).toString();
 console.log(run()); console.log(run());
-await env.withSecurityRulesDisabled(async (c) => {
-  const w = (await getDoc(doc(c.firestore(), `weekly/w${wk - 1}`))).data();
-  if (w?.win?.uid !== 'best' || w.win.net !== 70 || w.n !== 3) throw new Error(`चुकीचा विजेता ${JSON.stringify(w)}`);
-  if ((await getDoc(doc(c.firestore(), `weekly/w${wk - 4}/entries/old`))).exists()) throw new Error('जुनी नोंद राहिली');
-});
+{
+  const FSX = 'http://127.0.0.1:8080/v1/projects/demo-gulal/databases/(default)/documents'; const H = { headers: { Authorization: 'Bearer owner' } };
+  const w = await (await fetch(`${FSX}/weekly/w${wk - 1}`, H)).json(); const f = w.fields?.win?.mapValue?.fields;
+  if (f?.uid?.stringValue !== 'best' || f.net.doubleValue !== 70 || w.fields.n.integerValue !== '3') throw new Error(`चुकीचा विजेता ${JSON.stringify(w)}`);
+  if ((await fetch(`${FSX}/weekly/w${wk - 4}/entries/old`, H)).status !== 404) throw new Error('जुनी नोंद राहिली');
+}
 console.log(`सर्व ठीक (${n} नियम + विजेता + जुनी नोंद काढणे)`);
 await env.cleanup(); process.exit(0);
