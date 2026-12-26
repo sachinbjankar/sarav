@@ -115,3 +115,4 @@ body.ld .gm-list > .gx-cta, body.ld .gm-list > .gx-cta.first { margin: 12px 0 4p
 /* पोलीस व तलाठी पॅटर्न: सूचना */
 .pp-alert { margin: 12px 0 4px; padding: 12px 14px; border-radius: 16px; background: #FFF6D6; color: #4A3600; font-size: 15px; line-height: 1.55; }
 body.ld .pp-altb { border: 0; background: none; color: #B01C5A; font: inherit; font-weight: 800; min-height: 44px; padding: 0; display: block; }
+body.ld .pp-lock button { background: var(--mg); color: #fff; border: 0; border-radius: 16px; min-height: 48px; padding: 10px 22px; font-weight: 800; }
