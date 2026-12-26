@@ -971,9 +971,10 @@ function homeViewLD() {
     ${bellBtn()}
   </header>
   <main class="wrap gh-main">
-    ${fresh ? `${dailyCta(true, mins)}${goalHero(e, n, done, tasks.length, hello, nm)}` : `${goalHero(e, n, done, tasks.length, hello, nm)}${doneToday ? '' : dailyCta(false, mins)}`}
+    ${goalHero(e, n, done, tasks.length, hello, nm)}
     <div class="gm-h"><b>आजचे मिशन</b><small>${mr(tasks.length)} पैकी ${mr(done)} पूर्ण</small></div>
     <section class="gm-list">
+    ${doneToday ? '' : dailyCta(fresh, mins)}
       ${doneToday ? `<div class="gm-row done">${chk(true)}
         <span class="grow"><b>दैनिक प्रश्नमंजुषा</b><small>आजचे गुण ${mr(d.score)}/${mr(d.total)} • शाब्बास!</small></span>
         <button class="gm-go ghost" data-act="start" data-mode="daily">पुन्हा</button></div>` : ''}

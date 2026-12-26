@@ -110,3 +110,5 @@ body.ld .prem-foot a, body.ld .prem-foot button { min-height: 44px; }
 body.ld .pb-ms button { min-height: 44px; }
 body.ld .rl-top > b { left: 62px; font-size: 20px; top: calc(20px + var(--safe-t)); }
 body.ld .rl-top .rl-plus { width: 44px; height: 44px; }
+/* पहिली चाचणी / आजचा सराव — आजचे मिशनमध्ये पहिले काम */
+body.ld .gm-list > .gx-cta, body.ld .gm-list > .gx-cta.first { margin: 12px 0 4px; border-radius: 18px; }
