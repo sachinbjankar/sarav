@@ -1,0 +1,24 @@
+.pz-row { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 0; padding: 12px 14px; border: 0; border-radius: 20px; background: #FFF1D6; color: #3A2200; font: inherit; text-align: left; cursor: pointer; }
+.pz-row.win { background: #E3F5EA; color: #0F3D26; }
+.pz-row .grow { flex: 1; min-width: 0; }
+.pz-row b, .pz-row small { display: block; }
+.pz-row b { font-size: 17px; line-height: 1.3; }
+.pz-row small { font-size: 13px; line-height: 1.4; color: #5F4520; }
+.pz-row > .ic { flex: none; width: 20px; height: 20px; }
+.pz { padding-bottom: 96px; }
+.pz h2 { margin: 0 0 8px; font-size: 17px; }
+.pz p { margin: 0; font-size: 15px; line-height: 1.5; }
+.pz-hero { padding: 22px 16px; border-radius: 22px; background: #FFF1D6; color: #3A2200; text-align: center; }
+.pz-hero .i3d { margin: 0 auto 6px; }
+.pz-hero b { display: block; font-size: 44px; line-height: 1.1; color: #B01C5A; }
+.pz-hero small { display: block; margin-top: 6px; font-size: 13px; color: #5F4520; }
+.pz-go { width: 100%; margin-top: 12px; }
+.pz-card, .pz-me { margin-top: 12px; padding: 16px; border: 1px solid #F0E5EB; border-radius: 22px; background: #fff; }
+.pz-me { margin: 0 0 12px; background: #E3F5EA; border-color: #BFE5CD; }
+.pz-me .btn { display: flex; align-items: center; justify-content: center; margin-top: 12px; text-decoration: none; }
+.pz-card ol { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.55; color: #3D3850; }
+.pz-card li + li { margin-top: 8px; }
+.pz-note { display: block; width: 100%; margin: 12px 0 0 !important; padding: 12px 14px; border: 0; border-radius: 14px; background: #F3ECF0; color: #3D3850; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.45; text-align: left; }
+.pz-note.ok { background: #E3F5EA; color: #14663F; }
+.pz-note.act { background: #FFF1D6; color: #5A3A00; min-height: 48px; cursor: pointer; }
+.pz-empty { padding: 20px 4px; }

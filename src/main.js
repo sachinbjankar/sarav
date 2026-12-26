@@ -24,6 +24,8 @@ import { createPlanner } from './planner.js';
 import { createReels } from './reels.js';
 import { createPrep } from './prep.js';
 import { createMandal } from './mandal.js';
+import { createCareer } from './career.js';
+import { createPrize } from './prize.js';
 import { createGad } from './gad.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, syncTopics, markAsked, isNative } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
@@ -128,6 +130,18 @@ const mandal = createMandal({
   pyqList: (eid) => pyqFor(eid).filter((p) => !p.model && !p.draft),
   loadPyq: () => (pyqIndex.length ? Promise.resolve() : loadPyqIndex()),
   startChallenge: (ctx) => startMandal(ctx),
+});
+// 🧭 करिअर मार्ग — वय व शिक्षणानुसार कोणत्या सरकारी परीक्षा (src/career.js, public/career.json)
+const career = createCareer({
+  mr, esc, ic, i3d, view: () => view, go: (v) => go(v), render: () => render(), tabbar: () => (store.get().exam ? tabbar() : ''),
+  localJson: (p) => localJson(p), remoteJson: (p, m) => remoteJson(p, m), share: (t) => shareText(t),
+  practise: (id) => { if (store.get().exam !== id) { store.setExam(id); rankExam = ''; syncProgress(); toast(`${examById[id].name} निवडली`); } go('home'); },
+});
+const careerRow = () => `<button class="cr-row" data-act="cr-open">${i3d('map')}<span class="grow"><b>करिअर मार्ग</b><small>तुमच्या वय व शिक्षणावर कोणत्या सरकारी परीक्षा देता येतील?</small></span>${ic('chev')}</button>`;
+// 🎁 साप्ताहिक बक्षीस — LIVE टेस्टचा पहिला क्रमांक (src/prize.js, public/prize.json)
+const prize = createPrize({
+  mr, esc, ic, i3d, backend, view: () => view, go: (v) => go(v), render: () => render(), tabbar: () => tabbar(), user: () => user, deviceId: () => deviceId(),
+  playerName: () => player?.name || user?.name || '', playerDist: () => player?.dist || '', localJson: (p) => localJson(p), remoteJson: (p, m) => remoteJson(p, m),
 });
 // 🏰 गड सर करा — प्रश्न सोडवून मशाली पेटवत गड चढा (src/gad.js)
 const gad = createGad({
@@ -544,6 +558,7 @@ async function finish() {
     try { localStorage.setItem(PYQ_KEY, JSON.stringify(st)); } catch (_) { /* ignore */ }
   }
   quiz.secs = Math.round((Date.now() - quiz.started) / 1000);
+  if (quiz.mode === 'wmock' && !quiz.learn) prize.submit(quiz);
   quiz.pts = quiz.ranked ? score * POINTS_PER_CORRECT : 0;
   let xp = score * POINTS_PER_CORRECT;
   if (quiz.mode === 'level') {
@@ -642,8 +657,10 @@ backend.onAuth(async (u) => {
       await claimPendingReferral();
       syncProgress();
       flushScores();
+      prize.flush();
     } catch (_) { /* ऑफलाइन */ }
   }
+  prize.load();
   await reels.refreshAdmin();
   setAdFree(premiumOk);
   if (['me', 'rank', 'auth', 'home', 'reel-add'].includes(view)) {
@@ -698,7 +715,8 @@ async function back() {
       return;
     }
     if (await confirmBox('चाचणी अर्धवट सोडायची?', 'हो, सोडा', 'नाही')) { stopTimer(); quiz = null; goBack('home'); }
-  } else if (view === 'review') go('result');
+  } else if (career.back()) return;
+  else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
   else if (view === 'auth') goBack('me');
   else if (view === 'prep' && prep.mode() === 'syl' && !sylDirect) { prep.setMode('prep'); render(); window.scrollTo(0, 0); }
@@ -840,6 +858,7 @@ function pickView() {
           <span class="xc-row"><span class="xc-lv l${lvl}">${[1, 2, 3].map((k) => `<i class="${k <= lvl ? 'on' : ''}"></i>`).join('')} ${LBL[lvl]}</span><span class="xc-pat">${esc(e.pattern.split('•').slice(0, 2).join('•'))}</span></span></span>
         <span class="xc-ck">${store.get().exam === e.id ? ic('check') : ''}</span>
       </button>`; }).join('')}
+    ${careerRow()}
     <p class="muted small xc-note">काठिण्य म्हणजे त्या परीक्षेसाठी ॲपमधील प्रश्नांची पातळी. विषय व अभ्यासक्रम निवडल्यानंतर “माझी तयारी” मध्ये दिसतील.</p>
   </main>`;
 }
@@ -981,6 +1000,7 @@ function homeViewLD() {
       <div class="gm-row ${ms ? 'done' : ''}">${chk(!!ms)}
         <span class="grow"><b>साप्ताहिक LIVE टेस्ट <i class="gm-live">● LIVE</i></b><small>${ms ? `✓ दिली • सर्वोत्तम ${mr(ms.best)}/${mr(ms.total)}` : tpl ? `${mr(tpl.count)} प्रश्न • ${mr(tpl.mins)} मि. • ${leftW === 1 ? 'आज रात्री १२ पर्यंत!' : 'रविवारपर्यंत'}` : 'पेपर लोड होत आहे…'}</small></span>
         <button class="gm-go ${ms ? 'ghost' : 'gd'}" data-act="wm-start"${tpl ? '' : ' disabled'}>${ms ? 'पुन्हा' : 'आता द्या'}</button></div>
+      ${prize.homeRow()}
       ${pt ? `<div class="gm-row ${pt.done ? 'done' : ''}">${chk(pt.done)}
         <span class="grow"><b>प्लॅनर: ${pt.t}</b><small>${pt.done ? 'आजचे प्लॅनर काम पूर्ण' : esc(pt.sub || '')}</small></span>
         <button class="gm-go ${pt.done ? 'ghost' : 'lt'}" ${pt.done ? 'data-act="pl-open"' : pt.act}>${pt.done ? 'प्लॅनर' : 'सुरू करा'}</button></div>`
@@ -989,6 +1009,7 @@ function homeViewLD() {
     </section>
     ${mandal.homeCard()}
     <div class="gh-sh"><b>आणखी सराव</b><button class="gh-link" data-act="dr-open">सर्व विभाग ›</button></div>
+    ${careerRow()}
     <section class="gm-tiles">
       ${ca ? tile('data-act="ca-open"', 'news', 'चालू घडामोडी') : tile('data-act="tr-open"', 'star', 'युक्त्या व ट्रिक्स')}
       ${tile('data-act="tab" data-v="nikal"', 'trophy', live ? 'निकालापूर्वी निकाल ●' : 'निकालापूर्वी निकाल')}
@@ -1047,6 +1068,7 @@ function drawerHtml() {
         ${patOwn(e.id) ? tile('#FFE8F1', 'target', 'परीक्षेचा अंदाज', isMpscGat(e.id) ? 'विषयवार व अंदाज-पेपर' : 'विषयवार पॅटर्न', 'data-act="pat-open"') : tile('#FFE8F1', 'watch', 'सराव पेपर', 'परीक्षेसारखी वेळ', 'data-act="mock-info"')}
         ${tile('#FFF6D6', 'star', 'युक्त्या व ट्रिक्स', `${mr(TRICK_COUNT)} स्मरणतंत्रे`, 'data-act="tr-open"')}
       </div>
+      <div class="dr-grid cr-dr">${tile('#E9F4FF', 'map', 'करिअर मार्ग', 'वय व शिक्षणानुसार सरकारी परीक्षा', 'data-act="cr-open"', 'नवीन', true)}</div>
       <p class="dr-lab">स्पर्धा</p>
       <div class="dr-grid">
         ${tile('#FFE8F1', 'mandal', 'मित्र मंडळ', md || 'मित्रांसोबत रोज स्पर्धा', 'data-act="md-open"', 'नवीन')}
@@ -1432,6 +1454,7 @@ function resultView() {
   <main class="wrap">
     <section class="result">
       ${mandal.resultCard(quiz)}
+      ${prize.resultCard(quiz)}
       ${isLD() ? resBadge(pct) + glTicket(pct, total, min, sec) : owlBox}
       ${lvlBox}
       <div class="res-top">
@@ -2384,6 +2407,7 @@ function searchResults() {
   }).join('');
 }
 let qsT = 0;
+document.addEventListener('change', (e) => career.change(e.target));
 document.addEventListener('input', (e) => {
   if (e.target?.id !== 'pyq-q') return;
   pqQ = e.target.value; clearTimeout(qsT);
@@ -2436,6 +2460,7 @@ async function startWeeklyMock() {
   for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
   const rows = slots;
   startPool({ mode: 'wmock', week: key, title: `LIVE टेस्ट • ${weekRangeMr()}`, items: rows.map(poolItem), mins: tpl.mins, neg: tpl.neg || 0, note: 'साप्ताहिक LIVE टेस्ट', learn: false });
+  prize.start(quiz, !mockStats()[key]);
 }
 
 // ---------- परीक्षा व सूचना ----------
@@ -2620,7 +2645,7 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, premium: premiumView, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
-  views.gad = gad.view; views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views);
+  views.gad = gad.view; views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views); views.career = career.view; views.prize = prize.view;
   if (view !== 'reels') reels.stop();
   if (view === 'gad') { if (app.querySelector('.gadk')) return; } else gad.stop(); // खेळ चालू असताना पुन्हा काढू नये
   if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
@@ -2666,6 +2691,8 @@ document.addEventListener('click', async (e) => {
   if (act.startsWith('rl-') && await reels.click(act, el)) return;
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
   if (act.startsWith('md-') && await mandal.click(act, el)) return;
+  if (act.startsWith('pz-') && prize.click(act)) return;
+  if (act.startsWith('cr-') && career.click(act, el)) return;
   if (act.startsWith('ty-') && await typing.click(act, el)) return;
   if (act.startsWith('mg-') && await mapgame.click(act, el)) return;
   if (/^(ar|tf|pr|ps)-/.test(act) && await arcade.click(act, el)) return;

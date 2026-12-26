@@ -56,6 +56,33 @@ service cloud.firestore {
       allow read, write: if isMe(uid);
     }
 
+    // 🎁 साप्ताहिक बक्षीस: एका खात्याची व एका फोनची आठवड्याला एकच नोंद; उत्तरे फक्त स्वतःला दिसतात.
+    // विजेता (weekly/w<n>.win) फक्त scripts/weekly_prize.py लिहितो.
+    match /weekly/{w} {
+      allow get: if true;
+      match /entries/{uid} {
+        allow get: if isMe(uid);
+        allow create: if isMe(uid) && w == 'w' + string(week())
+          && request.resource.data.keys().hasOnly(['name', 'dist', 'exam', 'net', 'total', 'secs', 'ids', 'ans', 'dev', 'at'])
+          && validName(request.resource.data.name) && validDist(request.resource.data.dist)
+          && request.resource.data.exam in ['mpsc', 'grb', 'grc', 'police', 'talathi', 'zp']
+          && request.resource.data.net is number && request.resource.data.net <= request.resource.data.total
+          && request.resource.data.total is int && request.resource.data.total <= 100
+          && request.resource.data.secs is int && request.resource.data.secs > 0
+          && request.resource.data.ids is string && request.resource.data.ids.size() <= 4000
+          && request.resource.data.ans is string && request.resource.data.ans.size() == request.resource.data.total
+          && request.resource.data.dev is string && request.resource.data.dev.size() >= 1 && request.resource.data.dev.size() <= 64
+          && request.resource.data.at == request.time
+          && getAfter(/databases/$(database)/documents/weekly/$(w)/devs/$(request.resource.data.dev)).data.uid == uid;
+        allow delete: if isMe(uid) && w != 'w' + string(week()); // चालू आठवड्यात पुन्हा नोंद करता येऊ नये
+      }
+      match /devs/{dev} {
+        allow get: if request.auth != null;
+        allow create: if request.auth != null && w == 'w' + string(week())
+          && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      }
+    }
+
     // निकालापूर्वी निकाल: प्रत्येकाला एकच नोंद; सर्वजण मोजणी (रँक) वाचू शकतात
     match /nikal/{examId}/entries/{uid} {
       allow read: if true;

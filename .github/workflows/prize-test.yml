@@ -1,0 +1,25 @@
+name: Prize test (next)
+# फक्त emulator वर तपासणी — खऱ्या Firebase ला हात लावत नाही.
+on:
+  push:
+    branches: [next]
+    paths: [firestore.rules, scripts/weekly_prize.py, tests/prize.mjs, .github/workflows/prize-test.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm i --no-save --legacy-peer-deps firebase-tools@14 @firebase/rules-unit-testing firebase
+      - run: |
+          echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8080,"host":"127.0.0.1"},"ui":{"enabled":false}}}' > /tmp/fb.json
+          cp /tmp/fb.json ./fb-test.json
+          npx firebase emulators:exec --config fb-test.json --project demo-gulal --only firestore "node tests/prize.mjs"

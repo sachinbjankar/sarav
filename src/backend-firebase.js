@@ -119,6 +119,23 @@ export const backend = {
     return snap.docs.map((d) => ({ uid: d.id, name: d.data().name, dist: d.data().dist, pts: d.data()[f] || 0 }));
   },
 
+  // ---- 🎁 साप्ताहिक बक्षीस: आठवड्याला एका खात्याची व एका फोनची एकच नोंद (बदलता येत नाही) ----
+  async prizeSubmit(p) {
+    const u = auth.currentUser; if (!u) return { ok: false, reason: 'err' };
+    const w = doc(db, 'weekly', `w${p.w}`); const dev = String(p.dev || '').slice(0, 64) || u.uid;
+    if ((await getDoc(doc(w, 'entries', u.uid))).exists()) return { ok: false, reason: 'used' };
+    if ((await getDoc(doc(w, 'devs', dev))).exists()) return { ok: false, reason: 'device' };
+    const b = writeBatch(db);
+    b.set(doc(w, 'entries', u.uid), { name: p.name.slice(0, 30), dist: p.dist.slice(0, 30), exam: p.exam, net: p.net, total: p.total, secs: p.secs, ids: p.ids, ans: p.ans, dev, at: serverTimestamp() });
+    b.set(doc(w, 'devs', dev), { uid: u.uid });
+    await b.commit();
+    return { ok: true };
+  },
+  async prizeWinner(wk) {
+    const s = await getDoc(doc(db, 'weekly', `w${wk}`));
+    return s.exists() && s.data().win ? { w: wk, ...s.data().win } : null;
+  },
+
   // ---- निकालापूर्वी निकाल: एका परीक्षेसाठी प्रति वापरकर्ता एक नोंद ----
   async nikalSubmit(examId, _entryId, score) {
     const u = auth.currentUser; if (!u) throw Object.assign(new Error('auth-required'), { code: 'auth-required' });
