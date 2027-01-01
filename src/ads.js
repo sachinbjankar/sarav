@@ -61,6 +61,7 @@ export async function initAds() {
 }
 
 export async function showBanner() {
+  if (!ADS.BOTTOM_BANNER) { bannerWanted = false; return; } // तळाची पट्टी सर्व पानांवर बंद
   if (adFree()) return hideBanner();
   bannerWanted = true;
   if (boxOn) return; // चौकोनी जाहिरात दिसत असताना खालची पट्टी नंतर

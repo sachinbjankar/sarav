@@ -20,7 +20,7 @@ A free Marathi quiz app for MPSC, Police Bharti and other state exams. It earns 
 **Ranking:** 10 points per correct answer in the daily quiz (first try), subject tests and mixed tests. Each exam shows the top 50 for this week (restarting Monday) and for all time, plus the user's own rank. The server accepts at most 100 points per test and one test every 30 seconds, which limits cheating.
 
 **Ads:**
-- A banner on the home, result, saved and progress screens. It never shows during questions.
+- No bottom banner on any page (`BOTTOM_BANNER: false` in `src/config.js`).
 - A full-screen ad after every 2nd completed test, with at least 2 minutes between them.
 - A rewarded ad to unlock an extra 50:50.
 
