@@ -1,0 +1,33 @@
+name: Play Store release
+# आपोआप कधीही चालत नाही: कोणी सुरू केल्यावरच. प्रथम check, मग release.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'check = फक्त तपासणी, draft = मसुदा, release = Google कडे पाठवा', type: choice, options: [check, draft, release], default: check }
+      tag: { description: 'आवृत्ती, उदा. v1.0.30 (check साठी रिकामे चालते)', default: '' }
+      rollout: { description: 'किती टक्के विद्यार्थ्यांना (1-100)', default: '100' }
+permissions:
+  contents: read
+concurrency: play-release
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MODE: ${{ inputs.mode }}
+      TAG: ${{ inputs.tag }}
+      ROLLOUT: ${{ inputs.rollout }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            store
+      - if: inputs.mode != 'check'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p Sarav-playstore.aab -D /tmp
+      - run: pip install -q google-auth requests && python3 scripts/play_release.py
+        env:
+          AAB: /tmp/Sarav-playstore.aab
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
