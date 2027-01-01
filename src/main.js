@@ -27,7 +27,7 @@ import { createMandal } from './mandal.js';
 import { createCareer } from './career.js';
 import { createPrize } from './prize.js';
 import { createGad } from './gad.js';
-import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, syncTopics, markAsked, isNative } from './notify.js';
+import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, syncTopics, markAsked, isNative, remind, unremind } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, nextExam, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
@@ -134,7 +134,7 @@ const mandal = createMandal({
 // 🧭 करिअर मार्ग — वय व शिक्षणानुसार कोणत्या सरकारी परीक्षा (src/career.js, public/career.json)
 const career = createCareer({
   mr, esc, ic, i3d, view: () => view, go: (v) => go(v), render: () => render(), tabbar: () => (store.get().exam ? tabbar() : ''),
-  localJson: (p) => localJson(p), remoteJson: (p, m) => remoteJson(p, m), share: (t) => shareText(t),
+  localJson: (p) => localJson(p), remoteJson: (p, m) => remoteJson(p, m), share: (t) => shareText(t), toast: (m) => toast(m), remind: (...a) => remind(...a), unremind: (id) => unremind(id),
   practise: (id) => { if (store.get().exam !== id) { store.setExam(id); rankExam = ''; syncProgress(); toast(`${examById[id].name} निवडली`); } go('home'); },
 });
 const careerRow = () => `<button class="cr-row" data-act="cr-open">${i3d('map')}<span class="grow"><b>करिअर मार्ग</b><small>तुमच्या वय व शिक्षणावर कोणत्या सरकारी परीक्षा देता येतील?</small></span>${ic('chev')}</button>`;
@@ -2658,7 +2658,7 @@ function render(keepAnim = false) {
   if (view === 'result') bindResultBox(); else if (resIo) { resIo.disconnect(); resIo = null; hideBox('result'); }
 }
 
-document.addEventListener('input', (e) => { reels.input(e.target); mandal.input(e.target); });
+document.addEventListener('input', (e) => { reels.input(e.target); mandal.input(e.target); career.input(e.target); });
 
 // ---------- क्लिक ----------
 document.addEventListener('submit', (e) => {
@@ -2897,7 +2897,7 @@ onTap((to) => {
   if (!booted) return;
   if (to === 'daily') return startQuiz('daily');
   if (to === 'exams') return go('exams');
-  go(['nikal', 'pyq', 'home'].includes(to) ? to : 'home');
+  go(['nikal', 'pyq', 'home', 'career'].includes(to) ? to : 'home');
 });
 
 // ---------- सुरुवात ----------

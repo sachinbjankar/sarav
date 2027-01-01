@@ -92,6 +92,21 @@ export async function reschedule(ctx) {
   if (list.length) { try { await p.schedule({ notifications: list }); } catch (_) { /* ignore */ } }
 }
 
+// करिअर मार्ग: जतन केलेल्या परीक्षेचे अर्ज सुरू होण्याची एक आठवण (id ≥ 1000, म्हणून reschedule काढत नाही)
+export async function remind(id, title, body, when) {
+  if (!(await plugin())) return false; const p = LN;
+  if (when.getTime() < Date.now() + 60000) return false;
+  try {
+    if ((await permissionState()) !== 'granted' && (await askPermission()) !== 'granted') return false;
+    await p.schedule({ notifications: [{ id, title, body, schedule: { at: when, allowWhileIdle: true }, extra: { go: 'career' } }] });
+    return true;
+  } catch (_) { return false; }
+}
+export async function unremind(id) {
+  if (!(await plugin())) return; const p = LN;
+  try { await p.cancel({ notifications: [{ id }] }); } catch (_) { /* ignore */ }
+}
+
 export async function testNotification() {
   if (!(await plugin())) return false; const p = LN;
   if ((await permissionState()) !== 'granted' && (await askPermission()) !== 'granted') return false;
