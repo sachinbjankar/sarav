@@ -1,0 +1,24 @@
+name: Narration voice (Gemini TTS)
+on:
+  push:
+    branches: [reels]
+    paths: ['tts/**/text.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: tts
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make voices for text files without voice.wav
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          todo=$(for t in tts/*/text.txt; do d=$(dirname "$t"); [ -f "$d/voice.wav" ] || echo "$d"; done)
+          [ -n "$todo" ] && python3 scripts/tts.py $todo || echo "nothing to do"
+      - name: Save voices
+        run: |
+          git config user.name "gulal-bot"; git config user.email "gulal-bot@users.noreply.github.com"
+          git add tts && git commit -qm "voice: narration ready [skip ci]" && git push || echo "no changes"
