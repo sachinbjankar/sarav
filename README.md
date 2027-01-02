@@ -56,3 +56,9 @@ The listing text and the 512 px icon are in `store/`. The privacy policy URL is 
 
 ## Free-plan limits
 The Firebase Spark plan allows 50,000 reads and 20,000 writes a day. Each leaderboard view costs about 52 reads and is cached for 5 minutes. Each finished test costs about 2 writes. That covers roughly 500–800 active users a day. Beyond that, move to the Blaze plan, which is pay-as-you-go and costs very little at that size.
+
+## गुलाल अकॅडमी (lecture videos)
+- App: `src/academy.js`. Lecture list: Firestore `academy/list` (one document, admin writes only). Videos and notes: Cloudflare R2 through `cloud/academy/worker.js`, which checks Premium and gives a 4-hour link.
+- Included in the ₹29 Premium for now. The ₹150 plan comes when राज्यघटना is complete: add its Play product ID to `PRODUCTS` in `cloud/academy/wrangler.toml` and to the app's billing.
+- Setup: publish `firestore.rules`, enable R2 in Cloudflare, add the GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, run **Academy video server**, then put the Worker address in `ACADEMY.API` in `src/config.js`. The `FIREBASE_SA` account also needs the Play Console permission to view orders and subscriptions.
+- The app stops uploads at 9.5 GB, just under R2's free 10 GB.

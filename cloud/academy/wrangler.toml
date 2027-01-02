@@ -1,0 +1,15 @@
+name = "gulal-academy"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "gulal-academy"
+
+[vars]
+FIREBASE_PROJECT = "gulal-b6de9"
+FIREBASE_API_KEY = "AIzaSyCKFByxwxhKmwSkxBM2ry_jFU3qmZGG6Bk" # गुप्त नाही — src/config.js मध्येही आहे
+PACKAGE = "in.sachivapps.sarav"
+# कोणत्या Play सदस्यतांना अकॅडमी उघडी: नंतर ₹१५० ची योजना आली की येथे तिचा ID
+PRODUCTS = "gulal_premium"

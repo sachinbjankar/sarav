@@ -6,6 +6,7 @@
 //   reels/{id}     ज्ञान रील्स: { uid, name, yt | ig, by?, title, line, subj, status: pending|ok|no, likes, reports, at }
 //     reels/{id}/likes/{uid}, reels/{id}/reports/{uid}   ← प्रत्येकी एकदाच
 //   admins/{uid}   (Firebase console मधून हाताने) — रील्स मंजूर करणारे
+//   academy/list  🎓 { items: { id: { sub, no, t, dur, ch, free, pub, v, n, vs, ns, size } } }   ← फक्त admin लिहितो
 //   mandals/{code} 👥 मित्र मंडळ: { name, crest, exam, owner, members: [uid], names: { uid: नाव }, at }
 //     mandals/{code}/challenges/{id}  { by, byName, kind, title, sid, pyq, ids: [प्रश्न id], n, mins, day, at }
 //     mandals/{code}/results/{id_uid}  { uid, name, ch, score, total, secs, subj: { विषय: [प्रश्न, बरोबर] }, day, at }  ← एकदाच
@@ -224,6 +225,12 @@ export const backend = {
   },
   async reelSet(id, status) { await updateDoc(doc(db, 'reels', id), status === 'clear' ? { reports: 0 } : { status }); },
   async reelDelete(id) { await deleteDoc(doc(db, 'reels', id)); },
+
+  // ---- 🎓 गुलाल अकॅडमी ----
+  async academyList() { return (await getDoc(doc(db, 'academy', 'list'))).data()?.items || {}; },
+  async academySave(id, item) { await setDoc(doc(db, 'academy', 'list'), { items: { [id]: item } }, { merge: true }); },
+  async academyDelete(id) { await updateDoc(doc(db, 'academy', 'list'), { [`items.${id}`]: deleteField() }); },
+  async idToken() { return auth.currentUser ? auth.currentUser.getIdToken() : ''; },
 
   // ---- 👥 मित्र मंडळ (नियम: firestore.rules → mandals) ----
   async mandalCreate({ name, crest, exam, myName }) {

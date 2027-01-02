@@ -149,6 +149,12 @@ export const backend = {
   async reelSet(id, status) { const r = reelsDb().find((x) => x.id === id); if (r) { if (status === 'clear') r.reports = 0; else r.status = status; save(); } },
   async reelDelete(id) { db.reels = reelsDb().filter((x) => x.id !== id); save(); },
 
+  // ---- 🎓 गुलाल अकॅडमी (डेमो) ----
+  async academyList() { return db.academy || {}; },
+  async academySave(id, item) { (db.academy ||= {})[id] = item; save(); },
+  async academyDelete(id) { delete (db.academy || {})[id]; save(); },
+  async idToken() { return db.session ? `demo-${db.session}` : ''; },
+
   // ---- 👥 मित्र मंडळ (डेमो: याच ब्राउझरमध्ये; ‘डेमो’ मित्र काल्पनिक, खऱ्या ॲपमध्ये दिसत नाहीत) ----
   async mandalCreate({ name, crest, exam, myName }) {
     await wait(); if (!db.session) fail('auth-required');

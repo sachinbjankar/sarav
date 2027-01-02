@@ -193,6 +193,13 @@ service cloud.firestore {
       }
     }
 
+    // 🎓 गुलाल अकॅडमी: लेक्चर यादी सर्वांना दिसते; फक्त admin बदलतो. व्हिडिओ cloud/academy सदस्यता तपासूनच देतो.
+    match /academy/list {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['items']) && request.resource.data.items is map;
+    }
+
     // 👥 मित्र मंडळ: मित्रांचा गट (कमाल २०). कोड माहीत असलेला कोणीही (लॉगिन) गट पाहून सामील होऊ शकतो;
     // आव्हाने व निकाल फक्त सदस्यांना दिसतात. प्रत्येक आव्हान प्रत्येकाला एकदाच (निकाल बदलता येत नाही).
     function mandal(code) { return get(/databases/$(database)/documents/mandals/$(code)).data; }

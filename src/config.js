@@ -30,6 +30,10 @@ export const PREMIUM = {
   PLAN: 'monthly',
 };
 
+// 🎓 गुलाल अकॅडमी: व्हिडिओ सर्व्हरचा पत्ता (cloud/academy). रिकामा असेल तर व्हिडिओ चालत नाहीत.
+// सध्या अकॅडमी ₹२९ प्रीमियममध्येच. राज्यघटना विषय पूर्ण झाल्यावर ₹१५० ची योजना.
+export const ACADEMY = { API: '' };
+
 export const QUIZ = {
   PER_TEST: 10,
   SECONDS_PER_Q: 45,

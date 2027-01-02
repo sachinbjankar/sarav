@@ -37,6 +37,15 @@ export async function refreshSub() {
   return subActive();
 }
 
+// अकॅडमी सर्व्हरला सदस्यता तपासण्यासाठी Play चा खरेदी-token
+export async function subToken() {
+  if (!native || !subActive()) return undefined;
+  try {
+    await plugin(); const np = NP;
+    return ((await np.getPurchases({ productType: TYPE.SUBS })).purchases || []).find(isOurs)?.purchaseToken;
+  } catch (_) { return undefined; }
+}
+
 // Play Store वरून दर (उदा. "₹29.00") — मिळाला नाही तर config मधील
 export async function priceText() {
   const fallback = `₹${PREMIUM.PRICE}`;

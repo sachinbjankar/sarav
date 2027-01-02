@@ -26,13 +26,14 @@ import { createPrep } from './prep.js';
 import { createMandal } from './mandal.js';
 import { createCareer } from './career.js';
 import { createPrize } from './prize.js';
+import { createAcademy } from './academy.js';
 import { createGad } from './gad.js';
 import { reschedule, notifyCard, notifySettings, updateSetting, askPermission, permissionState, testNotification, onTap, syncTopics, markAsked, isNative, remind, unremind } from './notify.js';
 import { syllabusTabs, syllabusBody, defaultSyllabus } from './syllabus.js';
 import { loadNotices, noticesFor, nextFor, nextExam, noticesUpdated, noticeById } from './notices.js';
 import { ic, sic } from './icons.js';
 import { avatarOf, avSrc, goalLine, avatarPickerHtml } from './avatars.js';
-import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable } from './billing.js';
+import { subActive, refreshSub, buyPremium, restorePremium, manageSub, priceText, billingAvailable, subToken } from './billing.js';
 import { PREMIUM } from './config.js';
 import { captureReferrer, referredBy, claimDone, markClaimDone, deviceId, codeFor, inviteUrl, premUntil, setPremUntil, refDaysLeft, REF_DAYS, REF_MAX } from './referral.js';
 import { initAds, showBanner, hideBanner, setAdAboveTabs, maybeInterstitial, afterQuestions, beforeReel, setAdFree, showRewarded, showBox, hideBox, boxSlotHtml, boxAdsOn } from './ads.js';
@@ -131,6 +132,9 @@ const mandal = createMandal({
   loadPyq: () => (pyqIndex.length ? Promise.resolve() : loadPyqIndex()),
   startChallenge: (ctx) => startMandal(ctx),
 });
+// 🎓 गुलाल अकॅडमी — संपूर्ण लेक्चर्स (src/academy.js, cloud/academy)
+const academy = createAcademy({ mr, esc, ic, i3d, backend, subj, subToken, premiumOk: () => premiumOk(), isAdmin: () => !!user && reels.isAdmin(), view: () => view,
+  go: (v) => go(v), back: () => back(), render: () => render(), toast: (t) => toast(t), tabbar: () => tabbar(), confirmBox: (...a) => confirmBox(...a) });
 // 🧭 करिअर मार्ग — वय व शिक्षणानुसार कोणत्या सरकारी परीक्षा (src/career.js, public/career.json)
 const career = createCareer({
   mr, esc, ic, i3d, view: () => view, go: (v) => go(v), render: () => render(), tabbar: () => (store.get().exam ? tabbar() : ''),
@@ -663,7 +667,7 @@ backend.onAuth(async (u) => {
   prize.load();
   await reels.refreshAdmin();
   setAdFree(premiumOk);
-  if (['me', 'rank', 'auth', 'home', 'reel-add'].includes(view)) {
+  if (['me', 'rank', 'auth', 'home', 'reel-add', 'academy'].includes(view)) {
     if (view === 'auth' && u) go('me'); else render();
   }
 });
@@ -675,7 +679,7 @@ const syncBanner = (v) => { if (AD_VIEWS.has(v) && !arcade.inGame(v)) showBanner
 // मागे जाण्याचा मार्ग: कुठून आलो ते पान, स्क्रोलची जागा व (मेनूतून आलो असल्यास) मेनू लक्षात ठेवतो
 let trail = [];
 let navDr = null; // मेनूमधून उघडले असल्यास मेनूची स्क्रोल-जागा
-const NO_TRAIL = new Set(['quiz', 'auth', 'welcome', 'nikal-entry', 'typing-run', 'md-new', 'md-join', 'md-ch', 'reel-add', 'mg-play', 'ar-tf', 'ar-pairs', 'ar-posts']);
+const NO_TRAIL = new Set(['quiz', 'auth', 'welcome', 'nikal-entry', 'typing-run', 'md-new', 'md-join', 'md-ch', 'reel-add', 'ac-edit', 'mg-play', 'ar-tf', 'ar-pairs', 'ar-posts']);
 function go(v, how = '') {
   if (v !== view && how !== 'back') {
     const at = trail.findIndex((x) => x.v === v);
@@ -716,6 +720,8 @@ async function back() {
     }
     if (await confirmBox('चाचणी अर्धवट सोडायची?', 'हो, सोडा', 'नाही')) { stopTimer(); quiz = null; goBack('home'); }
   } else if (career.back()) return;
+  else if (academy.back()) return;
+  else if (view === 'ac-play' || view === 'ac-edit') goBack('academy');
   else if (view === 'review') go('result');
   else if (view === 'result' && quiz?.mode === 'level') { pathSid = quiz.sid; quiz = null; go('path'); scrollToCurrent(); }
   else if (view === 'auth') goBack('me');
@@ -1008,6 +1014,7 @@ function homeViewLD() {
         <span class="grow"><b>माझा अभ्यास-प्लॅन बनवा</b><small>३० सेकंदांत रोजचे काम आपोआप</small></span><span class="gm-arr">›</span></button>`}
     </section>
     ${mandal.homeCard()}
+    ${academy.homeRow()}
     <div class="gh-sh"><b>आणखी सराव</b><button class="gh-link" data-act="dr-open">सर्व विभाग ›</button></div>
     ${careerRow()}
     <section class="gm-tiles">
@@ -1058,6 +1065,7 @@ function drawerHtml() {
     <nav class="dr-body">
       <button class="dr-ex" data-act="tab" data-v="pick">${i3d('target')}<span class="grow"><b>${esc(e.name || e.short)}</b><small>${left === null ? 'तुमची परीक्षा' : left === 0 ? 'परीक्षा आज आहे — शुभेच्छा!' : `तुमची परीक्षा • ${mr(left)} दिवस बाकी`}</small></span><em>बदला</em></button>
       <p class="dr-lab">अभ्यास</p>
+      ${academy.visible() ? `<div class="dr-grid cr-dr">${tile('#FFE3EE', 'reel', 'गुलाल अकॅडमी', 'संपूर्ण लेक्चर्स, नोट्ससह', 'data-act="ac-open"', 'नवीन', true)}</div>` : ''}
       <div class="dr-grid">
         ${tile('#FFF1E6', 'cal', 'अभ्यास-प्लॅनर', planner.has() ? (nt ? `पुढे: ${esc(nt.t)}` : 'आजचे काम पूर्ण ✓') : '३० सेकंदांत प्लॅन बनवा', 'data-act="pl-open"')}
         ${tile('#EAF1FF', 'paper', 'मागील पेपर', 'मागील वर्षे • स्पष्टीकरणासह', 'data-act="tab" data-v="pyq"')}
@@ -2645,8 +2653,9 @@ function render(keepAnim = false) {
     nikal: nikal.listView, 'nikal-entry': nikal.entryView, 'nikal-result': nikal.resultView,
     prep: prep.view, premium: premiumView, ca: caView, prac: pracView, typing: typing.listView, 'typing-run': typing.runView, 'typing-result': typing.resultView,
   };
-  views.gad = gad.view; views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views); views.career = career.view; views.prize = prize.view;
+  views.gad = gad.view; views['pyq-detail'] = pyqDetailView; views.plan = planner.view; Object.assign(views, reels.views, mandal.views); views.career = career.view; views.prize = prize.view; Object.assign(views, academy.views);
   if (view !== 'reels') reels.stop();
+  if (view === 'ac-play') { if (academy.mounted()) return; } else academy.stop(); // चालू व्हिडिओ पुन्हा काढू नये
   if (view === 'gad') { if (app.querySelector('.gadk')) return; } else gad.stop(); // खेळ चालू असताना पुन्हा काढू नये
   if (view === 'pick' && !store.get().exam && isLD() && !welcomed()) { app.innerHTML = welcomeView(); document.body.classList.remove('tabs'); setAdAboveTabs(false); app.dataset.view = 'welcome'; return; }
   app.innerHTML = (views[view] || homeView)();
@@ -2655,6 +2664,7 @@ function render(keepAnim = false) {
   app.dataset.view = view;
   if (view === 'reels') reels.bind();
   if (view === 'gad') gad.mount();
+  if (view === 'ac-play') academy.mount();
   if (view === 'result') bindResultBox(); else if (resIo) { resIo.disconnect(); resIo = null; hideBox('result'); }
 }
 
@@ -2664,6 +2674,7 @@ document.addEventListener('input', (e) => { reels.input(e.target); mandal.input(
 document.addEventListener('submit', (e) => {
   if (e.target.id === 'auth-form') { e.preventDefault(); submitAuth(); }
   else if (planner.submit(e.target)) e.preventDefault();
+  else if (e.target.id === 'ac-form') { e.preventDefault(); academy.submit(e.target); }
   else if (e.target.id === 'rl-form') { e.preventDefault(); reels.submit(e.target); }
 });
 
@@ -2689,6 +2700,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'py-freset') { pyqYear = 'all'; pyqSt = 'all'; render(); return; }
   if (act.startsWith('pl-') && await planner.click(act, el)) return;
   if (act.startsWith('rl-') && await reels.click(act, el)) return;
+  if (act.startsWith('ac-') && await academy.click(act, el)) return;
   if (act.startsWith('nk-') && await nikal.click(act, el)) return;
   if (act.startsWith('md-') && await mandal.click(act, el)) return;
   if (act.startsWith('pz-') && prize.click(act)) return;
@@ -2888,7 +2900,7 @@ async function maybeAskNotify() {
   refreshNotify();
 }
 document.addEventListener('change', async (ev) => {
-  const t = ev.target; if (planner.change(t)) return; if (!t.matches?.('.nt-sw')) return;
+  const t = ev.target; if (planner.change(t) || academy.change(t)) return; if (!t.matches?.('.nt-sw')) return;
   updateSetting(t.dataset.nt, t.checked);
   if (t.dataset.nt === 'on' && t.checked && isNative() && (await permissionState()) !== 'granted') await askPermission();
   await refreshNotify(); render();
